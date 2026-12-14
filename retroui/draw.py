@@ -34,6 +34,14 @@ def frame(c, x1, y1, x2, y2, color, width=1, tags=()):
         vline(c, x2 - i, y1, y2, color, tags)
 
 
+def bevel(c, x1, y1, x2, y2, tl, br, tags=()):
+    """1px 3-D edge: top/left lines in ``tl``, bottom/right lines in ``br``."""
+    hline(c, x1, x2, y1, tl, tags)
+    vline(c, x1, y1, y2, tl, tags)
+    hline(c, x1, x2, y2, br, tags)
+    vline(c, x2, y1, y2, br, tags)
+
+
 def art(c, x, y, rows, palette, scale=1, tags=()):
     """Draw character-map pixel art.
 

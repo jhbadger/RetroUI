@@ -277,6 +277,12 @@ class Theme:
         d.text(c, 21, h // 2, text, self.font("ui"), fg)
 
     # ---- scrollbars -----------------------------------------------------
+    def _bar_geometry(self, L, vertical=True):
+        """Main-axis extents (inclusive) of (dec button, inc button, track)
+        for a scrollbar of length ``L``.  Override to move the arrows."""
+        A, O = self.scroll_arrow, self.scroll_overlap
+        return (0, A - 1), (L - A, L - 1), (A - O, L - A + O - 1)
+
     def scrollbar_layout(self, w, h, orient, first, last):
         """Compute part rectangles.  Parts: dec, inc, thumb, before, after, track.
 
@@ -285,14 +291,13 @@ class Theme:
         """
         vert = orient == "vertical"
         L, T = (h, w) if vert else (w, h)
-        A, O = self.scroll_arrow, self.scroll_overlap
 
         def rect(a, b):
             return (0, a, T - 1, b) if vert else (a, 0, b, T - 1)
 
-        ts, te = A - O, L - A + O - 1
+        dec, inc, (ts, te) = self._bar_geometry(L, vert)
         tl = te - ts + 1
-        parts = {"dec": rect(0, A - 1), "inc": rect(L - A, L - 1),
+        parts = {"dec": rect(*dec), "inc": rect(*inc),
                  "track": rect(ts, te), "thumb": None, "before": None, "after": None,
                  "axis": (ts, max(tl, 0), 0, 0)}
         span = last - first

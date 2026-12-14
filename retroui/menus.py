@@ -234,7 +234,13 @@ class MenuSession:
             h.focus_set()
         except tk.TclError:
             pass
-        self._grab(10)
+        # An explicit Tk grab is unreliable for multi-window menus on some
+        # platforms (macOS may then deliver no mouse events to the popup at all),
+        # so by default we don't grab.  Presses anywhere in the app are seen via
+        # bind_all instead, which lets us dismiss the menu on an outside click.
+        if os.environ.get("RETROUI_GRAB"):
+            self._grab(10)
+        self.widget.bind_all("<ButtonPress-1>", self.on_press, add="+")
 
     def _grab(self, tries):
         if self.closed:
@@ -360,6 +366,7 @@ class MenuSession:
         self.closed = True
         h = self.holder
         try:
+            self.widget.unbind_all("<ButtonPress-1>")
             h.grab_release()
             h.bindtags(self._old_tags)
         except tk.TclError:

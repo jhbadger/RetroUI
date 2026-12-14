@@ -121,11 +121,13 @@ class _GrowBox(tk.Canvas):
         self.bind("<Configure>", lambda e: self.redraw())
 
     def remeasure(self):
-        w, h = get_theme().grow_size
-        self.configure(width=w, height=h)
+        gs = get_theme().grow_size
+        if gs:
+            self.configure(width=gs[0], height=gs[1])
 
     def redraw(self):
-        get_theme().paint_grow(self, self.winfo_width(), self.winfo_height(), self.win.active)
+        if get_theme().grow_size:
+            get_theme().paint_grow(self, self.winfo_width(), self.winfo_height(), self.win.active)
 
     def _press(self, e):
         self._start = (e.x_root, e.y_root, self.win.winfo_width(), self.win.winfo_height())
@@ -163,6 +165,7 @@ class RWindow(tk.Toplevel):
         self._pressed = None
         self._hover = True
         self._drag = None
+        self._resize = None
         self._zoom_saved = None
         self._ins = (0, 0, 0, 0)
 
@@ -220,9 +223,12 @@ class RWindow(tk.Toplevel):
         l, t, r, b = self._ins
         self._client.place(x=l, y=t, relwidth=1, relheight=1, width=-(l + r), height=-(t + b))
         if self.grow:
-            self.grow.remeasure()
-            self.grow.place(relx=1, rely=1, x=-r, y=-b, anchor="se")
-            tk.Misc.lift(self.grow)       # Canvas.lift would mean tag_raise
+            if get_theme().grow_size:
+                self.grow.remeasure()
+                self.grow.place(relx=1, rely=1, x=-r, y=-b, anchor="se")
+                tk.Misc.lift(self.grow)       # Canvas.lift would mean tag_raise
+            else:                             # theme draws its own resize handles
+                self.grow.place_forget()
 
     def client_size(self):
         l, t, r, b = self._ins
@@ -301,7 +307,7 @@ class RWindow(tk.Toplevel):
             pass
 
     def _region_at(self, x, y):
-        for name in ("close", "zoom", "title"):
+        for name in ("close", "zoom", "grow", "title"):
             r = self._regions.get(name)
             if r and r[0] <= x <= r[2] and r[1] <= y <= r[3]:
                 return name
@@ -312,11 +318,16 @@ class RWindow(tk.Toplevel):
         if reg in ("close", "zoom"):
             self._pressed = reg
             self.redraw()
-        elif reg == "title" and self.kind == "document":
+        elif reg == "grow":                  # themes may put resize handles in the frame
+            self._resize = (e.x_root, e.y_root, self.winfo_width(), self.winfo_height())
+        elif reg == "title":
             self._drag = (e.x_root - self.winfo_x(), e.y_root - self.winfo_y())
 
     def _chrome_motion(self, e):
-        if self._drag:
+        if self._resize:
+            x0, y0, w0, h0 = self._resize
+            self._set_total_size(w0 + e.x_root - x0, h0 + e.y_root - y0)
+        elif self._drag:
             x = e.x_root - self._drag[0]
             y = max(self.app.top_margin(), e.y_root - self._drag[1])
             self.geometry("+%d+%d" % (x, y))
@@ -328,7 +339,7 @@ class RWindow(tk.Toplevel):
 
     def _chrome_release(self, e):
         reg, hit = self._pressed, self._region_at(e.x, e.y)
-        self._pressed, self._drag, self._hover = None, None, True
+        self._pressed, self._drag, self._resize, self._hover = None, None, None, True
         self.redraw()
         if reg and reg == hit:
             (self.close if reg == "close" else self.zoom)()

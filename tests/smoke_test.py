@@ -70,11 +70,17 @@ def install_stub():
         def bind(self, *a, **k): return None
         def bind_class(self, *a, **k): return None
 
-        # canvas-like recording
-        def _mk(self, *a, **k):
-            self.items.append(a)
-            return len(self.items)
-        create_rectangle = create_text = create_image = create_polygon = create_line = _mk
+        # canvas-like recording: items are (kind, coords, options)
+        def _mk_kind(kind):
+            def _mk(self, *a, **k):
+                self.items.append((kind, a, k))
+                return len(self.items)
+            return _mk
+        create_rectangle = _mk_kind("rectangle")
+        create_text = _mk_kind("text")
+        create_image = _mk_kind("image")
+        create_polygon = _mk_kind("polygon")
+        create_line = _mk_kind("line")
         def delete(self, *a): self.items.clear()
 
     class Widget(Misc):
@@ -139,11 +145,12 @@ check(ru.accel_sequence("Cmd+N") in ("<Control-n>", "<Command-n>"), "accel")
 check(ru.accel_sequence("Cmd+Shift+Z").endswith("-Z>"), "accel shift")
 check(draw._insets(20, 6)[0] > 0 and draw._insets(20, 6)[10] == 0, "round insets")
 check(draw.rotate_cw(["ab", "cd"]) == ["ca", "db"], "rotate")
-check({n for n, _ in ru.available_themes()} >= {"plain", "system6"}, "registry")
+check({n for n, _ in ru.available_themes()} >= {"plain", "system6", "win95", "motif",
+                                                 "nextstep", "openlook"}, "registry")
 
 root = tk.Tk()
 
-for name in ("plain", "system6"):
+for name in [n for n, _ in ru.available_themes()]:
     th = ru.set_theme(name)
     c = tk.Canvas(root)
     for key in th.fonts:
@@ -155,7 +162,8 @@ for name in ("plain", "system6"):
             th.window_metrics(kind)
             r = th.paint_window(c, 300, 200, kind, "A title", active, "close", True, True, True)
             check(isinstance(r, dict), "window regions")
-    th.paint_grow(c, *th.grow_size, True)
+    if th.grow_size:
+        th.paint_grow(c, *th.grow_size, True)
     th.paint_desktop(c, 100, 100)
     labels = [ru.APPLE, "File", "Edit"]
     rects = th.menubar_layout(labels)
@@ -222,7 +230,7 @@ if not REAL:
     ru.ScrolledText(w.body, hscroll=True)
     ru.ScrolledListbox(w.body)
     ru.RLabel(w.body, text="hi")
-    for name in ("plain", "system6", "plain"):
+    for name in [n for n, _ in ru.available_themes()] * 2:
         app.set_theme(name)
     w.zoom()
     w.zoom()

@@ -27,6 +27,10 @@ Requires Python 3.8+ with Tkinter (Tk 8.6). No other dependencies.
 | name      | description |
 |-----------|-------------|
 | `system6` | Macintosh System 6: 1-bit look, pinstriped title bars, rounded buttons, dithered scrollbars, inverted menu selection |
+| `win95`   | Windows 95: silver 3-D bevels, navy title bars, dithered scrollbar troughs, teal desktop |
+| `motif`   | Motif/mwm: blue-grey 2-pixel bevels, bold Helvetica, diamond radio buttons, frame resize notches |
+| `nextstep`| NeXTSTEP: four-level greyscale, black title bars, bottom resize bar, scroller arrows grouped at one end |
+| `openlook`| OPEN LOOK: pill-shaped buttons, window-mark title buttons, resize corners |
 | `plain`   | Simple flat grey theme; also the base class and a template for new themes |
 
 For the most authentic System 6 look install a Chicago-style font (e.g.
@@ -72,6 +76,12 @@ Painters draw on a canvas with `retroui.draw` helpers (`fill`, `frame`, `art`
 for character-map pixel art, `round_box`, `disc`, `tile`, `text`). These use
 only filled rectangles so 1-pixel art renders identically on macOS, Windows
 and Linux. See `retroui/themes/system6.py` for a complete example.
+
+3-D themes can subclass `retroui.themes.bevel.BevelTheme`, which implements
+every painter from two primitives (`raised()` / `sunken()` bevel-ring boxes);
+see `win95.py` (smallest) or `motif.py`. A theme whose window frame has its own
+resize handles sets `grow_size = None` and returns a `"grow"` hit region from
+`paint_window`.
 
 ```python
 @ru.register_theme
