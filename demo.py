@@ -10,7 +10,7 @@ def main(theme="system6"):
     app = ru.RetroApp(theme=theme, desktop=False)
 
     # ---------------------------------------------------------------- main window
-    win = ru.RWindow(app, "RetroUI Demo", size=(460, 330), menubar=True, pos=(80, 70))
+    win = ru.RWindow(app, "RetroUI Demo", size=(540, 330), menubar=True, pos=(80, 70))
     bar = win.menubar
 
     apple = bar.add_menu(ru.APPLE)
@@ -98,6 +98,7 @@ def main(theme="system6"):
     entry.bind("<Button-3>", lambda e: ctx.popup(entry, e))
     entry.bind("<Control-Button-1>", lambda e: ctx.popup(entry, e))
 
+    win.fit()                      # size the window to its contents
     new_window(app, n=0)
     app.mainloop()
 

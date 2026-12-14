@@ -276,10 +276,11 @@ class RWindow(tk.Toplevel):
                 self.grow.redraw()
 
     def activate(self):
-        if self.app.active is not self:
+        changed = self.app.active is not self
+        if changed:
             self.app._set_active(self)
         try:
-            if not self.modal or self.grab_current() in (None, self):
+            if changed and (not self.modal or self.grab_current() in (None, self)):
                 self.lift()
             f = self.focus_displayof()
             if f is None or not str(f).startswith(str(self)):

@@ -48,6 +48,8 @@ def install_stub():
         def __str__(self):
             return ".w%d" % id(self)
 
+        def lift(self, *a): pass
+        def winfo_toplevel(self): return self
         def winfo_width(self): return 120
         def winfo_height(self): return 80
         def winfo_reqwidth(self): return 100

@@ -6,7 +6,9 @@ a title, drag to an item and release to choose it - or click once to keep the
 menu open, then click an item.
 """
 
+import os
 import sys
+import time
 import tkinter as tk
 
 from .theme import APPLE, get_theme
@@ -146,7 +148,11 @@ class _Popup:
         self.highlight = None
         self.child_index = None
         W, H = self.lay["width"] + th.menu_shadow, self.lay["height"] + th.menu_shadow
-        self.win = tk.Toplevel(master)
+        # Parent is the (hidden) root, like every other RetroUI window: it must
+        # not be the grab holder or one of its descendants (their events would
+        # bypass the session), and a child of a borderless window can end up
+        # hidden on some platforms.
+        self.win = tk.Toplevel(tk._default_root or master.winfo_toplevel())
         self.win.withdraw()
         self.win.overrideredirect(True)
         try:
@@ -164,6 +170,19 @@ class _Popup:
         self.paint()
         self.win.deiconify()
         self.win.lift()
+        self.win.update_idletasks()
+        # Some Tk builds (notably macOS Aqua) show a freshly mapped borderless
+        # window blank until it is drawn again, so repaint once it is up.
+        self.canvas.bind("<Map>", lambda e: self.paint())
+        for ms in (10, 60):
+            self.win.after(ms, self._repaint)
+
+    def _repaint(self):
+        try:
+            self.win.lift()        # window clicks raise their window; stay above it
+            self.paint()
+        except tk.TclError:
+            pass
 
     def paint(self):
         get_theme().paint_menu(self.canvas, self.lay, self.entries, self.highlight)
@@ -200,6 +219,7 @@ class MenuSession:
         self.sticky = self.moved = self.swallow = self.closed = False
         self.chosen = None
         self.widget = widget
+        self._t0 = time.time()
         self._open(menu, x, y)
         self.holder = widget if bar is not None else self.stack[0].canvas
         self.tag = "RetroMenuSession%d" % id(self)
@@ -227,7 +247,14 @@ class MenuSession:
 
     # popup stack ---------------------------------------------------------------
     def _open(self, menu, x, y):
-        self.stack.append(_Popup(self.widget, menu, x, y))
+        p = _Popup(self.widget, menu, x, y)
+        # Some platforms (macOS) don't redirect mouse events that happen over
+        # other windows to the grab holder, so listen on the popup itself too.
+        # Handlers are idempotent, so receiving an event twice is harmless.
+        for seq, fn in (("<Motion>", self.on_motion), ("<ButtonPress-1>", self.on_press),
+                        ("<ButtonRelease-1>", self.on_release)):
+            p.canvas.bind(seq, fn)
+        self.stack.append(p)
 
     def _close_to(self, level):
         while len(self.stack) > level + 1:
@@ -251,7 +278,7 @@ class MenuSession:
 
     # events ----------------------------------------------------------------------
     def on_motion(self, e):
-        xr, yr = e.x_root, e.y_root
+        xr, yr = self._pos(e)
         lvl, idx = self.locate(xr, yr)
         if lvl is None:
             if self.bar is not None:
@@ -279,12 +306,25 @@ class MenuSession:
             self._open(sub, p.x + p.lay["width"] - 3, p.y + y1 - 3)
         return "break"
 
+    def _pos(self, e):
+        """Pointer position in screen coordinates."""
+        if os.environ.get("RETROUI_DEBUG"):
+            p = self.stack[0] if self.stack else None
+            print("event %s root=(%s,%s) local=(%s,%s) widget=%s t=%.3f popup=%s bar_root=%s" % (
+                e.type, e.x_root, e.y_root, e.x, e.y, e.widget, time.time() - self._t0,
+                (p.x, p.y, p.w, p.h) if p else None,
+                (self.bar.winfo_rootx(), self.bar.winfo_rooty(), self.bar.winfo_width(),
+                 self.bar.winfo_height()) if self.bar else None))
+        return e.x_root, e.y_root
+
     def on_press(self, e):
-        lvl, idx = self.locate(e.x_root, e.y_root)
+        if time.time() - self._t0 < 0.15:        # ignore a duplicate/synthetic press
+            return "break"
+        lvl, idx = self.locate(*self._pos(e))
         if lvl is not None:
             return "break"
         if self.bar is not None:
-            i = self.bar.title_at(e.x_root, e.y_root)
+            i = self.bar.title_at(*self._pos(e))
             if i is not None and i != self.index:
                 self._switch(i)
                 return "break"
@@ -296,7 +336,7 @@ class MenuSession:
         if self.swallow:
             self.swallow = False
             return "break"
-        lvl, idx = self.locate(e.x_root, e.y_root)
+        lvl, idx = self.locate(*self._pos(e))
         if lvl is not None and idx >= 0:
             p = self.stack[lvl]
             ent = p.entries[idx]
@@ -304,7 +344,7 @@ class MenuSession:
                 self.finish((p.menu, idx))
             return "break"
         if lvl is None and self.bar is not None and not self.moved \
-                and self.bar.title_at(e.x_root, e.y_root) == self.index:
+                and self.bar.title_at(*self._pos(e)) == self.index:
             self.sticky = True               # simple click: leave the menu open
             return "break"
         self.finish(None)
@@ -313,6 +353,10 @@ class MenuSession:
     def finish(self, choice):
         if self.closed:
             return
+        if os.environ.get("RETROUI_DEBUG"):
+            import traceback
+            print("menu session finished, choice=%r" % (choice,))
+            traceback.print_stack(limit=4)
         self.closed = True
         h = self.holder
         try:
