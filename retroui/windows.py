@@ -1,0 +1,368 @@
+"""Application object, desktop and themed top-level windows."""
+
+import tkinter as tk
+
+from . import theme as _theme
+from .theme import attach, detach, get_theme, set_theme
+from .widgets import RFrame
+from .menus import RMenuBar
+
+_app = None
+
+
+def get_app():
+    """The running RetroApp (created on demand)."""
+    return _app or RetroApp()
+
+
+class RetroApp:
+    """Owns the hidden Tk root, tracks windows and the active one.
+
+    ``RetroApp(theme="system6", desktop=False)``.  With ``desktop=True`` a
+    borderless full-screen desktop (with the theme's desktop pattern and a
+    global menu bar, ``app.menubar``) is created behind all windows.
+    """
+
+    def __init__(self, theme="system6", desktop=False, title="RetroUI"):
+        global _app
+        _app = self
+        self.root = tk._default_root or tk.Tk()
+        self.root.withdraw()
+        self.root.title(title)
+        self.windows = []
+        self.active = None
+        self.quit_on_last_close = True
+        self._quitting = False
+        set_theme(theme)
+        self.desktop = Desktop(self) if desktop else None
+        self.menubar = self.desktop.menubar if self.desktop else None
+
+    # theme ------------------------------------------------------------------
+    def set_theme(self, theme):
+        return set_theme(theme)
+
+    # loop -------------------------------------------------------------------
+    def mainloop(self):
+        self.root.mainloop()
+
+    def quit(self):
+        if self._quitting:
+            return
+        self._quitting = True
+        try:
+            self.root.quit()
+            self.root.destroy()
+        except tk.TclError:
+            pass
+
+    # window bookkeeping -------------------------------------------------------
+    def top_margin(self):
+        return self.desktop.menubar.winfo_reqheight() if self.desktop else 0
+
+    def _register(self, win):
+        self.windows.append(win)
+
+    def _unregister(self, win):
+        if win in self.windows:
+            self.windows.remove(win)
+        if self._quitting:
+            return
+        if self.active is win:
+            self.active = None
+            for w in reversed(self.windows):
+                if w.kind != "dialog":
+                    w.activate()
+                    break
+        if self.quit_on_last_close and not any(w.kind != "dialog" for w in self.windows):
+            try:
+                self.root.after(50, self.quit)
+            except tk.TclError:
+                pass
+
+    def _set_active(self, win):
+        self.active = win
+        for w in list(self.windows):
+            w.set_active(w is win)
+
+
+class Desktop(tk.Toplevel):
+    """Full-screen backdrop painted by the theme, hosting the global menu bar."""
+
+    def __init__(self, app):
+        super().__init__(app.root)
+        self.withdraw()
+        self.overrideredirect(True)
+        sw, sh = self.winfo_screenwidth(), self.winfo_screenheight()
+        self.geometry("%dx%d+0+0" % (sw, sh))
+        self.menubar = RMenuBar(self)
+        self.menubar.pack(side="top", fill="x")
+        self.canvas = tk.Canvas(self, highlightthickness=0, bd=0)
+        self.canvas.pack(fill="both", expand=True)
+        self.canvas.bind("<Configure>", lambda e: self.redraw())
+        attach(self)
+        self.deiconify()
+        self.lower()
+
+    def redraw(self):
+        get_theme().paint_desktop(self.canvas, self.canvas.winfo_width(), self.canvas.winfo_height())
+
+    def apply_theme(self, theme):
+        self.redraw()
+
+
+class _GrowBox(tk.Canvas):
+    """Resize handle in the corner of a window; painted by the theme."""
+
+    def __init__(self, win):
+        super().__init__(win, highlightthickness=0, bd=0)
+        self.win = win
+        self.bind("<ButtonPress-1>", self._press)
+        self.bind("<B1-Motion>", self._motion)
+        self.bind("<Configure>", lambda e: self.redraw())
+
+    def remeasure(self):
+        w, h = get_theme().grow_size
+        self.configure(width=w, height=h)
+
+    def redraw(self):
+        get_theme().paint_grow(self, self.winfo_width(), self.winfo_height(), self.win.active)
+
+    def _press(self, e):
+        self._start = (e.x_root, e.y_root, self.win.winfo_width(), self.win.winfo_height())
+
+    def _motion(self, e):
+        x0, y0, w0, h0 = self._start
+        self.win._set_total_size(w0 + e.x_root - x0, h0 + e.y_root - y0)
+
+
+class RWindow(tk.Toplevel):
+    """A top-level window whose frame (title bar, borders, close/zoom/grow
+    boxes) is drawn by the current theme.
+
+    Put your widgets in ``win.body``.  ``kind``: "document" (title bar),
+    "dialog" (modal-style frame, no title bar), "plain" (thin border only).
+    ``native=True`` uses the operating system's own window frame instead.
+    """
+
+    _cascade = 0
+
+    def __init__(self, app=None, title="Untitled", size=(400, 300), kind="document",
+                 resizable=True, closable=True, zoomable=None, pos=None,
+                 modal=False, native=False, menubar=False, on_close=None):
+        self.app = app or get_app()
+        super().__init__(self.app.root)
+        self.withdraw()
+        self.kind, self.native, self.modal = kind, native, modal
+        self.resizable_ = resizable
+        self.closable = closable and kind == "document"
+        self.zoomable = (resizable if zoomable is None else zoomable) and kind == "document"
+        self.on_close = on_close
+        self.active = False
+        self._title = title
+        self._regions = {}
+        self._pressed = None
+        self._hover = True
+        self._drag = None
+        self._zoom_saved = None
+        self._ins = (0, 0, 0, 0)
+
+        if native:
+            self.wm_title(title)
+            self.protocol("WM_DELETE_WINDOW", self.close)
+            self.chrome = None
+        else:
+            self.overrideredirect(True)
+            self.chrome = tk.Canvas(self, highlightthickness=0, bd=0)
+            self.chrome.place(x=0, y=0, relwidth=1, relheight=1)
+            self.chrome.bind("<Configure>", lambda e: self.redraw())
+            self.chrome.bind("<ButtonPress-1>", self._chrome_press)
+            self.chrome.bind("<B1-Motion>", self._chrome_motion)
+            self.chrome.bind("<ButtonRelease-1>", self._chrome_release)
+        self._client = RFrame(self)
+        self.menubar = RMenuBar(self._client) if menubar else None
+        if self.menubar:
+            self.menubar.pack(side="top", fill="x")
+        self.body = RFrame(self._client)
+        self.body.pack(side="top", fill="both", expand=True)
+        self.grow = None
+        if not native and resizable and kind != "plain":
+            self.grow = _GrowBox(self)
+        self.bind("<ButtonPress>", lambda e: self.activate(), add="+")
+
+        self._apply_metrics()
+        self.set_client_size(*size)
+        if pos is None:
+            n = RWindow._cascade = (RWindow._cascade + 1) % 8
+            pos = (60 + 28 * n, 60 + self.app.top_margin() + 28 * n)
+        self.geometry("+%d+%d" % pos)
+        self.app._register(self)
+        attach(self)
+        self.deiconify()
+        self.update_idletasks()
+        self.activate()
+        if modal:
+            self.after(10, self._grab_modal)
+
+    def _grab_modal(self):
+        try:
+            self.grab_set()
+        except tk.TclError:
+            self.after(30, self._grab_modal)
+
+    # geometry ------------------------------------------------------------------
+    def _apply_metrics(self):
+        if self.native:
+            m = _theme.WinMetrics(0, 0, 0, 0, 100, 40)
+        else:
+            m = get_theme().window_metrics(self.kind)
+        self.metrics = m
+        self._ins = (m.left, m.top, m.right, m.bottom)
+        l, t, r, b = self._ins
+        self._client.place(x=l, y=t, relwidth=1, relheight=1, width=-(l + r), height=-(t + b))
+        if self.grow:
+            self.grow.remeasure()
+            self.grow.place(relx=1, rely=1, x=-r, y=-b, anchor="se")
+            tk.Misc.lift(self.grow)       # Canvas.lift would mean tag_raise
+
+    def client_size(self):
+        l, t, r, b = self._ins
+        return self.winfo_width() - l - r, self.winfo_height() - t - b
+
+    def set_client_size(self, cw, ch):
+        l, t, r, b = self._ins
+        self._set_total_size(cw + l + r, ch + t + b)
+
+    def _set_total_size(self, w, h):
+        m = self.metrics
+        l, t, r, b = self._ins
+        w, h = max(w, m.min_w + l + r), max(h, m.min_h + t + b)
+        self.geometry("%dx%d" % (w, h))
+
+    def fit(self):
+        """Resize the client area to the natural size of its contents."""
+        self.update_idletasks()
+        self.set_client_size(self._client.winfo_reqwidth(), self._client.winfo_reqheight())
+
+    def center(self, parent=None):
+        self.update_idletasks()
+        w, h = self.winfo_reqwidth(), self.winfo_reqheight()
+        w, h = max(w, self.winfo_width()), max(h, self.winfo_height())
+        if parent is not None and parent.winfo_viewable():
+            px, py = parent.winfo_rootx(), parent.winfo_rooty()
+            pw, ph = parent.winfo_width(), parent.winfo_height()
+        else:
+            px, py, pw, ph = 0, 0, self.winfo_screenwidth(), self.winfo_screenheight()
+        self.geometry("+%d+%d" % (max(0, px + (pw - w) // 2), max(self.app.top_margin(), py + (ph - h) // 3)))
+
+    # title / state ---------------------------------------------------------------
+    def title(self, string=None):
+        if "_title" not in self.__dict__:        # called by Toplevel.__init__
+            return self.wm_title(string)
+        if string is None:
+            return self._title
+        self._title = string
+        if self.native:
+            self.wm_title(string)
+        else:
+            self.redraw()
+
+    set_title = title
+
+    def set_active(self, on):
+        if on != self.active:
+            self.active = on
+            self.redraw()
+            if self.grow:
+                self.grow.redraw()
+
+    def activate(self):
+        if self.app.active is not self:
+            self.app._set_active(self)
+        try:
+            if not self.modal or self.grab_current() in (None, self):
+                self.lift()
+            f = self.focus_displayof()
+            if f is None or not str(f).startswith(str(self)):
+                self.focus_force()
+        except tk.TclError:
+            pass
+
+    # chrome painting / interaction -----------------------------------------------
+    def redraw(self):
+        if self.chrome is None:
+            return
+        try:
+            self._regions = get_theme().paint_window(
+                self.chrome, self.winfo_width(), self.winfo_height(), self.kind,
+                self._title, self.active, self._pressed if self._hover else None, self.closable,
+                self.zoomable, self.resizable_)
+        except tk.TclError:
+            pass
+
+    def _region_at(self, x, y):
+        for name in ("close", "zoom", "title"):
+            r = self._regions.get(name)
+            if r and r[0] <= x <= r[2] and r[1] <= y <= r[3]:
+                return name
+        return None
+
+    def _chrome_press(self, e):
+        reg = self._region_at(e.x, e.y)
+        if reg in ("close", "zoom"):
+            self._pressed = reg
+            self.redraw()
+        elif reg == "title" and self.kind == "document":
+            self._drag = (e.x_root - self.winfo_x(), e.y_root - self.winfo_y())
+
+    def _chrome_motion(self, e):
+        if self._drag:
+            x = e.x_root - self._drag[0]
+            y = max(self.app.top_margin(), e.y_root - self._drag[1])
+            self.geometry("+%d+%d" % (x, y))
+        elif self._pressed:
+            inside = self._region_at(e.x, e.y) == self._pressed
+            if inside != self._hover:          # pressed look only while inside
+                self._hover = inside
+                self.redraw()
+
+    def _chrome_release(self, e):
+        reg, hit = self._pressed, self._region_at(e.x, e.y)
+        self._pressed, self._drag, self._hover = None, None, True
+        self.redraw()
+        if reg and reg == hit:
+            (self.close if reg == "close" else self.zoom)()
+
+    # actions ----------------------------------------------------------------------
+    def zoom(self):
+        """Toggle between the saved size/position and (nearly) full screen."""
+        if self._zoom_saved:
+            self.geometry(self._zoom_saved)
+            self._zoom_saved = None
+        else:
+            self._zoom_saved = self.geometry()
+            top = self.app.top_margin()
+            self.geometry("%dx%d+0+%d" % (self.winfo_screenwidth(),
+                                          self.winfo_screenheight() - top - 70, top))
+
+    def close(self):
+        if self.on_close:
+            self.on_close()
+        else:
+            self.destroy()
+
+    def apply_theme(self, theme):
+        if self.native:
+            return
+        cw, ch = self.client_size()
+        x, y = self.winfo_x(), self.winfo_y()
+        self._apply_metrics()
+        self.set_client_size(cw, ch)
+        self.geometry("+%d+%d" % (x, y))
+        self.redraw()
+        if self.grow:
+            self.grow.redraw()
+
+    def destroy(self):
+        detach(self)
+        self.app._unregister(self)
+        super().destroy()

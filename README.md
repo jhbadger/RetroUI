@@ -1,0 +1,105 @@
+# RetroUI
+
+A reusable framework for building Python/Tk programs whose look is set by a
+*theme*. Windows (title bar, close/zoom/grow boxes), menu bars and menus,
+buttons, check boxes, radio buttons, scrollbars, progress bars, group boxes,
+dialogs and the stock text widgets are all drawn or styled by the active
+theme, and the theme can be changed at any moment:
+
+```python
+import retroui as ru
+
+app = ru.RetroApp(theme="system6")           # choose a theme at start-up
+win = ru.RWindow(app, "Hello", size=(320, 200), menubar=True)
+ru.RButton(win.body, text="OK", default=True).pack(padx=20, pady=20)
+
+ru.set_theme("plain")                        # ...or any time later: live re-skin
+app.mainloop()
+```
+
+Run `python3 demo.py` (optionally `python3 demo.py plain`) for a tour; the
+**Style** menu switches themes while the program runs.
+
+Requires Python 3.8+ with Tkinter (Tk 8.6). No other dependencies.
+
+## Themes included
+
+| name      | description |
+|-----------|-------------|
+| `system6` | Macintosh System 6: 1-bit look, pinstriped title bars, rounded buttons, dithered scrollbars, inverted menu selection |
+| `plain`   | Simple flat grey theme; also the base class and a template for new themes |
+
+For the most authentic System 6 look install a Chicago-style font (e.g.
+ChicagoFLF) and Geneva/Monaco; the theme uses them when present and falls
+back to the nearest installed font otherwise.
+
+## Using the framework
+
+* `RetroApp(theme, desktop=False)` – owns the (hidden) Tk root. `desktop=True`
+  adds a full-screen themed desktop with a global menu bar (`app.menubar`).
+* `RWindow(app, title, size, kind="document"|"dialog"|"plain", resizable,
+  closable, zoomable, menubar=False, native=False)` – put widgets in
+  `win.body`; `win.menubar` is an `RMenuBar` when requested. `native=True`
+  uses the OS window frame instead of the themed one.
+* Widgets: `RFrame RLabel REntry RText RListbox` (themed stock widgets),
+  `RButton RCheckbutton RRadiobutton RScrollbar RProgressbar RGroup RSeparator
+  RIcon` (painted by the theme), `ScrolledText`, `ScrolledListbox`.
+  `ru.adopt(any_tk_widget, kind)` makes an existing Tk widget follow the theme.
+* Menus: `RMenu` mirrors `tk.Menu` (`add_command`, `add_checkbutton`,
+  `add_radiobutton`, `add_separator`, `add_cascade`, `entryconfigure`);
+  `bar.add_menu("File")` returns one; use `ru.APPLE` as the title for the
+  Apple menu; `menu.popup(widget, event)` posts a context menu;
+  `bar.bind_accelerators(window)` wires `"Cmd+N"`-style accelerators
+  (Cmd = Command on macOS, Control elsewhere).
+* Dialogs: `alert(...)`, `confirm(...)`, `ask_string(...)`.
+* Theme API: `set_theme(name_or_class_or_instance)`, `get_theme()`,
+  `available_themes()`, `register_theme(cls)`, `on_theme_change(fn)`.
+
+## Writing a theme
+
+Subclass `retroui.Theme` (everything has a working default), give it a `name`
+and `title`, decorate with `@register_theme`, and override what you like:
+
+| area | override |
+|------|----------|
+| palette / fonts | `colors`, `fonts` (family fallbacks, pixel size, weight) |
+| stock Tk widgets | `native_options(kind)` |
+| window frame | `window_metrics`, `paint_window` (returns hit regions), `paint_grow`, `paint_desktop` |
+| menus | `menubar_height/layout`, `paint_menubar`, `menu_layout`, `paint_menu`, `format_accel` |
+| controls | `button_size/paint_button`, `toggle_size/paint_toggle`, `scrollbar_layout/paint_scrollbar`, `paint_progress`, `paint_group`, `paint_separator`, `paint_icon` |
+
+Painters draw on a canvas with `retroui.draw` helpers (`fill`, `frame`, `art`
+for character-map pixel art, `round_box`, `disc`, `tile`, `text`). These use
+only filled rectangles so 1-pixel art renders identically on macOS, Windows
+and Linux. See `retroui/themes/system6.py` for a complete example.
+
+```python
+@ru.register_theme
+class Amber(ru.Theme):
+    name, title = "amber", "Amber Terminal"
+    colors = {**ru.Theme.colors, "window": "#1a1000", "fg": "#ffb000", ...}
+```
+
+## Layout
+
+```
+retroui/__init__.py        public API
+retroui/theme.py           Theme base class, registry, live set_theme()
+retroui/draw.py            pixel-exact drawing helpers
+retroui/widgets.py         themable widgets
+retroui/menus.py           RMenu, RMenuBar, popup/cascade handling
+retroui/windows.py         RetroApp, Desktop, RWindow (themed window chrome)
+retroui/dialogs.py         alert / confirm / ask_string
+retroui/themes/system6.py  the System 6 theme
+demo.py                    widget tour with live theme switching
+tests/smoke_test.py        headless smoke test (uses a stub if Tk is absent)
+```
+
+## Notes and limitations
+
+* Themed windows are borderless Tk windows with the frame drawn by the theme,
+  so the OS window manager does not know about them (no Dock/taskbar entry per
+  window, no native minimise). Use `native=True` where that matters.
+* The framework was developed without access to a display; run `demo.py` and
+  report any platform-specific rendering quirks (especially on macOS, where
+  Tk's overrideredirect windows and focus handling vary by Tk version).
