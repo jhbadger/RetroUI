@@ -40,6 +40,7 @@ Requires Python 3.8+ with Tkinter (Tk 8.6). No other dependencies.
 | `warp4`   | OS/2 Warp 4 (Workplace Shell): bevelled sizing borders, system-menu icon, centred titles on teal, hide and maximise buttons, black-ringed default buttons, check marks, WarpSans |
 | `gem`     | Atari ST GEM (TOS 1.x): black-and-white windows on the green desktop, a "Desk" menu, dithered title bars, close and diamond full boxes, dashed menu separators, square buttons with a thick default border |
 | `geos`    | GEOS 2.0 (Commodore 64): a "geos" menu, dividers between menu titles and under every menu entry, striped title bars with a close box at the right, shadowed capitalised system buttons, shadowed dialogs, C64-grey desktop |
+| `star`    | Xerox Star 8010: black window headers with white titles and "?"/"Close" command buttons, rounded command buttons, check-mark booleans and filled choice boxes, a stippled grey desktop, serif document text |
 | `plain`   | Simple flat grey theme; also the base class and a template for new themes |
 
 For the most authentic System 6 look install a Chicago-style font (e.g.
@@ -126,6 +127,7 @@ retroui/themes/beos.py      BeOS R5 (BevelTheme)
 retroui/themes/warp4.py     OS/2 Warp 4 (BevelTheme)
 retroui/themes/gem.py       Atari GEM (builds on System 6)
 retroui/themes/geos.py      GEOS for the C64 (builds on System 6)
+retroui/themes/star.py      Xerox Star (builds on System 6)
 demo.py                     widget tour with live theme switching
 demo_solitaire.py           Klondike solitaire
 demo_writer.py              simple word processor
