@@ -38,6 +38,7 @@ Requires Python 3.8+ with Tkinter (Tk 8.6). No other dependencies.
 | `luna`    | Windows XP Luna (blue): rounded glossy blue title bars, red close button, beige dialogs, soft rounded buttons with a blue default ring, green check marks, pale blue scrollbars, segmented green progress bars, rolling-hills desktop, Tahoma |
 | `beos`    | BeOS R5: yellow title tabs with close and zoom boxes, light grey bevelled panels, a dark well round the default button, blue focus underlines, blue X check boxes, blue status bars, the Be logo, Swis721 |
 | `warp4`   | OS/2 Warp 4 (Workplace Shell): bevelled sizing borders, system-menu icon, centred titles on teal, hide and maximise buttons, black-ringed default buttons, check marks, WarpSans |
+| `gem`     | Atari ST GEM (TOS 1.x): black-and-white windows on the green desktop, a "Desk" menu, dithered title bars, close and diamond full boxes, dashed menu separators, square buttons with a thick default border |
 | `plain`   | Simple flat grey theme; also the base class and a template for new themes |
 
 For the most authentic System 6 look install a Chicago-style font (e.g.
@@ -122,6 +123,7 @@ retroui/themes/platinum.py  Mac OS 8/9 Platinum (BevelTheme)
 retroui/themes/luna.py      Windows XP Luna (reuses the Tiger gradient rasteriser)
 retroui/themes/beos.py      BeOS R5 (BevelTheme)
 retroui/themes/warp4.py     OS/2 Warp 4 (BevelTheme)
+retroui/themes/gem.py       Atari GEM (builds on System 6)
 demo.py                     widget tour with live theme switching
 demo_solitaire.py           Klondike solitaire
 demo_writer.py              simple word processor
