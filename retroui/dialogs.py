@@ -8,8 +8,11 @@ from .windows import RWindow, get_app
 
 def _dialog(parent, title):
     app = parent.app if hasattr(parent, "app") else get_app()
+    owner = parent.winfo_toplevel() if parent is not None else app.active
+    if not isinstance(owner, RWindow):
+        owner = app.active
     win = RWindow(app, title=title, size=(10, 10), kind="dialog",
-                  resizable=False, modal=True)
+                  resizable=False, modal=True, owner=owner)
     win.body.configure(padx=16, pady=14)
     return win
 

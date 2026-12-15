@@ -306,11 +306,17 @@ class MenuSession:
             self._close_to(lvl)
         entry = p.entries[idx]
         if len(self.stack) == lvl + 1 and entry["type"] == "cascade" and entry["enabled"]:
-            sub = p.menu.entries[idx]["menu"]
-            y1 = p.lay["rows"][idx][0]
-            p.child_index = idx
-            self._open(sub, p.x + p.lay["width"] - 3, p.y + y1 - 3)
+            self._open_cascade(lvl, idx)
         return "break"
+
+    def _open_cascade(self, lvl, idx):
+        self._close_to(lvl)
+        p = self.stack[lvl]
+        p.set_highlight(idx)
+        sub = p.menu.entries[idx]["menu"]
+        y1 = p.lay["rows"][idx][0]
+        p.child_index = idx
+        self._open(sub, p.x + p.lay["width"] - 3, p.y + y1 - 3)
 
     def _pos(self, e):
         """Pointer position in screen coordinates."""
@@ -348,6 +354,8 @@ class MenuSession:
             ent = p.entries[idx]
             if ent["enabled"] and ent["type"] not in ("cascade", "separator"):
                 self.finish((p.menu, idx))
+            elif ent["enabled"] and ent["type"] == "cascade" and p.child_index != idx:
+                self._open_cascade(lvl, idx)     # click opens a submenu too
             return "break"
         if lvl is None and self.bar is not None and not self.moved \
                 and self.bar.title_at(*self._pos(e)) == self.index:

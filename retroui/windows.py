@@ -10,6 +10,34 @@ from .menus import RMenuBar
 _app = None
 
 
+def _windowing_system(w):
+    try:
+        return str(w.tk.call("tk", "windowingsystem"))
+    except Exception:
+        return ""
+
+
+def make_borderless(win):
+    """Remove the system frame from a Toplevel so the theme can draw its own.
+
+    Returns True if the window can still take keyboard focus.  On macOS an
+    ``overrideredirect`` window can never become the key window, so an app
+    whose only visible windows are overrideredirect gets no keyboard input at
+    all.  Tk 8.7/9 on Aqua can instead clear the window's style mask, which
+    gives a frameless window that macOS still treats as a normal window.
+    """
+    if _windowing_system(win) == "aqua":
+        try:
+            win.wm_attributes("-stylemask", "")
+            return True
+        except tk.TclError:
+            pass
+        win.overrideredirect(True)
+        return False
+    win.overrideredirect(True)
+    return True
+
+
 def get_app():
     """The running RetroApp (created on demand)."""
     return _app or RetroApp()
@@ -33,6 +61,7 @@ class RetroApp:
         self.active = None
         self.quit_on_last_close = True
         self._quitting = False
+        self._key_proxy = False
         set_theme(theme)
         self.desktop = Desktop(self) if desktop else None
         self.menubar = self.desktop.menubar if self.desktop else None
@@ -55,6 +84,31 @@ class RetroApp:
         except tk.TclError:
             pass
 
+    def _enable_key_proxy(self):
+        """Fallback for Aqua Tk without ``-stylemask`` (Tk 8.6): keep the root
+        mapped as an invisible 1x1 window and make it the macOS key window, so
+        key events still reach the Tk focus inside our borderless windows."""
+        if self._key_proxy:
+            return
+        self._key_proxy = True
+        try:
+            self.root.geometry("1x1+0+0")
+            self.root.attributes("-alpha", 0.0)
+            self.root.deiconify()
+        except tk.TclError:
+            pass
+
+    def grab_window(self):
+        """The RetroUI window holding a modal grab, or None."""
+        for w in reversed(self.windows):
+            if w.modal:
+                try:
+                    if w.winfo_exists():
+                        return w
+                except tk.TclError:
+                    pass
+        return None
+
     # window bookkeeping -------------------------------------------------------
     def top_margin(self):
         return self.desktop.menubar.winfo_reqheight() if self.desktop else 0
@@ -69,10 +123,14 @@ class RetroApp:
             return
         if self.active is win:
             self.active = None
-            for w in reversed(self.windows):
-                if w.kind != "dialog":
-                    w.activate()
-                    break
+            owner = getattr(win, "owner", None)
+            if owner is not None and owner in self.windows:
+                owner.activate()
+            else:
+                for w in reversed(self.windows):
+                    if w.kind != "dialog":
+                        w.activate()
+                        break
         if self.quit_on_last_close and not any(w.kind != "dialog" for w in self.windows):
             try:
                 self.root.after(50, self.quit)
@@ -91,7 +149,8 @@ class Desktop(tk.Toplevel):
     def __init__(self, app):
         super().__init__(app.root)
         self.withdraw()
-        self.overrideredirect(True)
+        if not make_borderless(self):
+            app._enable_key_proxy()
         sw, sh = self.winfo_screenwidth(), self.winfo_screenheight()
         self.geometry("%dx%d+0+0" % (sw, sh))
         self.menubar = RMenuBar(self)
@@ -102,6 +161,9 @@ class Desktop(tk.Toplevel):
         attach(self)
         self.deiconify()
         self.lower()
+        # a click on a real (non-overrideredirect) window raises it; keep the
+        # desktop behind everything
+        self.bind("<ButtonPress>", lambda e: self.lower(), add="+")
 
     def redraw(self):
         get_theme().paint_desktop(self.canvas, self.canvas.winfo_width(), self.canvas.winfo_height())
@@ -150,7 +212,7 @@ class RWindow(tk.Toplevel):
 
     def __init__(self, app=None, title="Untitled", size=(400, 300), kind="document",
                  resizable=True, closable=True, zoomable=None, pos=None,
-                 modal=False, native=False, menubar=False, on_close=None):
+                 modal=False, native=False, menubar=False, on_close=None, owner=None):
         self.app = app or get_app()
         super().__init__(self.app.root)
         self.withdraw()
@@ -159,6 +221,8 @@ class RWindow(tk.Toplevel):
         self.closable = closable and kind == "document"
         self.zoomable = (resizable if zoomable is None else zoomable) and kind == "document"
         self.on_close = on_close
+        self.owner = owner           # window to reactivate when this one closes
+        self._min_client = None      # set by fit()
         self.active = False
         self._title = title
         self._regions = {}
@@ -174,7 +238,8 @@ class RWindow(tk.Toplevel):
             self.protocol("WM_DELETE_WINDOW", self.close)
             self.chrome = None
         else:
-            self.overrideredirect(True)
+            if not make_borderless(self):
+                self.app._enable_key_proxy()
             self.chrome = tk.Canvas(self, highlightthickness=0, bd=0)
             self.chrome.place(x=0, y=0, relwidth=1, relheight=1)
             self.chrome.bind("<Configure>", lambda e: self.redraw())
@@ -204,6 +269,13 @@ class RWindow(tk.Toplevel):
         self.update_idletasks()
         self.activate()
         if modal:
+            if owner is not None:
+                try:
+                    self.transient(owner)    # macOS keeps it stacked above its owner
+                    if not native:
+                        make_borderless(self)    # Aqua's transient() restores a title bar
+                except tk.TclError:
+                    pass
             self.after(10, self._grab_modal)
 
     def _grab_modal(self):
@@ -242,12 +314,28 @@ class RWindow(tk.Toplevel):
         m = self.metrics
         l, t, r, b = self._ins
         w, h = max(w, m.min_w + l + r), max(h, m.min_h + t + b)
+        if self._min_client:
+            w, h = max(w, self._min_client[0] + l + r), max(h, self._min_client[1] + t + b)
         self.geometry("%dx%d" % (w, h))
 
     def fit(self):
-        """Resize the client area to the natural size of its contents."""
+        """Resize the client area to the natural size of its contents, and
+        don't let the user resize it any smaller than that."""
         self.update_idletasks()
-        self.set_client_size(self._client.winfo_reqwidth(), self._client.winfo_reqheight())
+        self._min_client = (self._client.winfo_reqwidth(), self._client.winfo_reqheight())
+        self.set_client_size(*self._min_client)
+
+    def _refresh_min_size(self):
+        """Re-measure a fitted window's contents (e.g. after a theme change)
+        and grow the window if they no longer fit."""
+        try:
+            self.update_idletasks()
+            self._min_client = (self._client.winfo_reqwidth(), self._client.winfo_reqheight())
+            cw, ch = self.client_size()
+            if cw < self._min_client[0] or ch < self._min_client[1]:
+                self.set_client_size(cw, ch)       # clamped up to the new minimum
+        except tk.TclError:
+            pass
 
     def center(self, parent=None):
         self.update_idletasks()
@@ -281,7 +369,28 @@ class RWindow(tk.Toplevel):
             if self.grow:
                 self.grow.redraw()
 
+    def _blocked(self):
+        """True (and the modal window brought forward) if another window holds
+        a modal grab, so this one must not react to clicks."""
+        g = self.app.grab_window()
+        if g is None or g is self:
+            return False
+
+        def front():
+            try:
+                g.lift()
+                g.focus_force()
+            except tk.TclError:
+                pass
+        front()
+        # the window system may raise the clicked window after we return
+        self.after(1, front)
+        self.after(50, front)
+        return True
+
     def activate(self):
+        if self._blocked():
+            return
         changed = self.app.active is not self
         if changed:
             self.app._set_active(self)
@@ -289,7 +398,14 @@ class RWindow(tk.Toplevel):
             if changed and (not self.modal or self.grab_current() in (None, self)):
                 self.lift()
             f = self.focus_displayof()
-            if f is None or not str(f).startswith(str(self)):
+            inside = f is not None and str(f).startswith(str(self))
+            if self.app._key_proxy:
+                # make the invisible root the macOS key window, then put
+                # the Tk focus back where it belongs
+                target = f if inside else self
+                self.app.root.focus_force()
+                self.after(1, lambda: target.focus_set())
+            elif not inside:
                 self.focus_force()
         except tk.TclError:
             pass
@@ -314,6 +430,8 @@ class RWindow(tk.Toplevel):
         return None
 
     def _chrome_press(self, e):
+        if self._blocked():
+            return
         reg = self._region_at(e.x, e.y)
         if reg in ("close", "zoom"):
             self._pressed = reg
@@ -371,6 +489,9 @@ class RWindow(tk.Toplevel):
         self.set_client_size(cw, ch)
         self.geometry("+%d+%d" % (x, y))
         self.redraw()
+        if self._min_client:
+            # the contents restyle after the window, so measure them later
+            self.after_idle(self._refresh_min_size)
         if self.grow:
             self.grow.redraw()
 
