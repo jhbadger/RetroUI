@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""RetroUI demo: every widget, plus live theme switching from the menu bar."""
+"""RetroUI demo: every widget, plus live theme switching from the menu bar.
+
+    python3 demo.py [theme]
+    python3 demo.py --build-app [DIR]     # macOS "RetroUI Demo.app"
+"""
 
 import tkinter as tk
 
@@ -117,4 +121,6 @@ def new_window(app, n=None):
 
 if __name__ == "__main__":
     import sys
+    if ru.handle_app_args(sys.argv[1:], __file__, name="RetroUI Demo"):
+        sys.exit()          # (no icon given: the default RetroUI icon)
     main(sys.argv[1] if len(sys.argv) > 1 else None)

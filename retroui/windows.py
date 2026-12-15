@@ -46,14 +46,17 @@ def get_app():
 class RetroApp:
     """Owns the hidden Tk root, tracks windows and the active one.
 
-    ``RetroApp(theme=None, desktop=False)``.  ``theme=None`` uses the default
-    saved in the shared settings file (``retroui.config``), else System 6.
+    ``RetroApp(theme=None, desktop=False, icon=None)``.  ``theme=None`` uses
+    the default saved in the shared settings file (``retroui.config``), else
+    System 6.  ``icon`` (an ``Icon``, image path or drawing function; see
+    ``retroui.macapp``) is the app's window / Dock icon; by default the
+    RetroUI icon.
     With ``desktop=True`` a
     borderless full-screen desktop (with the theme's desktop pattern and a
     global menu bar, ``app.menubar``) is created behind all windows.
     """
 
-    def __init__(self, theme=None, desktop=False, title="RetroUI"):
+    def __init__(self, theme=None, desktop=False, title="RetroUI", icon=None):
         global _app
         _app = self
         self.root = tk._default_root or tk.Tk()
@@ -68,8 +71,29 @@ class RetroApp:
             from .config import saved_theme
             theme = saved_theme("system6")
         set_theme(theme)
+        self.set_icon(icon)
         self.desktop = Desktop(self) if desktop else None
         self.menubar = self.desktop.menubar if self.desktop else None
+
+    # icon / Finder ------------------------------------------------------------
+    def set_icon(self, icon=None):
+        """Use ``icon`` (default: the RetroUI icon) for the app's windows and,
+        on macOS, its Dock tile."""
+        from . import macapp
+        try:
+            macapp.set_app_icon(self.root, icon if icon is not None else macapp.DEFAULT_ICON)
+        except Exception:      # no PhotoImage PNG support, stub Tk, ...
+            pass
+
+    def on_open_files(self, callback):
+        """Call ``callback(paths)`` when macOS asks the app to open files
+        (dropped on its Dock icon, or opened with it from Finder; see
+        ``documents`` in ``retroui.macapp.build_app``)."""
+        try:
+            self.root.createcommand("::tk::mac::OpenDocument",
+                                    lambda *paths: callback(list(paths)))
+        except (tk.TclError, AttributeError):
+            pass
 
     # theme ------------------------------------------------------------------
     def set_theme(self, theme):

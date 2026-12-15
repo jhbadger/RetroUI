@@ -7,6 +7,7 @@ Open / Save to HTML (keeps the styling) or plain text.  Everything, including
 the Open / Save dialogs, is drawn by the current theme.
 
     python3 demo_writer.py [theme] [file]
+    python3 demo_writer.py --build-app [DIR]     # macOS "RetroUI Writer.app"
 """
 
 import html
@@ -24,6 +25,31 @@ SERIF = ("New York", "Times New Roman", "Times", "Georgia", "Liberation Serif",
 SIZES = (9, 10, 12, 14, 18, 24)
 STYLE_TAGS = ("b", "i", "bi", "u")
 GENERATOR = "RetroUI Writer"
+
+# app icon: a page and a pencil
+ICON = ru.Icon.pixel_art([
+    "KKKKKKKKKKK......",
+    "KWWWWWWWWWKK.....",
+    "KWWWWWWWWWKWK....",
+    "KWGGGGGGWWKKKK...",
+    "KWWWWWWWWWWWWK...",
+    "KWGGGGGGGGGGWK.K.",
+    "KWWWWWWWWWWWWKKYK",
+    "KWGGGGGGGGGGKYYK.",
+    "KWWWWWWWWWWKYYK..",
+    "KWGGGGGGGGKYYKK..",
+    "KWWWWWWWWKYYKWK..",
+    "KWGGGGGGKYYKGWK..",
+    "KWWWWWWWKPKWWWK..",
+    "KWGGGGGGKKWWWWK..",
+    "KWWWWWWWWWWWWWK..",
+    "KKKKKKKKKKKKKKK..",
+], {"K": (0, 0, 0), "W": (255, 255, 255), "G": (120, 120, 120),
+    "Y": (240, 200, 60), "P": (230, 150, 120)},
+    plate=((235, 225, 200), (200, 185, 150)))
+APP_OPTIONS = dict(name="RetroUI Writer", icon=ICON,
+                   documents=[("HTML document", ["html", "htm"]),
+                              ("Text document", ["txt"])])
 NAV_KEYS = {"Left", "Right", "Up", "Down", "Home", "End", "Prior", "Next",
             "BackSpace", "Delete"}
 
@@ -481,8 +507,9 @@ class Document:
         self.text.see("insert")
         return True
 
-    def open(self):
-        path = ask_open_filename(self.win, "Open Document", extensions=(".html", ".htm", ".txt"))
+    def open(self, path=None):
+        path = path or ask_open_filename(self.win, "Open Document",
+                                         extensions=(".html", ".htm", ".txt"))
         if not path:
             return
         # reuse this window if it's an untouched blank document
@@ -543,14 +570,24 @@ def quit_all():
 
 
 def main(theme=None, path=None):
-    app = ru.RetroApp(theme=theme or ru.saved_theme("system6"))
+    app = ru.RetroApp(theme=theme or ru.saved_theme("system6"), icon=ICON)
     Document(app, os.path.abspath(path) if path else None)
+
+    def open_files(paths):       # dropped on the Dock icon / opened in Finder
+        for p in paths:
+            if Document.docs:
+                Document.docs[-1].open(p)
+            else:
+                Document(app, p)
+    app.on_open_files(open_files)
     app.mainloop()
 
 
 if __name__ == "__main__":
     import sys
     args = sys.argv[1:]
+    if ru.handle_app_args(args, __file__, **APP_OPTIONS):
+        sys.exit()
     themes = {n for n, _ in ru.available_themes()}
     th = args.pop(0) if args and args[0] in themes else None
     main(th, args[0] if args else None)

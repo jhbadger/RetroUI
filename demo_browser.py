@@ -20,6 +20,7 @@ page's stylesheets hide (menus, screen-reader text) is left out.  It has
 back / forward, history, bookmarks, find, view source, text zoom and Save.
 
     uv run demo_browser.py [theme] [url | file | search words]
+    uv run demo_browser.py --build-app [DIR]   # macOS "RetroUI Browser.app"
 
 ``uv run`` reads the script header above and installs PyMuPDF, which draws
 PDF pages, QuickJS, which runs JavaScript, and Pillow, which decodes JPEGs.
@@ -76,6 +77,28 @@ MAX_IMG = 10 << 20
 MAX_IMAGES = 150
 SEARCH_URL = "https://html.duckduckgo.com/html/?q="
 HOME = "about:home"
+
+# app icon: a globe
+ICON = ru.Icon.pixel_art([
+    ".....KKKKK.....",
+    "...KKBBBBBKK...",
+    "..KBBGGBBBBBK..",
+    ".KBGGGGBBBBLBK.",
+    ".KBGGGGGBBGGBK.",
+    "KBBBGGGBBBGGGBK",
+    "KBBBBGGBBBBGBBK",
+    "KBBBBBGBBBBBBBK",
+    "KBBBBBGGBBGGBBK",
+    "KBBBBBBGBGGGGBK",
+    ".KBBBBBBGGGGBK.",
+    ".KBBBBBBBGGBBK.",
+    "..KBBBBBBBBBK..",
+    "...KKBBBBBKK...",
+    ".....KKKKK.....",
+], {"K": (0, 0, 0), "B": (40, 100, 200), "G": (60, 170, 80), "L": (150, 200, 255)},
+    plate=((90, 90, 105), (40, 40, 52)))
+APP_OPTIONS = dict(name="RetroUI Browser", icon=ICON,
+                   documents=[("Web page", ["html", "htm"]), ("PDF document", ["pdf"])])
 CTRL = dict.fromkeys(list(range(0, 9)) + list(range(11, 32)) + list(range(127, 160)))
 
 SERIF = ("Times New Roman", "Times", "New York", "Georgia", "Liberation Serif", "DejaVu Serif")
@@ -2610,13 +2633,16 @@ def _hand():
 
 
 def main(theme=None, start=HOME):
-    app = ru.RetroApp(theme=theme or ru.saved_theme("win95"))
-    Browser(app, normalize_url(start) or HOME)
+    app = ru.RetroApp(theme=theme or ru.saved_theme("win95"), icon=ICON)
+    browser = Browser(app, normalize_url(start) or HOME)
+    app.on_open_files(lambda paths: browser.navigate(normalize_url(paths[0])))
     app.mainloop()
 
 
 if __name__ == "__main__":
     args = sys.argv[1:]
+    if ru.handle_app_args(args, __file__, **APP_OPTIONS):
+        sys.exit()
     themes = {n for n, _ in ru.available_themes()}
     th = args.pop(0) if args and args[0] in themes else None
     main(th, " ".join(args) if args else HOME)

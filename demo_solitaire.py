@@ -7,6 +7,7 @@ current theme's desktop pattern and colours, so the game re-skins live when
 you pick another theme from the Theme menu.
 
     python3 demo_solitaire.py [theme]
+    python3 demo_solitaire.py --build-app [DIR]  # macOS "Solitaire.app"
 """
 
 import random
@@ -18,6 +19,27 @@ from retroui import draw as d
 SUITS = "♠♥♦♣"
 MONO_SUITS = "♠♡♢♣"                # 1-bit themes: hollow red suits
 RED = (1, 2)                       # indices of the red suits
+
+# app icon: a spade and a heart
+ICON = ru.Icon.pixel_art([
+    "KKKKKKKKK........",
+    "KWWWWWWWK........",
+    "KWWWWWWWK........",
+    "KWWWKWWWKKKKKKKKK",
+    "KWWKKKWWKWWWWWWWK",
+    "KWKKKKKWKWWWWWWWK",
+    "KWKKKKKWKWWWWWWWK",
+    "KWKKWKKWKWRRWRRWK",
+    "KWWWKWWWKWRRRRRWK",
+    "KWWKKKWWKWRRRRRWK",
+    "KWWWWWWWKWWRRRWWK",
+    "KWWWWWWWKWWWRWWWK",
+    "KKKKKKKKKWWWWWWWK",
+    "........KWWWWWWWK",
+    "........KWWWWWWWK",
+    "........KKKKKKKKK",
+], {"K": (0, 0, 0), "W": (255, 255, 255), "R": (200, 30, 40)},
+    plate=((40, 150, 80), (20, 100, 50)))
 RANKS = {1: "A", 11: "J", 12: "Q", 13: "K"}
 
 CW, CH = 60, 84                    # card size
@@ -480,7 +502,7 @@ class Table(tk.Canvas):
 
 # --------------------------------------------------------------------------
 def main(theme=None):
-    app = ru.RetroApp(theme=theme or ru.saved_theme("win95"))
+    app = ru.RetroApp(theme=theme or ru.saved_theme("win95"), icon=ICON)
     game = Klondike()
     win = ru.RWindow(app, "Solitaire", size=(520, 520), menubar=True)
     status = tk.StringVar()
@@ -549,4 +571,6 @@ def main(theme=None):
 
 if __name__ == "__main__":
     import sys
+    if ru.handle_app_args(sys.argv[1:], __file__, name="Solitaire", icon=ICON):
+        sys.exit()
     main(sys.argv[1] if len(sys.argv) > 1 else None)

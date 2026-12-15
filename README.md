@@ -149,6 +149,42 @@ tests/render_preview.py     renders approximate PNG previews of each theme via t
 .github/workflows/ci.yml    GitHub Actions: pytest under Xvfb with real Tk, stub run, build check
 ```
 
+## macOS apps and icons
+
+`retroui.macapp` turns a script into a double-clickable macOS `.app` with its
+own icon (Finder, Dock, Launchpad, Spotlight), using only the standard
+library. Icons can be a PNG (ideally 1024x1024), an `.icns`, a drawing
+function, or pixel art:
+
+```python
+ICON = ru.Icon.pixel_art([
+    ".KKKK.",
+    "KWWWWK",
+    "KWKKWK",
+    "KWWWWK",
+    ".KKKK.",
+], {"K": (0, 0, 0), "W": (255, 255, 255)}, plate=((90, 120, 200), (40, 60, 140)))
+
+app = ru.RetroApp(icon=ICON)        # window / Dock icon while running
+app.on_open_files(open_paths)       # files dropped on the Dock icon
+
+if ru.handle_app_args(sys.argv[1:], __file__, name="My App", icon=ICON,
+                      documents=[("Text file", ["txt"])]):
+    sys.exit()                      # handled --build-app [DIR] / --icon-png SIZE
+```
+
+or, for any script, `python3 -m retroui.macapp myapp.py --name "My App" --icon
+icon.png`. The demos all take `--build-app [DIR]` (e.g. `python3
+demo_solitaire.py --build-app ~/Applications`).
+
+The bundle carries a copy of the interpreter's small `Python.app` launcher, so
+the Dock and menu bar show the app's own name and icon rather than "Python".
+By default the app runs the script where it is (edits take effect without a
+rebuild); `--standalone` copies the script and retroui into the bundle.
+Scripts with a `# /// script` header run through `uv run --script`. Output of
+an app started from Finder goes to `~/Library/Logs/<name>.log`. Apps without
+an icon get the default RetroUI one.
+
 ## Installing and testing
 
 ```sh
