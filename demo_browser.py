@@ -5,6 +5,7 @@
 #     "pymupdf<2",   # PDFs (1.x: 2.x adds ~100 MB of layout-AI extras)
 #     "quickjs",     # JavaScript
 #     "pillow",      # JPEG / WebP images
+#     "curl_cffi",   # fetch pages the way Chrome does (fewer bot-filter refusals)
 # ]
 # ///
 """RetroUI demo: a simple graphical web browser.
@@ -23,10 +24,14 @@ back / forward, history, bookmarks, find, view source, text zoom and Save.
     uv run demo_browser.py --build-app [DIR]   # macOS "RetroUI Browser.app"
 
 ``uv run`` reads the script header above and installs PyMuPDF, which draws
-PDF pages, QuickJS, which runs JavaScript, and Pillow, which decodes JPEGs.
+PDF pages, QuickJS, which runs JavaScript, Pillow, which decodes JPEGs, and
+curl_cffi, which fetches pages with Chrome's TLS and HTTP/2 fingerprint so
+that sites which turn away unknown clients ("Remote end closed connection
+without response", 403s) answer as they would a real browser.
 Plain ``python3 demo_browser.py`` works too, using only the standard
 library: PDFs then just offer to be saved, scripts are ignored
-(``<noscript>`` is shown instead) and only PNG and GIF images appear.
+(``<noscript>`` is shown instead), only PNG and GIF images appear and pages
+are fetched with urllib (still with browser-like headers).
 """
 
 import base64
@@ -34,6 +39,7 @@ import codecs
 import concurrent.futures
 import html
 import html.parser
+import http.client
 import http.cookiejar
 import mimetypes
 import os
@@ -59,6 +65,11 @@ try:                                    # optional: JPEG / WebP images
 except Exception:                       # noqa: BLE001
     _PILImage = None
 
+try:                                    # optional: Chrome-like fetching
+    from curl_cffi import requests as _curl
+except Exception:                       # noqa: BLE001
+    _curl = None
+
 try:                                    # optional: PDF documents
     import pymupdf as fitz
 except Exception:                       # noqa: BLE001
@@ -70,7 +81,20 @@ except Exception:                       # noqa: BLE001
 
 sys.setrecursionlimit(10000)
 
-UA = "Mozilla/5.0 (compatible; RetroUI-Browser/1.0)"
+# Many sites drop or refuse requests that don't look like a browser, so we
+# send what desktop Chrome sends (curl_cffi, when present, matches its TLS and
+# HTTP/2 fingerprint too, and sets these same headers itself).
+UA = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
+      "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
+BROWSER_HEADERS = {
+    "User-Agent": UA,
+    "Accept-Language": "en-US,en;q=0.9",
+    "Accept-Encoding": "gzip, deflate",
+    "Upgrade-Insecure-Requests": "1",
+    "Sec-Ch-Ua": '"Google Chrome";v="131", "Chromium";v="131", "Not_A Brand";v="24"',
+    "Sec-Ch-Ua-Mobile": "?0",
+    "Sec-Ch-Ua-Platform": '"macOS"',
+}
 JS_ENABLED = [True]                     # View > Enable JavaScript (read by workers)
 MAX_PAGE = 40 << 20                     # big enough for most PDFs
 MAX_IMG = 10 << 20
@@ -261,8 +285,9 @@ def parse_html(text):
 # Networking   (from webby)
 # ==========================================================================
 class Resp:
-    def __init__(self, url, status, ctype, headers, body):
+    def __init__(self, url, status, ctype, headers, body, hdrs=None):
         self.url, self.status, self.ctype, self.headers, self.body = url, status, ctype, headers, body
+        self.hdrs = hdrs or {}           # all response headers, lower-case names
 
 
 def make_opener():
@@ -277,13 +302,17 @@ def make_opener():
                     break
                 except (OSError, ssl.SSLError):
                     pass
-    jar = http.cookiejar.CookieJar()
-    return urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar),
+    return urllib.request.build_opener(urllib.request.HTTPCookieProcessor(COOKIES),
                                        urllib.request.HTTPSHandler(context=ctx))
 
 
+COOKIES = http.cookiejar.CookieJar()     # shared by both fetchers, for this run
 OPENER = None
+CURL = None                              # curl_cffi session (thread-safe: per-thread handles)
 _opener_lock = threading.Lock()
+# A server that hangs up without answering is usually a bot filter, or a
+# kept-alive connection it closed under us; one more try is cheap.
+RETRY_ERRORS = (http.client.RemoteDisconnected, ConnectionResetError, ConnectionAbortedError)
 
 
 def safe_url(url):
@@ -304,6 +333,67 @@ def safe_url(url):
                                     q(p.query, "=&%+/?:@!$'()*,;~-._"), ""))
 
 
+def _fetch_urllib(url, post, h, timeout, limit):
+    global OPENER
+    with _opener_lock:
+        if OPENER is None:
+            OPENER = make_opener()
+    req = urllib.request.Request(safe_url(url), data=post, headers=h)
+    try:
+        r = OPENER.open(req, timeout=timeout)
+    except urllib.error.HTTPError as e:
+        r = e
+    with r:
+        body = r.read(limit + 1)
+        hd = r.headers
+        final = r.geturl()
+        status = getattr(r, "status", None) or r.getcode()
+    body = decompress(body[:limit], hd.get("Content-Encoding"))
+    ctype = (hd.get("Content-Type") or "").split(";")[0].strip().lower()
+    return Resp(final, status, ctype, hd.get("Content-Type") or "", body,
+                {k.lower(): v for k, v in hd.items()})
+
+
+def _fetch_curl(url, post, h, timeout, limit):
+    """Fetch with curl_cffi pretending to be Chrome: same TLS handshake, HTTP/2
+    settings and header order, so fingerprinting bot filters let it through."""
+    global CURL
+    with _opener_lock:
+        if CURL is None:
+            CURL = _curl.Session(impersonate="chrome", cookies=COOKIES)
+    # curl_cffi supplies Chrome's own User-Agent, sec-ch-ua and encodings
+    # (and decodes brotli/zstd); we only add what depends on the request.
+    hh = {k: v for k, v in h.items()
+          if k in ("Accept", "Referer", "Content-Type", "Accept-Language")}
+    chunks, size = [], 0
+    r = CURL.request("POST" if post is not None else "GET", safe_url(url), data=post,
+                     headers=hh, timeout=timeout, allow_redirects=True,
+                     max_redirects=20, stream=True)
+    try:
+        for chunk in r.iter_content():
+            chunks.append(chunk)
+            size += len(chunk)
+            if size > limit:
+                break
+        hd = r.headers
+        final, status = str(r.url), r.status_code
+    finally:
+        r.close()
+    body = b"".join(chunks)[:limit]
+    ct = hd.get("Content-Type") or ""
+    return Resp(final, status, ct.split(";")[0].strip().lower(), ct, body,
+                {k.lower(): v for k, v in hd.items()})
+
+
+def _curl_retryable(e):
+    """A dropped connection (curl 52 "empty reply", 55/56 send/receive errors),
+    not a bad host name, refused connection, certificate problem or timeout."""
+    code = getattr(e, "code", None)
+    msg = str(e)
+    return code in (52, 55, 56) or "Empty reply" in msg or "Connection reset" in msg \
+        or "(52)" in msg or "(56)" in msg
+
+
 def decompress(body, enc):
     enc = (enc or "").lower()
     try:
@@ -320,32 +410,30 @@ def decompress(body, enc):
 
 
 def fetch(url, post=None, referer=None, timeout=20, limit=MAX_PAGE,
-          accept="text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"):
-    global OPENER
-    with _opener_lock:
-        if OPENER is None:
-            OPENER = make_opener()
+          accept="text/html,application/xhtml+xml,application/xml;q=0.9,"
+                 "image/avif,image/webp,*/*;q=0.8"):
     p = urllib.parse.urlsplit(url)
     if p.scheme in ("http", "https"):
-        h = {"User-Agent": UA, "Accept": accept, "Accept-Language": "en-US,en;q=0.8",
-             "Accept-Encoding": "gzip, deflate"}
-        if referer:
+        h = dict(BROWSER_HEADERS, Accept=accept)
+        if referer and urllib.parse.urlsplit(referer).scheme in ("http", "https"):
             h["Referer"] = referer
         if post is not None:
             h["Content-Type"] = "application/x-www-form-urlencoded"
-        req = urllib.request.Request(safe_url(url), data=post, headers=h)
-        try:
-            r = OPENER.open(req, timeout=timeout)
-        except urllib.error.HTTPError as e:
-            r = e
-        with r:
-            body = r.read(limit + 1)
-            hd = r.headers
-            final = r.geturl()
-            status = getattr(r, "status", None) or r.getcode()
-        body = decompress(body[:limit], hd.get("Content-Encoding"))
-        ctype = (hd.get("Content-Type") or "").split(";")[0].strip().lower()
-        return Resp(final, status, ctype, hd.get("Content-Type") or "", body)
+        # Only a GET is retried: a form POST might have gone through.
+        for attempt in ((0, 1) if post is None else (1,)):
+            try:
+                if _curl is not None:
+                    return _fetch_curl(url, post, h, timeout, limit)
+                return _fetch_urllib(url, post, h, timeout, limit)
+            except RETRY_ERRORS:
+                if attempt:
+                    raise
+            except urllib.error.URLError as e:
+                if attempt or not isinstance(e.reason, RETRY_ERRORS):
+                    raise
+            except Exception as e:           # noqa: BLE001  (curl_cffi's errors)
+                if attempt or not _curl_retryable(e):
+                    raise
     if p.scheme == "file":
         path = urllib.request.url2pathname(p.path)
         if os.path.isdir(path):
@@ -479,8 +567,96 @@ def text_page(url, text, raw, ctype):
                 raw, ctype, source=text)
 
 
-def error_page(url, err):
+# "Checking your browser…" pages put in front of a site by bot-protection
+# services.  Getting past one takes a modern browser's JavaScript, script-set
+# cookies and fingerprint checks, which this browser can't do, so rather than
+# show a blank or endlessly reloading page we say what happened.
+# (name, markers: any one of these in the page means it is that service's wall)
+BOT_WALLS = [
+    ("Cloudflare", (b"cf-browser-verification", b"cf_chl_opt", b"cf-chl-",
+                    b"<title>just a moment...</title>", b"attention required! | cloudflare",
+                    b"challenges.cloudflare.com/turnstile")),
+    ("DDoS-Guard", (b"ddos-guard", b"check.ddos-guard.net", b"__ddg")),
+    ("Sucuri", (b"sucuri website firewall", b"sucuri_cloudproxy_js")),
+    ("Imperva Incapsula", (b"_incapsula_resource", b"incapsula incident id")),
+    ("DataDome", (b"captcha-delivery.com",)),
+    ("PerimeterX (HUMAN)", (b"px-captcha", b"_pxcaptcha", b"perimeterx")),
+    ("Akamai", (b"errors.edgesuite.net", b"_abck", b"bm-verify=", b"/_sec/verify?")),
+    ("AWS WAF", (b"awswafintegration", b"aws-waf-token", b"window.gokuprops")),
+    ("Reddit", (b'name="js_challenge"',)),
+    ("Vercel", (b"vercel security checkpoint",)),
+    ("Anubis", (b"anubis_challenge", b"making sure you&#39;re not a bot",
+                b"making sure you're not a bot")),
+    ("a bot filter", (b"enable javascript and cookies to continue",
+                      b"checking your browser before accessing",
+                      b"checking if the site connection is secure",
+                      b"verify you are human", b"please verify you are a human")),
+]
+
+
+def bot_wall(resp):
+    """The name of the bot-protection service whose challenge or block page
+    this response is, or None for an ordinary page."""
+    hd = resp.hdrs
+    if hd.get("cf-mitigated", "").lower() == "challenge":
+        return "Cloudflare"
+    if hd.get("x-amzn-waf-action", "").lower() in ("challenge", "captcha"):
+        return "AWS WAF"
+    # Real pages can mention these services (Cloudflare adds a script to every
+    # page it serves), so only look at refusals and at small pages.
+    if resp.status not in (202, 403, 405, 429, 503) and len(resp.body) > 60000:
+        return None
+    server = hd.get("server", "").lower()
+    if resp.status in (403, 429, 503):
+        if "ddos-guard" in server:
+            return "DDoS-Guard"
+        if "akamaighost" in server:
+            return "Akamai"
+    low = resp.body[:60000].lower()
+    for name, marks in BOT_WALLS:
+        if any(m in low for m in marks):
+            return name
+    return None
+
+
+def wall_page(url, name, resp):
+    host = urllib.parse.urlsplit(url).netloc or url
+    p = html_page(url, (
+        "<html><head><title>%(host)s needs a modern browser</title></head><body>"
+        "<h1>This site needs a modern browser</h1>"
+        "<p><tt>%(url)s</tt></p>"
+        "<p><b>%(host)s</b> is behind %(name)s bot protection, which answered "
+        "with a &ldquo;checking your browser&rdquo; or &ldquo;access denied&rdquo; "
+        "page (HTTP %(status)s) instead of the site.  Getting past it takes a "
+        "current browser's JavaScript, cookies set by script and fingerprint "
+        "checks, which RetroUI Browser can't do.</p>"
+        "<p>Open the page in a regular browser instead, or try again later: "
+        "some sites only challenge visitors when they're busy or under attack.</p>"
+        "<p><a href=\"%(href)s\">Try again</a> &nbsp; <a href=\"about:home\">Home</a></p>"
+        "</body></html>") % {"host": html.escape(host), "url": html.escape(url),
+                             "name": html.escape(name), "status": resp.status,
+                             "href": html.escape(url, True)}, resp.body, resp.ctype)
+    p.error = True
+    return p
+
+
+def error_message(err):
+    """A readable reason for a failed fetch."""
     msg = str(err) or err.__class__.__name__
+    if isinstance(err, urllib.error.URLError) and not isinstance(err, urllib.error.HTTPError):
+        err = err.reason if isinstance(err.reason, BaseException) else err
+        msg = str(err) or msg
+    code = getattr(err, "code", None)
+    if isinstance(err, RETRY_ERRORS) or (_curl is not None and code in (52, 56)):
+        return ("The server closed the connection without answering (%s). Sites "
+                "behind bot filters do this to clients they don't recognize; it can "
+                "also mean the site is down or is blocked on your network." % msg.split(
+                    ". See https://curl.se")[0].replace("Failed to perform, ", ""))
+    return msg.split(" See https://curl.se")[0].replace("Failed to perform, ", "")
+
+
+def error_page(url, err):
+    msg = error_message(err)
     p = html_page(url, "<html><head><title>Can't load page</title></head><body>"
                        "<h1>Can't load page</h1><p><tt>%s</tt></p><p>%s</p>"
                        "<p><a href=\"about:home\">Home</a></p></body></html>"
@@ -734,6 +910,9 @@ def load_page(url, post=None, referer=None):
         p.raw, p.ctype, p.pdf = body, "application/pdf", body
         return p
     if ctype in ("text/html", "application/xhtml+xml"):
+        wall = bot_wall(resp)
+        if wall:
+            return wall_page(url, wall, resp)
         page = html_page(url, decode_body(body, resp.headers), body, ctype)
         cf_emails(page.dom)
         try:
