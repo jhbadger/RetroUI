@@ -1696,17 +1696,57 @@ def is_mono(theme):
 
 
 # ==========================================================================
+# Bookmarks, kept in ~/.config/retroui/browser-bookmarks.json
+# ==========================================================================
+BOOKMARKS_FILE = "browser-bookmarks.json"
+DEFAULT_BOOKMARKS = [("RetroUI Browser home", HOME),
+                     ("Wikipedia", "https://en.wikipedia.org/wiki/Main_Page"),
+                     ("NPR (text)", "https://text.npr.org/"),
+                     ("Hacker News", "https://news.ycombinator.com/")]
+
+
+def bookmarks_path():
+    return ru.data_path(BOOKMARKS_FILE)
+
+
+def load_bookmarks():
+    """The saved bookmarks as (title, url) pairs.  With no file yet, the
+    defaults; a file that cannot be read or parsed also gives the defaults
+    (with a warning), and malformed entries in a good file are skipped."""
+    path = bookmarks_path()
+    if not os.path.exists(path):
+        return list(DEFAULT_BOOKMARKS)
+    data = ru.read_json(path)
+    if not isinstance(data, list):
+        print("retroui browser: ignoring unreadable bookmarks file %s" % path,
+              file=sys.stderr)
+        return list(DEFAULT_BOOKMARKS)
+    out = []
+    for item in data:
+        if isinstance(item, dict):
+            title, url = item.get("title"), item.get("url")
+            if isinstance(title, str) and isinstance(url, str) and url:
+                out.append((title or url, url))
+    return out
+
+
+def save_bookmarks(bookmarks):
+    """Write (title, url) pairs to the bookmarks file.  True on success."""
+    return ru.write_json(bookmarks_path(),
+                         [{"title": t, "url": u} for t, u in bookmarks])
+
+
+# ==========================================================================
 # Browser window
 # ==========================================================================
 class Browser:
     windows = []
-    bookmarks = [("RetroUI Browser home", HOME),
-                 ("Wikipedia", "https://en.wikipedia.org/wiki/Main_Page"),
-                 ("NPR (text)", "https://text.npr.org/"),
-                 ("Hacker News", "https://news.ycombinator.com/")]
+    bookmarks = None          # loaded from disk when the first window opens
     visited = set()
 
     def __init__(self, app, url=HOME):
+        if Browser.bookmarks is None:
+            Browser.bookmarks = load_bookmarks()
         self.app = app
         self.hist, self.hpos = [], -1
         self.page = None
@@ -2026,6 +2066,11 @@ class Browser:
             m = b.bm_menu
             m.clear()
             m.add_command("Add Bookmark", accelerator="Cmd+D", command=b.add_bookmark)
+            rm = ru.RMenu("Remove Bookmark")
+            for i, (title, url) in enumerate(Browser.bookmarks):
+                rm.add_command(title[:50], command=lambda i=i, b=b: b.remove_bookmark(i))
+            m.add_cascade("Remove Bookmark", rm,
+                          state="normal" if Browser.bookmarks else "disabled")
             m.add_separator()
             for title, url in Browser.bookmarks:
                 m.add_command(title[:50], command=lambda u=url, b=b: b.navigate(u))
@@ -2574,7 +2619,17 @@ class Browser:
                               self.page.title or self.page.url, parent=self.win)
         if title:
             Browser.bookmarks.append((title, self.page.url))
+            save_bookmarks(Browser.bookmarks)
             self.rebuild_bookmarks()
+
+    def remove_bookmark(self, i):
+        if 0 <= i < len(Browser.bookmarks):
+            title, _ = Browser.bookmarks[i]
+            if ru.confirm('Remove the bookmark "%s"?' % title[:60],
+                          "Remove Bookmark", parent=self.win, yes="Remove"):
+                del Browser.bookmarks[i]
+                save_bookmarks(Browser.bookmarks)
+                self.rebuild_bookmarks()
 
     def open_file(self):
         path = ask_open_filename(self.win, "Open File")
