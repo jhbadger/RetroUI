@@ -1,6 +1,6 @@
 """Render theme painters to PNG without a display (approximate preview).
 
-Uses the stub tkinter from smoke_test plus Pillow: rectangles are exact,
+Uses the stub tkinter from tkstub.py plus Pillow: rectangles are exact,
 text uses a default font, polygons are filled.  Good for catching layout and
 colour mistakes; not a substitute for running demo.py.
 
@@ -10,9 +10,10 @@ colour mistakes; not a substitute for running demo.py.
 import os
 import sys
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-os.environ["RETROUI_STUB"] = "1"
-import smoke_test  # noqa: E402,F401  (installs the stub, runs the checks)
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path[:0] = [HERE, os.path.dirname(HERE)]
+import tkstub  # noqa: E402
+tkstub.install_stub()
 import tkinter as tk  # noqa: E402
 import retroui as ru  # noqa: E402
 from PIL import Image, ImageDraw, ImageFont  # noqa: E402

@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "retroui"
+dynamic = ["version"]
+description = "Themable retro GUIs for Python/Tk: System 6, Windows 95, Motif, NeXTSTEP and OPEN LOOK looks"
+readme = "README.md"
+requires-python = ">=3.8"
+dependencies = []
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+    "Topic :: Software Development :: User Interfaces",
+    "Environment :: X11 Applications",
+    "Environment :: MacOS X",
+    "Environment :: Win32 (MS Windows)",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=7"]
+preview = ["Pillow"]
+
+[project.urls]
+Homepage = "https://github.com/jhbadger/retroui"
+
+[tool.setuptools]
+packages = ["retroui", "retroui.themes"]
+
+[tool.setuptools.dynamic]
+version = { attr = "retroui.__version__" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".", "tests"]
+addopts = "-ra"

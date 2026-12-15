@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  tk:
+    name: Tk under Xvfb (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.9", "3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install Xvfb and Tk runtime
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb tk
+      - name: Check tkinter
+        run: python -c "import tkinter; print('Tk', tkinter.TkVersion)"
+      - name: Install retroui with test extras
+        run: python -m pip install ".[test]"
+      - name: Run pytest with real Tk
+        env:
+          RETROUI_REQUIRE_TK: "1"   # fail rather than fall back to the stub
+        run: xvfb-run -a python -m pytest -v
+
+  stub:
+    name: Headless stub
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install ".[test]"
+      - name: Run pytest with the stub tkinter
+        env:
+          RETROUI_STUB: "1"
+        run: python -m pytest -v
+
+  build:
+    name: Build sdist and wheel
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install build twine
+      - run: python -m build
+      - run: python -m twine check dist/*

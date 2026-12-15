@@ -93,17 +93,41 @@ class Amber(ru.Theme):
 ## Layout
 
 ```
-retroui/__init__.py        public API
-retroui/theme.py           Theme base class, registry, live set_theme()
-retroui/draw.py            pixel-exact drawing helpers
-retroui/widgets.py         themable widgets
-retroui/menus.py           RMenu, RMenuBar, popup/cascade handling
-retroui/windows.py         RetroApp, Desktop, RWindow (themed window chrome)
-retroui/dialogs.py         alert / confirm / ask_string
-retroui/themes/system6.py  the System 6 theme
-demo.py                    widget tour with live theme switching
-tests/smoke_test.py        headless smoke test (uses a stub if Tk is absent)
+pyproject.toml              packaging metadata and pytest settings
+retroui/__init__.py         public API
+retroui/theme.py            Theme base class (the "plain" theme), registry, live set_theme()
+retroui/draw.py             pixel-exact drawing helpers
+retroui/widgets.py          themable widgets
+retroui/menus.py            RMenu, RMenuBar, popup/cascade handling
+retroui/windows.py          RetroApp, Desktop, RWindow (themed window chrome)
+retroui/dialogs.py          alert / confirm / ask_string
+retroui/themes/__init__.py  imports and registers the built-in themes
+retroui/themes/system6.py   Macintosh System 6
+retroui/themes/bevel.py     BevelTheme: shared base for the 3-D themes below
+retroui/themes/win95.py     Windows 95 (BevelTheme)
+retroui/themes/motif.py     Motif/mwm (BevelTheme)
+retroui/themes/nextstep.py  NeXTSTEP (BevelTheme)
+retroui/themes/openlook.py  OPEN LOOK
+demo.py                     widget tour with live theme switching
+tests/test_smoke.py         pytest smoke tests for every theme painter and widget
+tests/conftest.py           picks real Tk or the stub before retroui is imported
+tests/tkstub.py             permissive stand-in for tkinter (no Tk or display needed)
+tests/render_preview.py     renders approximate PNG previews of each theme via the stub + Pillow
+.github/workflows/ci.yml    GitHub Actions: pytest under Xvfb with real Tk, stub run, build check
 ```
+
+## Installing and testing
+
+```sh
+pip install .              # or: pip install -e ".[test]" for development
+pytest                     # real Tk if a display is available, else the stub
+RETROUI_STUB=1 pytest      # force the stub
+xvfb-run -a pytest         # real Tk on a headless Linux box (what CI does)
+```
+
+Set `RETROUI_REQUIRE_TK=1` to make the tests fail instead of silently falling
+back to the stub when Tk or the display is missing. The tests check for
+Python errors and layout invariants only; run `demo.py` to see how things look.
 
 ## Notes and limitations
 
