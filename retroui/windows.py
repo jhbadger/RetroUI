@@ -168,7 +168,11 @@ class RetroApp:
 
     # window bookkeeping -------------------------------------------------------
     def top_margin(self):
-        return self.desktop.menubar.winfo_reqheight() if self.desktop else 0
+        if not self.desktop:
+            return 0
+        d = self.desktop
+        bar = d.menubar.winfo_reqheight() if d.menubar.winfo_manager() else 0
+        return d.area[1] + bar
 
     def _register(self, win):
         self.windows.append(win)
@@ -209,6 +213,7 @@ class Desktop(tk.Toplevel):
         if not make_borderless(self):
             app._enable_key_proxy()
         sw, sh = self.winfo_screenwidth(), self.winfo_screenheight()
+        self.area = (0, 0, sw, sh)
         self.geometry("%dx%d+0+0" % (sw, sh))
         self.menubar = RMenuBar(self)
         self.menubar.pack(side="top", fill="x")
@@ -222,7 +227,15 @@ class Desktop(tk.Toplevel):
         # desktop behind everything
         self.bind("<ButtonPress>", lambda e: self.lower(), add="+")
 
+    def set_area(self, x, y, w, h):
+        """Cover only this part of the screen (e.g. below macOS's menu bar)."""
+        self.area = (x, y, w, h)
+        self.geometry("%dx%d+%d+%d" % (w, h, x, y))
+
     def redraw(self):
+        if hasattr(self.canvas, "redraw"):        # e.g. a shell's IconView
+            self.canvas.redraw()
+            return
         get_theme().paint_desktop(self.canvas, self.canvas.winfo_width(), self.canvas.winfo_height())
 
     def apply_theme(self, theme):

@@ -82,6 +82,13 @@ back to the nearest installed font otherwise.
   enclosing folders, a list of places (Home, Desktop, volumes...), a file
   type pop-up, type-to-select and New Folder; the colour dialog keeps its
   custom colours in the shared settings file.
+* Desktop shell: `Shell(RetroApp(desktop=True), apps=[ShellApp(name,
+  script=..., icon=..., opens=(".txt",))])` gives desktop icons, folder
+  windows on real folders, a Trash (always the system Trash, never a real
+  delete: `move_to_trash(path)`) and a launcher that suits the theme: the
+  menu bar on classic Macs, a Start button and taskbar on Windows 95 / XP,
+  BeOS and OS/2, the dock on NeXTSTEP, a right-click workspace menu on
+  Windows 3.1, Motif and OPEN LOOK (`shell_style()`).
 * Theme API: `set_theme(name_or_class_or_instance, save=False)`, `get_theme()`,
   `available_themes()`, `register_theme(cls)`, `on_theme_change(fn)`.
   `RetroApp(theme=None)` starts with the shared saved theme;
@@ -132,6 +139,7 @@ retroui/menus.py            RMenu, RMenuBar, popup/cascade handling
 retroui/windows.py          RetroApp, Desktop, RWindow (themed window chrome)
 retroui/dialogs.py          alert / confirm / ask_string
 retroui/stddialogs.py       Open / Save / folder, colour, font and About dialogs
+retroui/shell.py            desktop shell: icons, folder windows, trash, taskbar / dock
 retroui/themes/__init__.py  imports and registers the built-in themes
 retroui/themes/system6.py   Macintosh System 6
 retroui/themes/bevel.py     BevelTheme: shared base for the 3-D themes below
@@ -155,9 +163,11 @@ demo_writer.py              simple word processor
 demo_spreadsheet.py         simple spreadsheet (formulas, CSV files)
 demo_paint.py               simple paint program (tool palette, PNG files)
 demo_browser.py             minimal web browser
+demo_desktop.py             a desktop: folders, trash, and the demos as apps
 demo_files.py               old import path for the file dialogs (now in retroui)
 tests/test_smoke.py         pytest smoke tests for every theme painter and widget
 tests/test_stddialogs.py    the standard dialogs and their Tk-free helpers
+tests/test_shell.py         the desktop shell (trash, launching, folder windows)
 tests/conftest.py           picks real Tk or the stub before retroui is imported
 tests/tkstub.py             permissive stand-in for tkinter (no Tk or display needed)
 tests/render_preview.py     renders approximate PNG previews of each theme via the stub + Pillow
