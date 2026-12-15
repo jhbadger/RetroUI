@@ -27,10 +27,12 @@ Requires Python 3.8+ with Tkinter (Tk 8.6). No other dependencies.
 | name      | description |
 |-----------|-------------|
 | `system6` | Macintosh System 6: 1-bit look, pinstriped title bars, rounded buttons, dithered scrollbars, inverted menu selection |
+| `win31`   | Windows 3.1: white windows and menus, black-outlined silver buttons, navy title bars, thick sizing borders, X check boxes |
 | `win95`   | Windows 95: silver 3-D bevels, navy title bars, dithered scrollbar troughs, teal desktop |
 | `motif`   | Motif/mwm: blue-grey 2-pixel bevels, bold Helvetica, diamond radio buttons, frame resize notches |
 | `nextstep`| NeXTSTEP: four-level greyscale, black title bars, bottom resize bar, scroller arrows grouped at one end |
 | `openlook`| OPEN LOOK: pill-shaped buttons, window-mark title buttons, resize corners |
+| `amiga`   | Amiga Workbench 2.x/3.x: four-colour grey/black/white/blue, 1-pixel bevels, blue active borders, ghosted disabled text |
 | `plain`   | Simple flat grey theme; also the base class and a template for new themes |
 
 For the most authentic System 6 look install a Chicago-style font (e.g.
