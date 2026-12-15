@@ -56,6 +56,10 @@ class Theme:
     icon_size = (32, 32)
     button_pulse = 0      # ms per frame of an animated default button (0 = static);
                           # when set, paint_button also receives phase=<seconds>
+    see_through_chrome = False   # document frames aren't rectangular: paint_window
+                                 # returns regions["shape"] (the opaque rectangles)
+                                 # and paints the rest with the canvas's ``clear_bg``
+                                 # when set (see windows.set_see_through)
 
     def __init__(self):
         self._fonts = {}

@@ -10,8 +10,9 @@ menu bars with the red-and-blue Be logo and the BeOS blue desktop.  Uses
 Swis721 when installed (it shipped with BeOS), else Helvetica.
 
 Guesses, not measured: the menu highlight grey, the check-box X colour and
-the radio-dot colour.  The strip beside the tab is filled with the desktop
-colour because Tk windows are rectangular.
+the radio-dot colour.  The strip beside the tab is see-through on macOS and
+Windows, so the tab stands up from the window like a real BeOS tab; on X11,
+where Tk windows are always rectangular, it is filled with the desktop colour.
 """
 
 from .. import draw as d
@@ -72,6 +73,7 @@ class BeOS(BevelTheme):
     progress_height = 16
     TAB_H = 21
     B = 5
+    see_through_chrome = True
 
     # ---- native widgets -----------------------------------------------------------
     def native_options(self, kind):
@@ -122,7 +124,10 @@ class BeOS(BevelTheme):
         f = self.font("title")
         need = 8 + 13 + 9 + f.measure(title) + 9 + (13 + 7 if zoomable else 0)
         tw = max(70, min(w, need))
-        d.fill(c, tw, 0, w - 1, TH - 1, col["desktop"])        # beside the tab
+        # beside the tab: see-through where the window allows it (Windows' colour
+        # key, or the "shape" mask on macOS), else the desktop colour
+        d.fill(c, tw, 0, w - 1, TH - 1, getattr(c, "clear_bg", None) or col["desktop"])
+        regions["shape"] = ((0, 0, tw - 1, TH), (0, TH, w - 1, h - 1))
         base = YELLOW if active else LIGHT
         d.fill(c, 0, 0, tw - 1, TH, DARK)
         d.fill(c, 1, 1, tw - 2, TH - 1, base)

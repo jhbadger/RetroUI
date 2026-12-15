@@ -38,6 +38,33 @@ def make_borderless(win):
     return True
 
 
+_KEY_COLOUR = "#ff00fe"      # Windows colour key for see-through pixels
+
+
+def set_see_through(win, on):
+    """Let parts of ``win`` show the desktop and windows behind it.
+
+    Returns how: "shape" on macOS (the window is masked to the rectangles the
+    theme returns as ``regions["shape"]``; see ``retroui._shape``), a colour
+    key on Windows (pixels painted that colour are see-through), or None
+    where the platform can't do it (X11).
+    """
+    ws = _windowing_system(win)
+    try:
+        if ws == "aqua":
+            win.wm_attributes("-transparent", bool(on))
+            if not on:
+                from . import _shape
+                _shape.set_shape(win, None)
+            return "shape" if on else None
+        if ws == "win32":
+            win.wm_attributes("-transparentcolor", _KEY_COLOUR if on else "")
+            return _KEY_COLOUR if on else None
+    except tk.TclError:
+        pass
+    return None
+
+
 def get_app():
     """The running RetroApp (created on demand)."""
     return _app or RetroApp()
@@ -270,6 +297,8 @@ class RWindow(tk.Toplevel):
             if not make_borderless(self):
                 self.app._enable_key_proxy()
             self.chrome = tk.Canvas(self, highlightthickness=0, bd=0)
+            self.chrome.clear_bg = None     # colour that paints as see-through
+            self._see_through = None
             self.chrome.place(x=0, y=0, relwidth=1, relheight=1)
             self.chrome.bind("<Configure>", lambda e: self.redraw())
             self.chrome.bind("<ButtonPress-1>", self._chrome_press)
@@ -322,6 +351,15 @@ class RWindow(tk.Toplevel):
             m = get_theme().window_metrics(self.kind)
         self.metrics = m
         self._ins = (m.left, m.top, m.right, m.bottom)
+        if self.chrome is not None:
+            want = get_theme().see_through_chrome and self.kind == "document"
+            if want or self._see_through:
+                self._see_through = set_see_through(self, want)
+                self._shape_now = None
+                key = self._see_through if self._see_through != "shape" else None
+                self.chrome.clear_bg = key
+                if key or not want:
+                    self.configure(bg=key or get_theme().colors["window"])
         l, t, r, b = self._ins
         self._client.place(x=l, y=t, relwidth=1, relheight=1, width=-(l + r), height=-(t + b))
         if self.grow:
@@ -449,8 +487,40 @@ class RWindow(tk.Toplevel):
                 self.chrome, self.winfo_width(), self.winfo_height(), self.kind,
                 self._title, self.active, self._pressed if self._hover else None, self.closable,
                 self.zoomable, self.resizable_)
+            if self._see_through == "shape" and "shape" in self._regions:
+                shape = tuple(self._regions["shape"])
+                if shape != getattr(self, "_shape_now", None):
+                    from . import _shape
+                    if _shape.set_shape(self, shape):
+                        self._shape_now = shape
         except tk.TclError:
             pass
+
+    def _outside_shape(self, x, y):
+        """True for a point in a see-through part of the frame."""
+        if getattr(self, "_see_through", None) != "shape" or "shape" not in self._regions:
+            return False
+        return not any(x1 <= x <= x2 and y1 <= y <= y2
+                       for x1, y1, x2, y2 in self._regions["shape"])
+
+    def _pass_click(self, rx, ry):
+        """macOS still sends us clicks on the masked-out pixels: hand them to
+        the RetroUI window underneath by activating it."""
+        try:
+            order = [str(p) for p in self.tk.splitlist(self.tk.call("wm", "stackorder", "."))]
+        except tk.TclError:
+            return
+        below = order[:order.index(str(self))] if str(self) in order else order
+        by_path = {str(w): w for w in self.app.windows}
+        for path in reversed(below):
+            w = by_path.get(path)
+            if w is None or not w.winfo_viewable():
+                continue
+            x, y = rx - w.winfo_rootx(), ry - w.winfo_rooty()
+            if 0 <= x < w.winfo_width() and 0 <= y < w.winfo_height() \
+                    and not w._outside_shape(x, y):
+                w.activate()
+                return
 
     def _region_at(self, x, y):
         for name in ("close", "zoom", "grow", "title"):
@@ -462,6 +532,9 @@ class RWindow(tk.Toplevel):
     def _chrome_press(self, e):
         if self._blocked():
             return
+        if self._outside_shape(e.x, e.y):
+            self._pass_click(e.x_root, e.y_root)
+            return "break"                   # and don't activate this window
         reg = self._region_at(e.x, e.y)
         if reg in ("close", "zoom"):
             self._pressed = reg
