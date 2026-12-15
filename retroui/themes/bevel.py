@@ -190,7 +190,7 @@ class BevelTheme(Theme):
         b = self.menu_border
         d.clear(c)
         c.configure(bg=col["window"])
-        self.raised(c, 0, 0, w - 1, h - 1)
+        self.menu_frame(c, w, h)
         for i, (e, (y1, y2)) in enumerate(zip(entries, lay["rows"])):
             if e["type"] == "separator":
                 mid = (y1 + y2) // 2
@@ -209,8 +209,16 @@ class BevelTheme(Theme):
             if e["type"] == "cascade":
                 d.art(c, w - b - 11, my - 3, SMALL_RIGHT, {"#": fg})
             elif e["accel"]:
-                self._txt(c, w - self.menu_right + 4, my, self.format_accel(e["accel"]),
-                          f, fg, "e", dis)
+                self.paint_accel(c, w - self.menu_right + 4, my,
+                                 self.format_accel(e["accel"]), f, fg, dis)
+
+    def menu_frame(self, c, w, h):
+        """Background and border of a pull-down menu (override)."""
+        self.raised(c, 0, 0, w - 1, h - 1)
+
+    def paint_accel(self, c, x, my, s, f, fg, disabled):
+        """Draw a menu accelerator right-aligned at ``x`` (override)."""
+        self._txt(c, x, my, s, f, fg, "e", disabled)
 
     # ---- buttons ----------------------------------------------------------------
     def button_size(self, text, min_width=0):
