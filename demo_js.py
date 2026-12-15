@@ -29,6 +29,20 @@ JS_TYPES = {"", "text/javascript", "application/javascript", "application/x-java
 VOID = frozenset("area base br col embed hr img input link meta param source track wbr".split())
 FIELDS = ("input", "select", "textarea", "button")
 LOAD_BUDGET = 6.0                       # seconds of script time while a page loads
+# Cloudflare's Rocket Loader rewrites type="text/javascript" to
+# type="<hex id>-text/javascript" and runs the scripts itself from
+# rocket-loader.min.js, which needs a full modern DOM.  We undo the rename
+# and skip Cloudflare's own scripts (the browser decodes its hidden e-mail
+# addresses itself).
+_ROCKET = re.compile(r"^[0-9a-f]{8,}-")
+
+
+def script_type(script):
+    """The script's type, normalised; None for a script we don't run."""
+    src = script.attrs.get("src", "")
+    if "/cdn-cgi/scripts/" in src or "nomodule" in script.attrs:
+        return None                     # (nomodule: legacy fallback a modern browser skips)
+    return _ROCKET.sub("", script.attrs.get("type", "").lower().split(";")[0].strip())
 
 SHIM = r"""
 (function () {
@@ -212,6 +226,8 @@ function makeEvent(type, target) {
           preventDefault: function () { this.defaultPrevented = true; this.returnValue = false; },
           stopPropagation: function () { this._stop = true; }};
 }
+G.Event = function (type, init) { Object.assign(this, makeEvent(type, null), init || {}); };
+G.MouseEvent = G.KeyboardEvent = G.UIEvent = G.FocusEvent = G.CustomEvent = G.Event;
 G.__dispatch = function (n, type) {
   var ev = makeEvent(type, wrap(n));
   G.event = ev;
@@ -289,7 +305,9 @@ var docTarget = {
 };
 G.document = named(docTarget, function (t, k) { return wrap(__dom('named', k)); });
 
+G.Node = NodeBase; G.Element = G.HTMLElement = Element; G.Text = Text;
 G.window = G; G.self = G; G.top = G; G.parent = G;
+G.__cfRLUnblockHandlers = true;         // Cloudflare Rocket Loader's guard on inline handlers
 G.alert = function (m) { __alert(String(m)); };
 G.confirm = function (m) { return __confirm(String(m)); };
 G.prompt = function (m, d) { return __prompt(String(m), d == null ? '' : String(d)); };
@@ -339,7 +357,12 @@ G.location = {
   get hostname() { return __dom('urlpart', 'hostname'); },
   get pathname() { return __dom('urlpart', 'path'); },
   get search() { var q = __dom('urlpart', 'query'); return q ? '?' + q : ''; },
+  set search(v) {
+    v = String(v).replace(/^\?/, '');
+    this.href = this.href.replace(/[?#].*$/, '') + (v ? '?' + v : '');
+  },
   get hash() { var f = __dom('urlpart', 'fragment'); return f ? '#' + f : ''; },
+  set hash(v) { this.href = this.href.replace(/#.*$/, '') + '#' + String(v).replace(/^#/, ''); },
   assign: function (v) { this.href = v; },
   replace: function (v) { this.href = v; },
   reload: function () { __dom('reload'); },
@@ -578,8 +601,7 @@ class JSRuntime:
             if script is None:
                 break
             done.add(id(script))
-            typ = script.attrs.get("type", "").lower().split(";")[0].strip()
-            if typ not in JS_TYPES:
+            if script_type(script) not in JS_TYPES:
                 continue
             src = script.attrs.get("src")
             if src:
@@ -1026,8 +1048,7 @@ def script_sources(root, base, limit=8):
     out = []
     for s in _iter_elements(root):
         if s.tag == "script" and s.attrs.get("src"):
-            typ = s.attrs.get("type", "").lower().split(";")[0].strip()
-            if typ in JS_TYPES:
+            if script_type(s) in JS_TYPES:
                 out.append(urllib.parse.urljoin(base, s.attrs["src"]))
                 if len(out) >= limit:
                     break

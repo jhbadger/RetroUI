@@ -4,6 +4,7 @@
 # dependencies = [
 #     "pymupdf<2",   # PDFs (1.x: 2.x adds ~100 MB of layout-AI extras)
 #     "quickjs",     # JavaScript
+#     "pillow",      # JPEG / WebP images
 # ]
 # ///
 """RetroUI demo: a simple graphical web browser.
@@ -14,15 +15,17 @@ terminal.  It shows styled text, headings, lists, quotes, preformatted text,
 simple tables, PNG/GIF images (JPEG and others too when Pillow is installed),
 forms with themed fields, check boxes, pop-up menus and buttons, and PDF
 documents (page by page, with page and zoom controls), and simple
-1990s-style JavaScript (QuickJS with a small DOM; see demo_js.py).  It has
+1990s-style JavaScript (QuickJS with a small DOM; see demo_js.py).  What a
+page's stylesheets hide (menus, screen-reader text) is left out.  It has
 back / forward, history, bookmarks, find, view source, text zoom and Save.
 
     uv run demo_browser.py [theme] [url | file | search words]
 
 ``uv run`` reads the script header above and installs PyMuPDF, which draws
-PDF pages, and QuickJS, which runs JavaScript.  Plain ``python3
-demo_browser.py`` works too, using only the standard library: PDFs then just
-offer to be saved, and scripts are ignored (``<noscript>`` is shown instead).
+PDF pages, QuickJS, which runs JavaScript, and Pillow, which decodes JPEGs.
+Plain ``python3 demo_browser.py`` works too, using only the standard
+library: PDFs then just offer to be saved, scripts are ignored
+(``<noscript>`` is shown instead) and only PNG and GIF images appear.
 """
 
 import base64
@@ -69,8 +72,8 @@ sys.setrecursionlimit(10000)
 UA = "Mozilla/5.0 (compatible; RetroUI-Browser/1.0)"
 JS_ENABLED = [True]                     # View > Enable JavaScript (read by workers)
 MAX_PAGE = 40 << 20                     # big enough for most PDFs
-MAX_IMG = 4 << 20
-MAX_IMAGES = 40
+MAX_IMG = 10 << 20
+MAX_IMAGES = 150
 SEARCH_URL = "https://html.duckduckgo.com/html/?q="
 HOME = "about:home"
 CTRL = dict.fromkeys(list(range(0, 9)) + list(range(11, 32)) + list(range(127, 160)))
@@ -107,9 +110,10 @@ BARRIERS = frozenset(["table", "td", "th", "caption"])
 
 
 class Node:
-    __slots__ = ("tag", "attrs", "children", "parent", "text")
+    __slots__ = ("tag", "attrs", "children", "parent", "text", "css_hidden")
 
     def __init__(self, tag, attrs=None, text=None):
+        self.css_hidden = False         # hidden by a page stylesheet rule
         self.tag = tag
         self.attrs = attrs or {}
         self.children = []
@@ -462,6 +466,227 @@ def error_page(url, err):
     return p
 
 
+# ==========================================================================
+# Page stylesheets: only what hides things
+# ==========================================================================
+# The renderer has no CSS layout, but a page's stylesheets often hide parts
+# of it (desktop or mobile menus, "skip to content" links, screen-reader
+# text, pop-ups that scripts open).  Without those rules the hidden bits show
+# up as clutter, so we run a tiny cascade over <style> and <link
+# rel=stylesheet> for just four things: display:none, visibility:hidden,
+# opacity:0 and the clip:rect(0 0 0 0) "visually hidden" trick, with later or more specific
+# rules that show the element again.  @media blocks count when they would
+# match a desktop screen CSS_WIDTH pixels wide.  Rules with pseudo-classes or
+# sibling combinators are ignored.
+MAX_SHEETS = 4
+CSS_WIDTH = 1024
+_sheet_cache = {}                       # url -> css text
+RE_CSS_COMMENT = re.compile(r"/\*.*?\*/", re.S)
+RE_CSS_DECL = re.compile(r"(display|visibility|clip|opacity)\s*:\s*([^;]+)", re.I)
+RE_CSS_CLIPPED = re.compile(r"rect\(\s*0(px)?[\s,]+0(px)?[\s,]+0(px)?[\s,]+0", re.I)
+RE_MEDIA_FEAT = re.compile(r"\(\s*(min|max)-width\s*:\s*([\d.]+)\s*(px|em|rem)?\s*\)", re.I)
+
+
+def css_blocks(css):
+    """(prelude, body) for each top-level rule or at-rule block of ``css``."""
+    out, i, n = [], 0, len(css)
+    while i < n:
+        j = css.find("{", i)
+        if j < 0:
+            break
+        sel = css[i:j].strip()
+        if sel.startswith("@") and ";" in sel:          # @import ...; @charset ...;
+            sel = sel[sel.rfind(";") + 1:].strip()
+        depth, k = 1, j + 1
+        while k < n and depth:
+            depth += {"{": 1, "}": -1}.get(css[k], 0)
+            k += 1
+        out.append((sel, css[j + 1:k - 1]))
+        i = k
+    return out
+
+
+def media_matches(query):
+    """Whether an @media query list would match a desktop screen."""
+    for part in query.lower().split(","):
+        words = part.replace("(", " (").split()
+        neg = bool(words) and words[0] == "not"
+        types = [w for w in words if w[0].isalpha() and w not in ("not", "only", "and")]
+        ok = all(t in ("screen", "all") for t in types)
+        feats = re.findall(r"\([^)]*\)", part)
+        for f in feats:
+            m = RE_MEDIA_FEAT.match(f)
+            if m:
+                px = float(m.group(2)) * (16 if (m.group(3) or "px") != "px" else 1)
+                ok = ok and (CSS_WIDTH >= px if m.group(1) == "min" else CSS_WIDTH <= px)
+            elif not re.match(r"\(\s*(hover\s*:\s*hover|pointer\s*:\s*fine|orientation\s*:"
+                              r"\s*landscape|prefers-color-scheme\s*:\s*light)\s*\)", f):
+                ok = False
+        if ok != neg:
+            return True
+    return False
+
+
+def css_rules(css):
+    """(selector, declarations) for the rules of a stylesheet that apply to a
+    desktop screen, in order, looking inside matching @media blocks."""
+    out = []
+    for sel, body in css_blocks(RE_CSS_COMMENT.sub("", css)):
+        if sel.lower().startswith("@media"):
+            if media_matches(sel[6:]):
+                out += css_rules(body)
+        elif not sel.startswith("@"):
+            out.append((sel, body))
+    return out
+
+
+def _split_selectors(sel):
+    """A selector list split at its top-level commas (not those in :is(...))."""
+    out, depth, cur = [], 0, []
+    for ch in sel:
+        if ch in "([":
+            depth += 1
+        elif ch in ")]":
+            depth -= 1
+        elif ch == "," and depth == 0:
+            out.append("".join(cur).strip())
+            cur = []
+            continue
+        cur.append(ch)
+    out.append("".join(cur).strip())
+    return out
+
+
+def _chain(sel):
+    """A selector as demo_js's (combinator, compound) chain, or None."""
+    if not sel or ":" in sel or "+" in sel or "~" in sel:
+        return None
+    chain, rel = [], " "
+    for tok in sel.replace(">", " > ").split():
+        if tok == ">":
+            rel = ">"
+            continue
+        comp = demo_js._parse_compound(tok)
+        if comp is None:
+            return None
+        chain.append((rel, comp))
+        rel = " "
+    return chain or None
+
+
+def hide_by_stylesheets(page, sheets):
+    """Mark the nodes of ``page.dom`` that ``sheets`` (CSS texts) hide."""
+    rules = []          # (chain, specificity, property, hides)
+    for css in sheets:
+        for sel, decl in css_rules(css):
+            props = {}
+            for m in RE_CSS_DECL.finditer(decl):
+                prop, v = m.group(1).lower(), m.group(2).strip().lower()
+                imp = "!important" in v
+                v = v.replace("!important", "").strip()
+                if prop == "display":
+                    props["display"] = (v == "none", imp)
+                elif prop == "visibility":
+                    props["visibility"] = (v == "hidden", imp)
+                elif prop == "opacity":
+                    props["opacity"] = (v in ("0", "0.0", "0%"), imp)
+                elif RE_CSS_CLIPPED.match(v):
+                    props["clip"] = (True, imp)
+            if not props:
+                continue
+            for one in _split_selectors(sel):
+                chain = _chain(one)
+                if chain is None:
+                    continue
+                spec = [0, 0, 0]
+                for _, (tag, conds) in chain:
+                    for c in conds:
+                        spec[0 if c[0] == "id" else 1] += 1
+                    spec[2] += tag != "*"
+                for prop, (hides, imp) in props.items():
+                    rules.append((chain, (imp,) + tuple(spec), prop, hides))
+    if not any(r[3] for r in rules):
+        return
+    by_id, by_class, by_tag = {}, {}, {}
+    for el in demo_js._iter_elements(page.dom):
+        a = el.attrs
+        if "id" in a:
+            by_id.setdefault(a["id"], []).append(el)
+        for c in a.get("class", "").split():
+            by_class.setdefault(c, []).append(el)
+        by_tag.setdefault(el.tag, []).append(el)
+    everything = [el for els in by_tag.values() for el in els]
+    won = {}            # (id(node), property) -> (specificity, order, hides, node)
+    for order, (chain, spec, prop, hides) in enumerate(rules):
+        tag, conds = chain[-1][1]
+        key = next((c for c in conds if c[0] in ("id", "class")), None)
+        if key is not None:
+            cands = (by_id if key[0] == "id" else by_class).get(key[1], ())
+        else:
+            cands = by_tag.get(tag, ()) if tag != "*" else everything
+        for el in cands:
+            k = (id(el), prop)
+            if (k not in won or won[k][0] <= spec) and \
+                    demo_js._chain_match(el, chain, len(chain) - 1, page.dom):
+                won[k] = (spec, order, hides, el)
+    for spec, order, hides, el in won.values():
+        if hides and el.tag not in ("html", "body"):
+            el.css_hidden = True
+
+
+def load_stylesheets(page):
+    """The texts of a page's stylesheets (fetched on a worker thread)."""
+    out, fetched = [], 0
+    for el in demo_js._iter_elements(page.dom):
+        media = el.attrs.get("media", "").strip()
+        if media and not media_matches(media):
+            continue
+        if el.tag == "style":
+            out.append(el.text_content())
+        elif el.tag == "link" and el.attrs.get("href") \
+                and el.attrs.get("rel", "").lower().split() == ["stylesheet"]:
+            url = urllib.parse.urljoin(page.base, el.attrs["href"])
+            if url not in _sheet_cache:
+                if fetched >= MAX_SHEETS:
+                    continue
+                fetched += 1
+                try:
+                    r = fetch(url, referer=page.url, limit=1 << 20, timeout=8,
+                              accept="text/css,*/*;q=0.1")
+                    _sheet_cache[url] = decode_body(r.body, r.headers) if r.status == 200 else ""
+                except Exception:        # noqa: BLE001
+                    _sheet_cache[url] = ""
+                if len(_sheet_cache) > 50:
+                    _sheet_cache.pop(next(iter(_sheet_cache)))
+            out.append(_sheet_cache.get(url, ""))
+    return [x for x in out if x]
+
+
+def _cf_decode(hexs):
+    """Undo Cloudflare's e-mail obfuscation: hex bytes XORed with the first."""
+    try:
+        b = bytes.fromhex(hexs)
+        return bytes(x ^ b[0] for x in b[1:]).decode("utf-8")
+    except (ValueError, IndexError, UnicodeError):
+        return None
+
+
+def cf_emails(root):
+    """Cloudflare hides e-mail addresses behind /cdn-cgi/l/email-protection
+    links and data-cfemail spans that its email-decode.min.js fills in."""
+    for el in demo_js._iter_elements(root):
+        href = el.attrs.get("href", "")
+        if el.tag == "a" and "/cdn-cgi/l/email-protection#" in href:
+            addr = _cf_decode(href.rsplit("#", 1)[1])
+            if addr:
+                el.attrs["href"] = "mailto:" + addr
+        if "data-cfemail" in el.attrs:
+            addr = _cf_decode(el.attrs.pop("data-cfemail"))
+            if addr:
+                el.children = []
+                el.add(Node(None, text=addr))
+
+
 def load_page(url, post=None, referer=None):
     """Fetch and parse a page (runs on a worker thread)."""
     if url.startswith("about:"):
@@ -487,6 +712,11 @@ def load_page(url, post=None, referer=None):
         return p
     if ctype in ("text/html", "application/xhtml+xml"):
         page = html_page(url, decode_body(body, resp.headers), body, ctype)
+        cf_emails(page.dom)
+        try:
+            hide_by_stylesheets(page, load_stylesheets(page))
+        except Exception:                # noqa: BLE001  (a bad stylesheet never stops a page)
+            pass
         if demo_js.AVAILABLE and JS_ENABLED[0]:
             for src in demo_js.script_sources(page.dom, page.base):
                 try:
@@ -557,6 +787,7 @@ BLOCK1 = frozenset("address article aside body caption details dir div fieldset 
 BLOCK2 = frozenset("p ul ol dl blockquote pre table h1 h2 h3 h4 h5 h6".split())
 HEAD_SIZE = {"h1": 1.7, "h2": 1.4, "h3": 1.2, "h4": 1.05, "h5": 0.95, "h6": 0.85}
 RE_HIDDEN = re.compile(r"display\s*:\s*none|visibility\s*:\s*hidden", re.I)
+RE_DISPLAY = re.compile(r"display\s*:", re.I)
 RE_CENTER = re.compile(r"text-align\s*:\s*center", re.I)
 TEXT_TYPES = frozenset(["text", "search", "email", "url", "tel", "password", "number", "date",
                         "datetime-local", "time", "month", "week", ""])
@@ -585,6 +816,8 @@ class Renderer:
         self.trail = 2             # trailing newlines so far (2 = at document start)
         self.space = False
         self.empty = True
+        self.emitted = 0           # chunks emitted so far
+        self.link_end = -1         # self.emitted just after the last link
         self.links = []
         self.images = []           # (url, placeholder tag, alt)
         self.forms = []
@@ -623,6 +856,7 @@ class Renderer:
     def emit(self, s, st):
         if not s:
             return
+        self.emitted += 1
         self.buf += [s, self.tags(st)]
         self.empty = False
         n = len(s) - len(s.rstrip("\n"))
@@ -670,7 +904,10 @@ class Renderer:
         a = n.attrs
         if "hidden" in a or a.get("aria-hidden") == "true" and n.tag not in ("a", "p"):
             return True
-        return bool(RE_HIDDEN.search(a.get("style", "")))
+        style = a.get("style", "")
+        if RE_HIDDEN.search(style):
+            return True
+        return n.css_hidden and not RE_DISPLAY.search(style)   # a script may have shown it
 
     def walk(self, node, st):
         for c in node.children:
@@ -775,7 +1012,11 @@ class Renderer:
                               else urllib.parse.urljoin(self.page.base, href))
             self.link_nodes.append(n)
             st.pop("js", None)                 # the link click dispatches onclick itself
+            if self.emitted == self.link_end and self.trail == 0:
+                self.space = True              # <a>1</a><a>2</a>: keep links apart
         self.walk(n, st)
+        if st.get("link") is not None:
+            self.link_end = self.emitted
 
     def t_q(self, n, st):
         self.text("“", st)
@@ -849,7 +1090,9 @@ class Renderer:
     def t_img(self, n, st):
         a = n.attrs
         src = a.get("src") or a.get("data-src")
-        alt = a.get("alt", "").strip()
+        alt = " ".join(a.get("alt", "").split())
+        if len(alt) > 40:                     # some sites put every tag in the alt text
+            alt = alt[:38].rsplit(" ", 1)[0] + "…"
         for k in ("width", "height"):
             v = a.get(k, "").strip().rstrip("px")
             if v.isdigit() and int(v) <= 2:
@@ -1935,7 +2178,7 @@ class Browser:
                     data = fetch_image(url, ref)
                 except Exception:            # noqa: BLE001
                     return
-                if len(self.img_cache) > 80:
+                if len(self.img_cache) > MAX_IMAGES + 40:
                     self.img_cache.clear()
                 self.img_cache[url] = data
                 self.q.put(("img", gen, tag, data))
