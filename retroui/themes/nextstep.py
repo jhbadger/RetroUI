@@ -45,8 +45,8 @@ class NeXTSTEP(BevelTheme):
     colors = dict(
         window="#aaaaaa", fg="#000000", field="#ffffff", field_fg="#000000",
         border="#000000", face="#aaaaaa", shade="#555555", light="#ffffff",
-        accent="#000000", accent_fg="#ffffff", disabled="#777777",
-        desktop="#333333", trough="#555555", select="#dddddd", select_fg="#000000",
+        accent="#000000", accent_fg="#ffffff", disabled="#555555",
+        desktop="#555555", trough="#555555", select="#aaaaaa", select_fg="#000000",
         title_on="#000000", title_on_fg="#ffffff",
         title_off="#aaaaaa", title_off_fg="#000000",
     )
@@ -55,8 +55,9 @@ class NeXTSTEP(BevelTheme):
         text=(("Courier", "Courier New", "Menlo", "DejaVu Sans Mono"), 12, "normal"),
         small=(_HELV, 10, "normal"),
     )
-    raised_rings = (("#ffffff", "#555555"), ("#dddddd", "#777777"))
-    sunken_rings = (("#555555", "#ffffff"), ("#000000", "#dddddd"))
+    # NeXT bezels use only the four greys: white / black outside, #555 inside
+    raised_rings = (("#ffffff", "#000000"), ("#aaaaaa", "#555555"))
+    sunken_rings = (("#555555", "#ffffff"), ("#000000", "#aaaaaa"))
     emboss_disabled = False
     grow_size = None                         # the bottom resize bar does the job
     btn_minw, btn_minh, btn_margin = 64, 24, 0
@@ -189,14 +190,14 @@ class NeXTSTEP(BevelTheme):
         col = self.colors
         d.fill(c, x, y, x + 12, y + 12, "#ffffff" if pressed else col["face"])
         d.bevel(c, x, y, x + 12, y + 12, "#ffffff", col["border"])
-        d.bevel(c, x + 1, y + 1, x + 11, y + 11, "#dddddd", "#555555")
+        d.bevel(c, x + 1, y + 1, x + 11, y + 11, col["face"], "#555555")
         if checked:
             d.art(c, x + 3, y + 3, CHECK7, {"#": col["disabled"] if disabled else col["fg"]})
 
     def radio_indicator(self, c, x, y, checked, pressed, disabled):
         d.disc(c, x, y, x + 12, y + 12, "#555555")
         d.disc(c, x + 1, y + 1, x + 12, y + 12, "#ffffff")
-        d.disc(c, x + 1, y + 1, x + 11, y + 11, "#dddddd" if pressed else self.colors["face"])
+        d.disc(c, x + 1, y + 1, x + 11, y + 11, "#ffffff" if pressed else self.colors["face"])
         if checked:
             d.disc(c, x + 3, y + 3, x + 9, y + 9, "#ffffff", "#555555")
             d.disc(c, x + 5, y + 5, x + 7, y + 7, "#000000")
@@ -221,6 +222,10 @@ class NeXTSTEP(BevelTheme):
         if kind == "plain":
             return regions
         d.fill(c, 2, 2, w - 3, 1 + T, col["title_on" if active else "title_off"])
+        if active:                            # the black bar keeps a faint bezel
+            d.bevel(c, 2, 2, w - 3, 1 + T, col["shade"], col["border"])
+        else:
+            d.bevel(c, 2, 2, w - 3, 1 + T, col["light"], col["shade"])
         d.hline(c, 1, w - 2, 2 + T, col["border"])
         left, right = 4, w - 5
         if closable:

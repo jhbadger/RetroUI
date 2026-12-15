@@ -10,7 +10,7 @@ or pushpin at the left of each header and L-shaped resize corners.
 """
 
 from .. import draw as d
-from ..theme import WinMetrics, register_theme
+from ..theme import APPLE, WinMetrics, register_theme
 from .bevel import BevelTheme, CHECK7, SMALL_DOWN, SMALL_UP, SMALL_LEFT, SMALL_RIGHT
 
 _LUCIDA = ("Lucida Sans", "Lucida Grande", "Helvetica Neue", "Helvetica", "Arial",
@@ -26,13 +26,38 @@ BIG_CHECK = ["..........##",      # overflows the top-right of the 13x13 box
              ".######.....",
              "..####......",
              "...##......."]
-PUSHPIN = ["...........##.....",   # an unpinned pushpin, lying on its side
-           "...........###....",
-           "##########.####...",
-           "#ooooooooo#.####..",
-           "##########.####...",
-           "...........###....",
-           "...........##....."]
+PUSHPIN = ["..............###",   # an unpinned pushpin lying on its side
+           "..........#...#o#",
+           "..........#####o#",
+           "..........#ooo#o#",
+           "###########ooo#o#",
+           "..........#sss#s#",
+           "..........#####s#",
+           "..........#...#s#",
+           "..............###"]
+
+
+def _corner(arm, t, sx, sy):
+    """Pixel mask of an L-shaped resize corner whose arms run towards (sx, sy)."""
+    rows = ["".join("#" if (i < t or j < t) else "." for i in range(arm)) for j in range(arm)]
+    if sx < 0:
+        rows = [r[::-1] for r in rows]
+    return rows[::-1] if sy < 0 else rows
+
+
+def _lit_shape(c, ox, oy, rows, fill, light, dark):
+    """Fill a pixel mask ('#' cells) and give it a 1px 3-D edge, lit from the top left."""
+    h, w = len(rows), len(rows[0])
+
+    def on(i, j):
+        return 0 <= j < h and 0 <= i < w and rows[j][i] == "#"
+    out = []
+    for j in range(h):
+        out.append("".join(
+            "." if not on(i, j) else
+            "l" if not (on(i, j - 1) and on(i - 1, j)) else
+            "d" if not (on(i, j + 1) and on(i + 1, j)) else "f" for i in range(w)))
+    d.art(c, ox, oy, out, {"l": light, "d": dark, "f": fill})
 
 
 @register_theme
@@ -89,13 +114,11 @@ class OpenLook(BevelTheme):
                self.colors["disabled"] if disabled else self.colors["fg"], "center")
 
     # ---- "menu bar": a control area of menu buttons ----------------------------------------
-    def _mb_label(self, s):
-        return "Info" if s.startswith("@") else s
-
     def menubar_layout(self, labels):
         f, x, out = self.font("menu"), 6, []
         for s in labels:
-            wd = f.measure(self._mb_label(s)) + 2 * self.bar_pad + 22
+            # the system menu is an *abbreviated* menu button: just the mark
+            wd = 19 if s == APPLE else f.measure(s) + 2 * self.bar_pad + 22
             out.append((x, x + wd))
             x += wd + 8
         return out
@@ -108,10 +131,18 @@ class OpenLook(BevelTheme):
         d.hline(c, 0, w, h - 1, BG3)
         for i, (s, (x1, x2)) in enumerate(zip(labels, rects)):
             on = i == active
-            self._oval(c, x1, 3, x2 - 1, h - 5, on)
             off = 1 if on else 0
-            tx = x1 + 12 + off
-            d.text(c, tx, (h - 2) // 2 + off, self._mb_label(s), f, col["fg"], "w")
+            if s == APPLE:
+                y1 = (h - 1 - 17) // 2
+                box = (x1, y1, x2 - 1, y1 + 16)
+                if on:
+                    self.sunken(c, *box, fill=BG2)
+                else:
+                    self.raised(c, *box, fill="face")
+                self._glyph(c, box, SMALL_DOWN, col["fg"], off)
+                continue
+            self._oval(c, x1, 3, x2 - 1, h - 5, on)
+            d.text(c, x1 + 12 + off, (h - 2) // 2 + off, s, f, col["fg"], "w")
             d.art(c, x2 - 18 + off, (h - 2) // 2 - 2 + off, SMALL_DOWN, {"#": col["fg"]})
 
     def menu_highlight(self, c, x1, y1, x2, y2):
@@ -274,17 +305,10 @@ class OpenLook(BevelTheme):
             return {}
         regions = {}
         d.bevel(c, f - 1, f - 1, w - f, h - f, BG3, WHITE)
-        if resizable:                         # L-shaped resize corners
-            for (x0, y0, sx, sy) in ((0, 0, 1, 1), (w - 1, 0, -1, 1),
-                                     (0, h - 1, 1, -1), (w - 1, h - 1, -1, -1)):
-                hx = sorted((x0, x0 + sx * (K - 1)))
-                hy = sorted((y0, y0 + sy * (f - 1)))
-                vx = sorted((x0, x0 + sx * (f - 1)))
-                vy = sorted((y0, y0 + sy * (K - 1)))
-                d.fill(c, hx[0], hy[0], hx[1], hy[1], BG2)
-                d.fill(c, vx[0], vy[0], vx[1], vy[1], BG2)
-                d.bevel(c, hx[0], hy[0], hx[1], hy[1], WHITE, BLACK)
-                d.bevel(c, vx[0], vy[0], vx[1], vy[1], WHITE, BLACK)
+        if resizable:                         # raised L-shaped resize corners
+            for sx, sy in ((1, 1), (-1, 1), (1, -1), (-1, -1)):
+                _lit_shape(c, 0 if sx > 0 else w - K, 0 if sy > 0 else h - K,
+                           _corner(K, f, sx, sy), BG2, WHITE, BLACK)
             regions["grow"] = (w - K, h - K, w - 1, h - 1)
         x1, y1, x2, y2 = f, f, w - f - 1, f + T - 1
         if active:                            # input focus: a recessed header
@@ -292,7 +316,14 @@ class OpenLook(BevelTheme):
             d.bevel(c, x1, y1, x2, y2, BG3, WHITE)
         d.hline(c, x1, x2, y2 + 1, BG3)
         left, right = x1, x2
-        if closable:                          # the window-menu mark
+        if closable and kind == "dialog":     # pop-up window: pull the pin to dismiss
+            box = (x1 + 3, y1 + 2, x1 + 24, y2 - 2)
+            off = 1 if pressed == "close" else 0
+            d.art(c, x1 + 5 + off, (y1 + y2) // 2 - 4 + off, PUSHPIN,
+                  {"#": BLACK, "o": WHITE, "s": BG3})
+            regions["close"] = box
+            left = box[2] + 2
+        elif closable:                        # base window: the Window menu button
             box = (x1 + 4, y1 + 3, x1 + 21, y2 - 3)
             if pressed == "close":
                 self.sunken(c, *box, fill=BG2)
@@ -301,8 +332,8 @@ class OpenLook(BevelTheme):
             self._glyph(c, box, SMALL_DOWN, BLACK, 1 if pressed == "close" else 0)
             regions["close"] = box
             left = box[2] + 2
-        elif kind == "dialog":                # pop-up windows get a pushpin
-            d.art(c, x1 + 5, (y1 + y2) // 2 - 3, PUSHPIN, {"#": BLACK, "o": WHITE})
+        elif kind == "dialog":
+            d.art(c, x1 + 5, (y1 + y2) // 2 - 4, PUSHPIN, {"#": BLACK, "o": WHITE, "s": BG3})
             left = x1 + 26
         # olwm has no zoom button: double-click the header to go full size
         fnt = self.font("title")
