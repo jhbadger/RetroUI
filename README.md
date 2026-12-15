@@ -20,6 +20,11 @@ app.mainloop()
 Run `python3 demo.py` (optionally `python3 demo.py plain`) for a tour; the
 **Style** menu switches themes while the program runs.
 
+All RetroUI apps share one default theme, saved in `~/.config/retroui.json`
+(or `$XDG_CONFIG_HOME/retroui.json`), e.g. `{"theme": "win95"}`. Picking a
+theme from any demo's Style / Theme menu saves it there; a theme named on the
+command line still wins for that run.
+
 Requires Python 3.8+ with Tkinter (Tk 8.6). No other dependencies.
 
 ## Themes included
@@ -66,8 +71,12 @@ back to the nearest installed font otherwise.
   `bar.bind_accelerators(window)` wires `"Cmd+N"`-style accelerators
   (Cmd = Command on macOS, Control elsewhere).
 * Dialogs: `alert(...)`, `confirm(...)`, `ask_string(...)`.
-* Theme API: `set_theme(name_or_class_or_instance)`, `get_theme()`,
+* Theme API: `set_theme(name_or_class_or_instance, save=False)`, `get_theme()`,
   `available_themes()`, `register_theme(cls)`, `on_theme_change(fn)`.
+  `RetroApp(theme=None)` starts with the shared saved theme;
+  `set_theme(name, save=True)` (use it in theme menus) updates it.
+  `saved_theme(default)`, `save_theme(name)`, `load_config()`,
+  `save_config(**keys)` and `config_path()` work with the file directly.
 
 ## Writing a theme
 

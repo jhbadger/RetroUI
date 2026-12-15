@@ -6,8 +6,8 @@ import tkinter as tk
 import retroui as ru
 
 
-def main(theme="system6"):
-    app = ru.RetroApp(theme=theme, desktop=False)
+def main(theme=None):
+    app = ru.RetroApp(theme=theme or ru.saved_theme("system6"), desktop=False)
 
     # ---------------------------------------------------------------- main window
     win = ru.RWindow(app, "RetroUI Demo", size=(540, 330), menubar=True, pos=(80, 70))
@@ -38,7 +38,7 @@ def main(theme="system6"):
     style_m = bar.add_menu("Style")
     for name, title in ru.available_themes():
         style_m.add_radiobutton(title, theme_var, name,
-                                command=lambda n=name: ru.set_theme(n))
+                                command=lambda n=name: ru.set_theme(n, save=True))
     sub = ru.RMenu()
     sub.add_command("Beep")
     sub.add_command("Boop")
@@ -117,4 +117,4 @@ def new_window(app, n=None):
 
 if __name__ == "__main__":
     import sys
-    main(sys.argv[1] if len(sys.argv) > 1 else "system6")
+    main(sys.argv[1] if len(sys.argv) > 1 else None)

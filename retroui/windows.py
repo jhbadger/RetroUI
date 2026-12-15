@@ -46,12 +46,14 @@ def get_app():
 class RetroApp:
     """Owns the hidden Tk root, tracks windows and the active one.
 
-    ``RetroApp(theme="system6", desktop=False)``.  With ``desktop=True`` a
+    ``RetroApp(theme=None, desktop=False)``.  ``theme=None`` uses the default
+    saved in the shared settings file (``retroui.config``), else System 6.
+    With ``desktop=True`` a
     borderless full-screen desktop (with the theme's desktop pattern and a
     global menu bar, ``app.menubar``) is created behind all windows.
     """
 
-    def __init__(self, theme="system6", desktop=False, title="RetroUI"):
+    def __init__(self, theme=None, desktop=False, title="RetroUI"):
         global _app
         _app = self
         self.root = tk._default_root or tk.Tk()
@@ -62,6 +64,9 @@ class RetroApp:
         self.quit_on_last_close = True
         self._quitting = False
         self._key_proxy = False
+        if theme is None:
+            from .config import saved_theme
+            theme = saved_theme("system6")
         set_theme(theme)
         self.desktop = Desktop(self) if desktop else None
         self.menubar = self.desktop.menubar if self.desktop else None

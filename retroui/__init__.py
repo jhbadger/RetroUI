@@ -7,6 +7,8 @@
     app.mainloop()
 
     ru.set_theme("plain")      # re-skins everything, even while running
+    ru.set_theme("win95", save=True)   # ...and make it every app's default
+                                       # (~/.config/retroui.json)
 """
 
 from . import themes  # noqa: F401  (registers built-in themes)
@@ -16,6 +18,7 @@ from .widgets import (REntry, RFrame, RGroup, RIcon, RLabel, RListbox, RProgress
                       RButton, RCheckbutton, RRadiobutton, RScrollbar, RSeparator,
                       RText, ScrolledListbox, ScrolledText, adopt)
 from .menus import MenuSession, RMenu, RMenuBar, accel_sequence
+from .config import config_path, load_config, save_config, save_theme, saved_theme
 from .windows import Desktop, RWindow, RetroApp, get_app
 from .dialogs import alert, ask_string, confirm
 from . import draw

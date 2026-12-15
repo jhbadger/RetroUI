@@ -67,3 +67,9 @@ def root():
             r.destroy()
         except tk.TclError:
             pass
+
+
+@pytest.fixture(autouse=True)
+def _isolated_config(tmp_path, monkeypatch):
+    """Never read or write the real ~/.config/retroui.json from tests."""
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))

@@ -419,11 +419,13 @@ def _instance(name):
     return _instances[name]
 
 
-def set_theme(theme):
+def set_theme(theme, save=False):
     """Activate a theme and restyle every live widget immediately.
 
     ``theme`` may be a registered name, a Theme subclass or an instance.  Safe
-    to call at start-up or while the program is running.
+    to call at start-up or while the program is running.  With ``save=True``
+    the choice is also stored as the default theme shared by all RetroUI apps
+    (see ``retroui.config``); Style / Theme menus should pass it.
     """
     global _current
     if isinstance(theme, str):
@@ -435,6 +437,9 @@ def set_theme(theme):
         _registry.setdefault(theme.name, type(theme))
         _instances[theme.name] = theme
     _current = theme
+    if save:
+        from .config import save_theme
+        save_theme(theme.name)
     for obj in sorted(list(_widgets), key=_depth):
         try:
             obj.apply_theme(theme)

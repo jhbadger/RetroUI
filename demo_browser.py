@@ -1568,7 +1568,7 @@ class Browser:
         ru.on_theme_change(lambda th: theme_var.set(th.name))
         th = bar.add_menu("Theme")
         for name, title in ru.available_themes():
-            th.add_radiobutton(title, theme_var, name, command=lambda n=name: ru.set_theme(n))
+            th.add_radiobutton(title, theme_var, name, command=lambda n=name: ru.set_theme(n, save=True))
 
     def rebuild_go(self):
         m = self.go_menu
@@ -1980,8 +1980,8 @@ def _hand():
     return "pointinghand" if sys.platform == "darwin" else "hand2"
 
 
-def main(theme="win95", start=HOME):
-    app = ru.RetroApp(theme=theme)
+def main(theme=None, start=HOME):
+    app = ru.RetroApp(theme=theme or ru.saved_theme("win95"))
     Browser(app, normalize_url(start) or HOME)
     app.mainloop()
 
@@ -1989,5 +1989,5 @@ def main(theme="win95", start=HOME):
 if __name__ == "__main__":
     args = sys.argv[1:]
     themes = {n for n, _ in ru.available_themes()}
-    th = args.pop(0) if args and args[0] in themes else "win95"
+    th = args.pop(0) if args and args[0] in themes else None
     main(th, " ".join(args) if args else HOME)

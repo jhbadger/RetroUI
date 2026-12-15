@@ -479,8 +479,8 @@ class Table(tk.Canvas):
 
 
 # --------------------------------------------------------------------------
-def main(theme="win95"):
-    app = ru.RetroApp(theme=theme)
+def main(theme=None):
+    app = ru.RetroApp(theme=theme or ru.saved_theme("win95"))
     game = Klondike()
     win = ru.RWindow(app, "Solitaire", size=(520, 520), menubar=True)
     status = tk.StringVar()
@@ -535,7 +535,7 @@ def main(theme="win95"):
     theme_var = tk.StringVar(value=ru.get_theme().name)
     theme_m = bar.add_menu("Theme")
     for name, title in ru.available_themes():
-        theme_m.add_radiobutton(title, theme_var, name, command=lambda n=name: ru.set_theme(n))
+        theme_m.add_radiobutton(title, theme_var, name, command=lambda n=name: ru.set_theme(n, save=True))
     bar.bind_accelerators(win)
 
     table = Table(win.body, game, update_status)
@@ -549,4 +549,4 @@ def main(theme="win95"):
 
 if __name__ == "__main__":
     import sys
-    main(sys.argv[1] if len(sys.argv) > 1 else "win95")
+    main(sys.argv[1] if len(sys.argv) > 1 else None)

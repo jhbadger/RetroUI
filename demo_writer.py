@@ -275,7 +275,7 @@ class Document:
         ru.on_theme_change(lambda th: theme_var.set(th.name))
         th = bar.add_menu("Theme")
         for name, title in ru.available_themes():
-            th.add_radiobutton(title, theme_var, name, command=lambda n=name: ru.set_theme(n))
+            th.add_radiobutton(title, theme_var, name, command=lambda n=name: ru.set_theme(n, save=True))
 
     # ---- naming ----------------------------------------------------------
     def name(self):
@@ -542,8 +542,8 @@ def quit_all():
     ru.get_app().quit()
 
 
-def main(theme="system6", path=None):
-    app = ru.RetroApp(theme=theme)
+def main(theme=None, path=None):
+    app = ru.RetroApp(theme=theme or ru.saved_theme("system6"))
     Document(app, os.path.abspath(path) if path else None)
     app.mainloop()
 
@@ -552,5 +552,5 @@ if __name__ == "__main__":
     import sys
     args = sys.argv[1:]
     themes = {n for n, _ in ru.available_themes()}
-    th = args.pop(0) if args and args[0] in themes else "system6"
+    th = args.pop(0) if args and args[0] in themes else None
     main(th, args[0] if args else None)
