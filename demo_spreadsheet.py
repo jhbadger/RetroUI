@@ -21,7 +21,6 @@ import tkinter as tk
 
 import retroui as ru
 from retroui import draw as d
-from demo_files import ask_open_filename, ask_save_filename
 
 NCOLS, NROWS = 26, 99
 
@@ -737,11 +736,12 @@ class SheetWindow:
     def build_menus(self):
         bar = self.menubar = self.win.menubar
         apple = bar.add_menu(ru.APPLE)
-        apple.add_command("About Sheet…", command=lambda: ru.alert(
-            "RetroUI Sheet\nA simple spreadsheet built with RetroUI.\n\n"
-            "Formulas start with “=”, e.g. =A1+B2 or =SUM(A1:A9).  Also AVERAGE, MIN, "
-            "MAX, COUNT, ABS, ROUND, INT and SQRT.  Sheets save as CSV.",
-            title="About", parent=self.win))
+        apple.add_command("About Sheet…", command=lambda: ru.about(
+            "RetroUI Sheet", version=ru.__version__,
+            text="A simple spreadsheet built with RetroUI.\n\n"
+                 "Formulas start with “=”, e.g. =A1+B2 or =SUM(A1:A9).  Also AVERAGE, MIN, "
+                 "MAX, COUNT, ABS, ROUND, INT and SQRT.  Sheets save as CSV.",
+            parent=self.win))
 
         f = bar.add_menu("File")
         f.add_command("New", accelerator="Cmd+N", command=lambda: SheetWindow(self.app))
@@ -918,7 +918,8 @@ class SheetWindow:
         return True
 
     def open(self, path=None):
-        path = path or ask_open_filename(self.win, "Open Sheet", extensions=(".csv",))
+        path = path or ru.ask_open_filename(self.win, "Open Sheet",
+                                            filetypes=[("CSV spreadsheets", ".csv")])
         if not path:
             return
         if not self.path and not self.dirty and not self.undo_stack:
@@ -949,7 +950,8 @@ class SheetWindow:
         if self.editing:
             self.commit(0, 0)
         initial = self.path or os.path.join(os.path.expanduser("~"), self.untitled + ".csv")
-        path = ask_save_filename(self.win, "Save Sheet", initial=initial)
+        path = ru.ask_save_filename(self.win, "Save Sheet", initial=initial,
+                                    filetypes=[("CSV spreadsheet", ".csv")])
         return self.write(path) if path else False
 
     def close(self):

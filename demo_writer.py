@@ -18,7 +18,6 @@ import tkinter as tk
 import tkinter.font as tkfont
 
 import retroui as ru
-from demo_files import ask_open_filename, ask_save_filename
 
 SERIF = ("New York", "Times New Roman", "Times", "Georgia", "Liberation Serif",
          "DejaVu Serif", "serif")
@@ -260,10 +259,11 @@ class Document:
     def build_menus(self):
         bar = self.menubar = self.win.menubar
         apple = bar.add_menu(ru.APPLE)
-        apple.add_command("About Writer…", command=lambda: ru.alert(
-            "RetroUI Writer\nA small word processor built with RetroUI.\n\n"
-            "Save as .html to keep bold, italic and underline; .txt saves plain text.",
-            title="About", parent=self.win))
+        apple.add_command("About Writer…", command=lambda: ru.about(
+            "RetroUI Writer", version=ru.__version__,
+            text="A small word processor built with RetroUI.\n\n"
+                 "Save as .html to keep bold, italic and underline; .txt saves plain text.",
+            parent=self.win))
 
         f = bar.add_menu("File")
         f.add_command("New", accelerator="Cmd+N", command=lambda: Document(self.app))
@@ -294,6 +294,7 @@ class Document:
         s.add_command("Italic", accelerator="Cmd+I", command=lambda: self.toggle("i"))
         s.add_command("Underline", accelerator="Cmd+U", command=lambda: self.toggle("u"))
         s.add_separator()
+        s.add_command("Font…", accelerator="Cmd+Shift+T", command=self.choose_font)
         for n in SIZES:
             s.add_radiobutton("%d Point" % n, self.size, n, command=self.resize)
 
@@ -408,6 +409,17 @@ class Document:
         for f in self.fonts.values():
             f.configure(size=-self.size.get())
 
+    def choose_font(self):
+        """Pick the page's typeface and size in the theme's Font dialog."""
+        cur = ru.FontSpec(self.fonts[""].actual("family"), self.size.get())
+        spec = ru.ask_font(cur, parent=self.win, sample="The quick brown fox")
+        if spec is None:
+            return
+        for f in self.fonts.values():
+            f.configure(family=spec.family)
+        self.size.set(spec.size)
+        self.resize()
+
     # ---- typing ----------------------------------------------------------
     def reset_typing(self):
         self.typing = None
@@ -508,8 +520,9 @@ class Document:
         return True
 
     def open(self, path=None):
-        path = path or ask_open_filename(self.win, "Open Document",
-                                         extensions=(".html", ".htm", ".txt"))
+        path = path or ru.ask_open_filename(self.win, "Open Document", filetypes=[
+            ("Documents", ".html .htm .txt"), ("HTML documents", ".html .htm"),
+            ("Text documents", ".txt")])
         if not path:
             return
         # reuse this window if it's an untouched blank document
@@ -540,7 +553,8 @@ class Document:
 
     def save_as(self):
         initial = self.path or os.path.join(os.path.expanduser("~"), self.untitled + ".html")
-        path = ask_save_filename(self.win, "Save Document", initial=initial)
+        path = ru.ask_save_filename(self.win, "Save Document", initial=initial, filetypes=[
+            ("HTML document", ".html .htm"), ("Text document", ".txt")])
         return self.write(path) if path else False
 
     def revert(self):

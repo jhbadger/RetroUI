@@ -107,6 +107,7 @@ class RetroApp:
         """Use ``icon`` (default: the RetroUI icon) for the app's windows and,
         on macOS, its Dock tile."""
         from . import macapp
+        self.icon = icon if icon is not None else macapp.DEFAULT_ICON
         try:
             macapp.set_app_icon(self.root, icon if icon is not None else macapp.DEFAULT_ICON)
         except Exception:      # no PhotoImage PNG support, stub Tk, ...

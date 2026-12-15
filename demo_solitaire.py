@@ -540,10 +540,10 @@ def main(theme=None):
 
     bar = win.menubar
     apple = bar.add_menu(ru.APPLE)
-    apple.add_command("About Solitaire…", command=lambda: ru.alert(
-        "Klondike Solitaire\nA RetroUI demo.\n\nDrag cards between piles, click the "
-        "stock to deal, double-click a card to move it to a foundation.",
-        title="About", parent=win))
+    apple.add_command("About Solitaire…", command=lambda: ru.about(
+        "Klondike Solitaire", version=ru.__version__,
+        text="A RetroUI demo.\n\nDrag cards between piles, click the stock to deal, "
+             "double-click a card to move it to a foundation.", parent=win))
     game_m = bar.add_menu("Game")
     game_m.add_command("New Game", accelerator="Cmd+N", command=new_game)
     game_m.add_command("Undo", accelerator="Cmd+Z", command=undo)

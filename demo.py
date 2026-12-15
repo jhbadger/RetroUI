@@ -18,13 +18,27 @@ def main(theme=None):
     bar = win.menubar
 
     apple = bar.add_menu(ru.APPLE)
-    apple.add_command("About RetroUI…", command=lambda: ru.alert(
-        "RetroUI %s\nThemable retro GUIs for Python/Tk." % ru.__version__,
-        title="About", parent=win))
+    apple.add_command("About RetroUI…", command=lambda: ru.about(
+        "RetroUI", version=ru.__version__, text="Themable retro GUIs for Python/Tk.",
+        parent=win))
+
+    def show(what, value):
+        status.set("%s: %s" % (what, "cancelled" if value is None else value))
 
     file_m = bar.add_menu("File")
     file_m.add_command("New", accelerator="Cmd+N", command=lambda: new_window(app))
-    file_m.add_command("Open…", accelerator="Cmd+O", state="disabled")
+    file_m.add_command("Open…", accelerator="Cmd+O", command=lambda: show(
+        "Open", ru.ask_open_filename(parent=win)))
+    file_m.add_command("Save As…", command=lambda: show(
+        "Save", ru.ask_save_filename(parent=win, initial="Untitled.txt",
+                                     filetypes=[("Text file", ".txt")])))
+    file_m.add_command("Choose Folder…", command=lambda: show(
+        "Folder", ru.ask_directory(parent=win)))
+    file_m.add_separator()
+    file_m.add_command("Colour…", command=lambda: show(
+        "Colour", ru.ask_color("#3366cc", parent=win)))
+    file_m.add_command("Font…", command=lambda: show(
+        "Font", ru.ask_font(ru.FontSpec("Times", 14), parent=win)))
     file_m.add_separator()
     file_m.add_command("Ask Name…", command=lambda: status.set(
         "Hello, %s" % ru.ask_string("What is your name?", "Name", "Dent", parent=win)))

@@ -58,7 +58,6 @@ import zlib
 
 import retroui as ru
 import demo_js
-from demo_files import ask_open_filename, ask_save_filename
 
 try:                                    # optional: JPEG / WebP images
     from PIL import Image as _PILImage, ImageTk as _PILImageTk
@@ -2165,10 +2164,10 @@ class Browser:
     def build_menus(self):
         bar = self.menubar = self.win.menubar
         apple = bar.add_menu(ru.APPLE)
-        apple.add_command("About RetroUI Browser…", command=lambda: ru.alert(
-            "RetroUI Browser\nA simple web browser built with RetroUI and the "
-            "standard library, on the networking and HTML parsing of webby.",
-            title="About", parent=self.win))
+        apple.add_command("About RetroUI Browser…", command=lambda: ru.about(
+            "RetroUI Browser", version=ru.__version__,
+            text="A simple web browser built with RetroUI and the standard library, "
+                 "on the networking and HTML parsing of webby.", parent=self.win))
         f = bar.add_menu("File")
         f.add_command("New Window", accelerator="Cmd+N", command=lambda: Browser(self.app))
         f.add_command("Open Location…", accelerator="Cmd+L", command=self.focus_url)
@@ -2811,7 +2810,9 @@ class Browser:
                 self.rebuild_bookmarks()
 
     def open_file(self):
-        path = ask_open_filename(self.win, "Open File")
+        path = ru.ask_open_filename(self.win, "Open File", filetypes=[
+            ("Web pages", ".html .htm"), ("Text files", ".txt"), ("PDF documents", ".pdf"),
+            ("Pictures", ".png .gif .jpg .jpeg .webp"), ("All files", "*")])
         if path:
             self.navigate(pathlib.Path(path).as_uri())
 
@@ -2822,8 +2823,8 @@ class Browser:
         name = os.path.basename(urllib.parse.unquote(p)) or "page.html"
         if "." not in name:
             name += ".html"
-        path = ask_save_filename(self.win, "Save Page As",
-                                 initial=os.path.join(os.path.expanduser("~/Downloads"), name))
+        path = ru.ask_save_filename(self.win, "Save Page As",
+                                    initial=os.path.join(os.path.expanduser("~/Downloads"), name))
         if not path:
             return
         try:

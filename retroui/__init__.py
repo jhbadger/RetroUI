@@ -10,6 +10,14 @@
     ru.set_theme("win95", save=True)   # ...and make it every app's default
                                        # (~/.config/retroui.json)
 
+Standard dialogs, drawn in the theme (see ``retroui.stddialogs``)::
+
+    path = ru.ask_open_filename(parent=win, filetypes=[("Text", ".txt")])
+    path = ru.ask_save_filename(parent=win, initial="Untitled.txt", default_ext=".txt")
+    colour = ru.ask_color("#3366cc", parent=win)
+    font = ru.ask_font(ru.FontSpec("Times", 14), parent=win)
+    ru.about("My App", version="1.0", text="What it does.", parent=win)
+
 Icons and macOS apps (see ``retroui.macapp``)::
 
     app = ru.RetroApp(icon=ru.Icon("icon.png"))
@@ -27,6 +35,9 @@ from .config import (config_home, config_path, data_path, load_config, read_json
                      save_config, save_theme, saved_theme, write_json)
 from .windows import Desktop, RWindow, RetroApp, get_app
 from .dialogs import alert, ask_string, confirm
+from .stddialogs import (BASIC_COLORS, ColorDialog, FileDialog, FontDialog, FontSpec,
+                         PopupButton, about, ask_color, ask_colour, ask_directory, ask_font,
+                         ask_open_filename, ask_save_filename)
 from .macapp import DEFAULT_ICON, Icon, build_app, handle_app_args
 from . import draw
 

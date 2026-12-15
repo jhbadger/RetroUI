@@ -21,7 +21,6 @@ import tkinter as tk
 
 import retroui as ru
 from retroui import draw as d
-from demo_files import ask_open_filename, ask_save_filename
 
 WHITE, BLACK = (255, 255, 255), (0, 0, 0)
 NEW_SIZE = (480, 320)
@@ -577,6 +576,7 @@ class ColourBar(tk.Canvas):
         self.bind("<ButtonPress-1>", lambda e: self._click(e, "fg"))
         for seq in ("<ButtonPress-2>", "<ButtonPress-3>", "<Control-ButtonPress-1>"):
             self.bind(seq, lambda e: self._click(e, "bg"))
+        self.bind("<Double-Button-1>", self._double)
 
     def destroy(self):
         ru.detach(self)
@@ -610,6 +610,24 @@ class ColourBar(tk.Canvas):
             else:
                 self.doc.bg = col
             self.redraw()
+        return "break"
+
+    def _double(self, e):
+        """Double-click a colour to mix a new one in the Colour dialog: the
+        current foreground / background, or a palette swatch."""
+        if e.x < self.LEFT:
+            which = "fg" if e.x <= 24 and e.y <= 23 else "bg"
+            self.doc.edit_colour(which)
+            return "break"
+        i, j = (e.x - self.LEFT) // self.SW, e.y // self.SW
+        if 0 <= i < 14 and 0 <= j < 2:
+            k = j * 14 + i
+            col = ru.ask_color("#" + PALETTE[k], parent=self.doc.win, title="Edit Colour")
+            if col:
+                PALETTE[k] = col[1:]
+                self.doc.fg = hex_rgb(PALETTE[k])
+                for doc in PaintWindow.docs:
+                    doc.colours.redraw()
         return "break"
 
 
@@ -698,11 +716,12 @@ class PaintWindow:
     def build_menus(self):
         bar = self.menubar = self.win.menubar
         apple = bar.add_menu(ru.APPLE)
-        apple.add_command("About Paint…", command=lambda: ru.alert(
-            "RetroUI Paint\nA simple paint program built with RetroUI.\n\n"
-            "Click a colour for the foreground; right-click (or Control-click) it for "
-            "the background.  Hold Shift for squares and circles.",
-            title="About", parent=self.win))
+        apple.add_command("About Paint…", command=lambda: ru.about(
+            "RetroUI Paint", version=ru.__version__,
+            text="A simple paint program built with RetroUI.\n\n"
+                 "Click a colour for the foreground; right-click (or Control-click) it "
+                 "for the background, and double-click it to mix a new one.  Hold Shift "
+                 "for squares and circles.", parent=self.win))
 
         f = bar.add_menu("File")
         f.add_command("New", accelerator="Cmd+N", command=lambda: PaintWindow(self.app))
@@ -721,6 +740,12 @@ class PaintWindow:
         e.add_command("Clear Picture", command=lambda: self.change(
             lambda b: b.clear(self.bg)))
 
+        co = bar.add_menu("Colours")
+        co.add_command("Foreground Colour…", command=lambda: self.edit_colour("fg"))
+        co.add_command("Background Colour…", command=lambda: self.edit_colour("bg"))
+        co.add_separator()
+        co.add_command("Swap Colours", accelerator="Cmd+K", command=self.swap_colours)
+
         im = bar.add_menu("Image")
         im.add_command("Flip Horizontal", command=lambda: self.change(Bitmap.flip_h))
         im.add_command("Flip Vertical", command=lambda: self.change(Bitmap.flip_v))
@@ -736,6 +761,19 @@ class PaintWindow:
 
     def name(self):
         return os.path.basename(self.path) if self.path else self.untitled
+
+    # ---- colours ---------------------------------------------------------------
+    def edit_colour(self, which):
+        old = self.fg if which == "fg" else self.bg
+        col = ru.ask_color(rgb_hex(old), parent=self.win, title="Foreground Colour"
+                           if which == "fg" else "Background Colour")
+        if col:
+            setattr(self, which, hex_rgb(col[1:]))
+            self.colours.redraw()
+
+    def swap_colours(self):
+        self.fg, self.bg = self.bg, self.fg
+        self.colours.redraw()
 
     # ---- picture <-> screen -----------------------------------------------------
     def show_bitmap(self):
@@ -913,8 +951,8 @@ class PaintWindow:
         return True
 
     def open(self, path=None):
-        path = path or ask_open_filename(self.win, "Open Picture",
-                                         extensions=(".png", ".gif", ".ppm"))
+        path = path or ru.ask_open_filename(self.win, "Open Picture", filetypes=[
+            ("Pictures", ".png .gif .ppm"), ("PNG pictures", ".png")])
         if not path:
             return
         if not self.path and not self.dirty:
@@ -941,7 +979,8 @@ class PaintWindow:
 
     def save_as(self):
         initial = self.path or os.path.join(os.path.expanduser("~"), self.untitled + ".png")
-        path = ask_save_filename(self.win, "Save Picture", initial=initial)
+        path = ru.ask_save_filename(self.win, "Save Picture", initial=initial,
+                                    filetypes=[("PNG picture", ".png")])
         return self.write(path) if path else False
 
     def close(self):
