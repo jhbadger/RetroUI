@@ -181,6 +181,7 @@ class RWindow(tk.Toplevel):
             self.chrome.bind("<ButtonPress-1>", self._chrome_press)
             self.chrome.bind("<B1-Motion>", self._chrome_motion)
             self.chrome.bind("<ButtonRelease-1>", self._chrome_release)
+            self.chrome.bind("<Double-Button-1>", self._chrome_double)
         self._client = RFrame(self)
         self.menubar = RMenuBar(self._client) if menubar else None
         if self.menubar:
@@ -343,6 +344,12 @@ class RWindow(tk.Toplevel):
         self.redraw()
         if reg and reg == hit:
             (self.close if reg == "close" else self.zoom)()
+
+    def _chrome_double(self, e):
+        """Double-clicking the title bar zooms, as in olwm and Windows."""
+        if self.zoomable and self._region_at(e.x, e.y) == "title":
+            self._drag = None
+            self.zoom()
 
     # actions ----------------------------------------------------------------------
     def zoom(self):
