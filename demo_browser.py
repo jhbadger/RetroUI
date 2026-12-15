@@ -1,16 +1,23 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.13"
+# dependencies = ["pymupdf<2"]   # 1.x draws PDFs; 2.x adds ~100 MB of layout-AI extras
+# ///
 """RetroUI demo: a simple graphical web browser.
 
 The networking and HTML parsing come from *webby*, a dependency-free terminal
 browser; here the page is laid out in a themed Tk text widget instead of a
 terminal.  It shows styled text, headings, lists, quotes, preformatted text,
 simple tables, PNG/GIF images (JPEG and others too when Pillow is installed),
-and forms with themed fields, check boxes, pop-up menus and buttons.  It has
+forms with themed fields, check boxes, pop-up menus and buttons, and PDF
+documents (page by page, with page and zoom controls).  It has
 back / forward, history, bookmarks, find, view source, text zoom and Save.
 
-    python3 demo_browser.py [theme] [url | file | search words]
+    uv run demo_browser.py [theme] [url | file | search words]
 
-Python standard library only.
+``uv run`` reads the script header above and installs PyMuPDF, which draws
+PDF pages.  Plain ``python3 demo_browser.py`` works too, using only the
+standard library; PDFs then just offer to be saved.
 """
 
 import base64
@@ -42,10 +49,19 @@ try:                                    # optional: JPEG / WebP images
 except Exception:                       # noqa: BLE001
     _PILImage = None
 
+try:                                    # optional: PDF documents
+    import pymupdf as fitz
+except Exception:                       # noqa: BLE001
+    try:
+        import fitz
+        fitz.open                       # not the unrelated "fitz" package
+    except Exception:                   # noqa: BLE001
+        fitz = None
+
 sys.setrecursionlimit(10000)
 
 UA = "Mozilla/5.0 (compatible; RetroUI-Browser/1.0)"
-MAX_PAGE = 8 << 20
+MAX_PAGE = 40 << 20                     # big enough for most PDFs
 MAX_IMG = 4 << 20
 MAX_IMAGES = 40
 SEARCH_URL = "https://html.duckduckgo.com/html/?q="
@@ -407,6 +423,7 @@ class Page:
         self.refresh = refresh
         self.source = source
         self.image = None           # bytes, for a page that is just an image
+        self.pdf = None             # bytes, for a PDF document
         self.error = False
 
 
@@ -450,6 +467,12 @@ def load_page(url, post=None, referer=None):
     if ctype in ("", "text/plain", "application/octet-stream") and (
             head.startswith(b"<!doctype html") or head.startswith(b"<html")):
         ctype = "text/html"
+    if ctype == "application/pdf" or body[:5] == b"%PDF-":
+        p = html_page(url, "")
+        p.title = os.path.basename(urllib.parse.unquote(urllib.parse.urlsplit(url).path)) \
+            or "document.pdf"
+        p.raw, p.ctype, p.pdf = body, "application/pdf", body
+        return p
     if ctype in ("text/html", "application/xhtml+xml"):
         return html_page(url, decode_body(body, resp.headers), body, ctype)
     if ctype.startswith("image/") and ctype != "image/svg+xml":
@@ -893,6 +916,177 @@ def _iter(n):
             stack.extend(reversed(x.children))
 
 
+# ==========================================================================
+# PDF documents
+# ==========================================================================
+class PdfView:
+    """Shows a PDF in the browser's text widget, one page per line.
+
+    Each page is an embedded frame of the page's size; only the pages near
+    the visible part are drawn (by PyMuPDF), so long documents stay light.
+    """
+
+    ZOOMS = (0.5, 0.67, 0.8, 1.0, 1.25, 1.5, 2.0, 3.0)     # relative to fit-width
+
+    def __init__(self, browser, data):
+        self.b = browser
+        self.t = browser.text
+        self.doc = fitz.open(stream=data, filetype="pdf")
+        if self.doc.needs_pass:
+            raise ValueError("this PDF is password-protected")
+        self.sizes = [(pg.rect.width, pg.rect.height) for pg in self.doc]
+        if not self.sizes:
+            raise ValueError("this PDF has no pages")
+        self.zi = self.ZOOMS.index(1.0)
+        self.frames, self.photos = [], {}
+        self.scale = 1.0
+        self._pending = None
+        self._width = 0
+        self._pan = None
+
+    @property
+    def count(self):
+        return len(self.sizes)
+
+    def fit_scale(self):
+        avail = max(200, self.t.winfo_width() - 60)
+        return avail / max(w for w, _ in self.sizes)
+
+    # ---- layout ----------------------------------------------------------
+    def layout(self, keep_page=None):
+        """(Re)build the page frames at the current zoom."""
+        t = self.t
+        self.scale = self.fit_scale() * self.ZOOMS[self.zi]
+        self._width = t.winfo_width()
+        t.configure(state="normal")
+        for child in t.winfo_children():
+            child.destroy()
+        t.delete("1.0", "end")
+        self.frames, self.photos = [], {}
+        border = self.b.colors.get("fg", "#000000")
+        for w, h in self.sizes:
+            f = tk.Frame(t, width=int(w * self.scale), height=int(h * self.scale),
+                         bg="#ffffff", highlightthickness=1, highlightbackground=border, bd=0)
+            self.hook(f)
+            t.window_create("end-1c", window=f, align="center")
+            t.insert("end-1c", "\n")
+            self.frames.append(f)
+        t.tag_add("pdfpage", "1.0", "end")
+        t.configure(state="disabled")
+        if keep_page:
+            self.goto(keep_page)
+        self.update_soon()
+
+    def hook(self, w):
+        """Mouse wheel, trackpad and hand-panning over a page act on the view."""
+        t = self.t
+        for seq in ("<MouseWheel>", "<Shift-MouseWheel>", "<Option-MouseWheel>",
+                    "<TouchpadScroll>", "<Button-4>", "<Button-5>"):
+            script = t.tk.call("bind", "Text", seq)
+            if script:
+                w.bind(seq, lambda e, s=str(script): t.tk.eval(
+                    s.replace("%W", str(t)).replace("%D", str(e.delta))))
+        w.bind("<ButtonPress-1>", self.pan_start)
+        w.bind("<B1-Motion>", self.pan_move)
+        w.configure(cursor=_hand())
+
+    def pan_start(self, e):
+        self.t.focus_set()
+        self._pan = (e.x_root, e.y_root)
+
+    def pan_move(self, e):
+        if self._pan is None:
+            return
+        dx, dy = e.x_root - self._pan[0], e.y_root - self._pan[1]
+        self._pan = (e.x_root, e.y_root)
+        if dy:
+            self.t.yview_scroll(-dy, "pixels")
+        if dx:
+            self.t.xview_scroll(-dx, "pixels")
+
+    # ---- drawing -----------------------------------------------------------
+    def visible(self):
+        t = self.t
+        top = int(t.index("@0,0").split(".")[0]) - 1
+        bottom = int(t.index("@0,%d" % t.winfo_height()).split(".")[0]) - 1
+        return max(0, top), min(self.count - 1, bottom)
+
+    def current(self):
+        line = int(self.t.index("@0,%d" % (self.t.winfo_height() // 3)).split(".")[0])
+        return max(1, min(self.count, line))
+
+    def update_soon(self):
+        if self._pending is None:
+            self._pending = self.t.after(30, self.update)
+
+    def update(self):
+        self._pending = None
+        try:
+            first, last = self.visible()
+        except tk.TclError:
+            return
+        keep = range(max(0, first - 1), min(self.count, last + 2))
+        for i in list(self.photos):
+            if i not in keep:
+                for child in self.frames[i].winfo_children():
+                    child.destroy()
+                del self.photos[i]
+        for i in keep:
+            if i not in self.photos:
+                self.draw(i)
+        self.b.pdf_status(self.current(), self.count, self.scale)
+
+    def draw(self, i):
+        try:
+            pix = self.doc[i].get_pixmap(matrix=fitz.Matrix(self.scale, self.scale), alpha=False)
+            photo = tk.PhotoImage(data=pix.tobytes("ppm"))
+        except Exception as e:           # noqa: BLE001
+            photo = None
+            msg = tk.Label(self.frames[i], text="Page %d can't be drawn:\n%s" % (i + 1, e),
+                           bg="#ffffff", fg="#000000")
+            msg.place(relx=0.5, rely=0.5, anchor="center")
+            self.hook(msg)
+        if photo is not None:
+            lab = tk.Label(self.frames[i], image=photo, bd=0, highlightthickness=0)
+            lab.place(x=0, y=0)
+            self.hook(lab)
+        self.photos[i] = photo
+
+    # ---- commands -----------------------------------------------------------
+    def goto(self, n):
+        n = max(1, min(self.count, n))
+        self.t.yview("%d.0" % n)
+        self.update_soon()
+
+    def step(self, d):
+        self.goto(self.current() + d)
+
+    def set_zoom(self, d):
+        page = self.current()
+        self.zi = self.ZOOMS.index(1.0) if d is None else max(
+            0, min(len(self.ZOOMS) - 1, self.zi + d))
+        self.layout(keep_page=page)
+
+    def resized(self):
+        if abs(self.t.winfo_width() - self._width) > 4:
+            self.layout(keep_page=self.current())
+
+    def find(self, s, start_page):
+        """1-based number of the next page from ``start_page`` containing ``s``."""
+        s = s.lower()
+        for k in range(self.count):
+            i = (start_page - 1 + k) % self.count
+            if s in self.doc[i].get_text().lower():
+                return i + 1
+        return None
+
+    def close(self):
+        try:
+            self.doc.close()
+        except Exception:                # noqa: BLE001
+            pass
+
+
 def is_mono(theme):
     for v in theme.colors.values():
         if isinstance(v, str) and v.startswith("#") and len(v) == 7:
@@ -953,7 +1147,13 @@ class Browser:
         st = ru.ScrolledText(win.body, wrap="word", cursor="arrow", padx=16, pady=10,
                              spacing1=1, spacing3=1, width=80, height=30)
         st.pack(fill="both", expand=True)
+        self.page_area = st
         self.text = t = st.text
+        self.pdfview = None
+        self.build_pdf_bar()
+        st.vbar.configure(command=self.yview_cmd)
+        t.configure(yscrollcommand=self.yscroll)
+        t.bind("<Configure>", lambda e: self.pdfview and self.pdfview.resized(), add="+")
         t.configure(state="disabled")
         self.colors = {}
         ru.attach(self)
@@ -965,6 +1165,7 @@ class Browser:
         t.tag_configure("sub", offset=-3)
         t.tag_configure("mark", background="#ffff66")
         t.tag_configure("found", background="#ffcc33")
+        t.tag_configure("pdfpage", justify="center", spacing1=6, spacing3=6)
         t.tag_bind("a", "<Enter>", lambda e: t.configure(cursor=_hand()))
         t.tag_bind("a", "<Leave>", lambda e: (t.configure(cursor="arrow"), self.status_msg("")))
         t.tag_bind("a", "<ButtonRelease-1>", self.click_link)
@@ -972,7 +1173,9 @@ class Browser:
         for seq, amount in (("<space>", (1, "pages")), ("<Next>", (1, "pages")),
                             ("<Prior>", (-1, "pages")), ("<Down>", (3, "units")),
                             ("<Up>", (-3, "units"))):
-            t.bind(seq, lambda e, a=amount: (t.yview_scroll(*a), "break")[1])
+            t.bind(seq, lambda e, a=amount: (self.scroll(*a), "break")[1])
+        t.bind("<Left>", lambda e: (t.xview_scroll(-40, "pixels"), "break")[1])
+        t.bind("<Right>", lambda e: (t.xview_scroll(40, "pixels"), "break")[1])
         t.bind("<Home>", lambda e: (t.yview_moveto(0), "break")[1])
         t.bind("<End>", lambda e: (t.yview_moveto(1), "break")[1])
         t.bind("<ButtonPress-1>", lambda e: t.focus_set(), add="+")
@@ -991,6 +1194,89 @@ class Browser:
         self.update_buttons()
         self.win.after(50, self.poll)
         self.navigate(url)
+
+    # ---- PDF support ------------------------------------------------------
+    def build_pdf_bar(self):
+        bar = self.pdf_bar = ru.RFrame(self.win.body)
+        ru.RButton(bar, text="◀ Previous", command=lambda: self.pdfview and self.pdfview.step(-1)
+                   ).pack(side="left", padx=(0, 4))
+        ru.RButton(bar, text="Next ▶", command=lambda: self.pdfview and self.pdfview.step(1)
+                   ).pack(side="left", padx=(0, 8))
+        ru.RLabel(bar, text="Page").pack(side="left")
+        self.page_entry = ru.REntry(bar, width=4, justify="right")
+        self.page_entry.pack(side="left", padx=4, ipady=1)
+        self.page_entry.bind("<Return>", self.page_typed)
+        self.page_count = tk.StringVar()
+        ru.RLabel(bar, textvariable=self.page_count).pack(side="left")
+        ru.RButton(bar, text="Fit Width", command=lambda: self.set_zoom(None)).pack(
+            side="right")
+        ru.RButton(bar, text="+", min_width=28, command=lambda: self.set_zoom(1)).pack(
+            side="right", padx=(0, 8))
+        self.zoom_label = tk.StringVar()
+        ru.RLabel(bar, textvariable=self.zoom_label, width=5).pack(side="right")
+        ru.RButton(bar, text="−", min_width=28, command=lambda: self.set_zoom(-1)).pack(
+            side="right")
+
+    def page_typed(self, e=None):
+        try:
+            n = int(self.page_entry.get())
+        except ValueError:
+            return
+        if self.pdfview:
+            self.pdfview.goto(n)
+            self.text.focus_set()
+
+    def pdf_status(self, page, count, scale):
+        if self.win.focus_get() is not self.page_entry:
+            self.page_entry.delete(0, "end")
+            self.page_entry.insert(0, str(page))
+        self.page_count.set("of %d" % count)
+        self.zoom_label.set("%d%%" % round(scale * 100))
+
+    def yscroll(self, first, last):
+        self.page_area.vbar.set(first, last)
+        if self.pdfview:
+            self.pdfview.update_soon()
+
+    def yview_cmd(self, *args):
+        if self.pdfview and args and args[0] == "scroll" and args[2].startswith("unit"):
+            self.text.yview_scroll(int(args[1]) * 40, "pixels")   # pages are tall lines
+        else:
+            self.text.yview(*args)
+
+    def scroll(self, n, what):
+        if self.pdfview and what == "units":
+            self.text.yview_scroll(n * 20, "pixels")
+        else:
+            self.text.yview_scroll(n, what)
+
+    def show_pdf(self, page):
+        """Lay out a PDF page; returns False (and explains) if it can't be shown."""
+        t = self.text
+        font = (self.font_tag(self.base_size(), False, False, False),)
+        if fitz is None:
+            t.insert("1.0", "This is a PDF document (%d KB).\n\nTo read PDFs here, run the "
+                            "browser with uv:\n\n    uv run demo_browser.py\n\nwhich "
+                            "installs PyMuPDF for it (or pip install pymupdf).  You can also "
+                            "save it with File ▸ Save Page As…" % (len(page.pdf) // 1024), font)
+            return False
+        try:
+            self.pdfview = PdfView(self, page.pdf)
+        except Exception as e:           # noqa: BLE001
+            self.pdfview = None
+            t.insert("1.0", "This PDF can't be shown: %s" % e, font)
+            return False
+        self.pdf_bar.pack(fill="x", padx=6, pady=(4, 4), before=self.page_area)
+        t.configure(state="disabled")
+        t.update_idletasks()
+        self.pdfview.layout()
+        return True
+
+    def end_pdf(self):
+        if self.pdfview:
+            self.pdfview.close()
+            self.pdfview = None
+        self.pdf_bar.pack_forget()
 
     # ---- theme ------------------------------------------------------------
     def apply_theme(self, theme):
@@ -1233,7 +1519,13 @@ class Browser:
         self.radio_vars = {}
         self.photos = []
         self.links = []
-        if self.source_mode:
+        self.end_pdf()
+        if self.source_mode and page.pdf is not None:
+            t.insert("1.0", "(A PDF document has no HTML source.)",
+                     (self.font_tag(self.base_size(), 0, 1, 0),))
+        elif page.pdf is not None:
+            self.show_pdf(page)
+        elif self.source_mode:
             src = page.source or decode_body(page.raw or b"", "")
             t.insert("1.0", src, (self.font_tag(self.base_size(), False, False, True),))
         elif page.image is not None:
@@ -1386,6 +1678,9 @@ class Browser:
         self.rerender()
 
     def set_zoom(self, d):
+        if self.pdfview:
+            self.pdfview.set_zoom(d)
+            return
         self.zoom = 0 if d is None else max(-4, min(6, self.zoom + d))
         self.rerender()
 
@@ -1396,6 +1691,23 @@ class Browser:
 
     def find(self, again=False):
         t = self.text
+        if self.pdfview:
+            if not again or not getattr(self, "_find", ""):
+                s = ru.ask_string("Find text in this PDF:", "Find",
+                                  getattr(self, "_find", ""), parent=self.win)
+                if not s:
+                    return
+                self._find = s
+                start = self.pdfview.current()
+            else:
+                start = self.pdfview.current() % self.pdfview.count + 1
+            n = self.pdfview.find(self._find, start)
+            if n is None:
+                self.status_msg("“%s” not found." % self._find)
+            else:
+                self.pdfview.goto(n)
+                self.status_msg("“%s” is on page %d." % (self._find, n))
+            return
         if not again or not getattr(self, "_find", ""):
             s = ru.ask_string("Find text on this page:", "Find",
                               getattr(self, "_find", ""), parent=self.win)
@@ -1452,6 +1764,7 @@ class Browser:
                      icon="stop", parent=self.win)
 
     def close(self):
+        self.end_pdf()
         self.gen += 1
         if self in Browser.windows:
             Browser.windows.remove(self)
