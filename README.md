@@ -34,6 +34,7 @@ Requires Python 3.8+ with Tkinter (Tk 8.6). No other dependencies.
 | `openlook`| OPEN LOOK: oval buttons, menu buttons instead of a menu bar, elevator scrollbars, exclusive-setting boxes, overflowing check marks, gauges, resize corners |
 | `amiga`   | Amiga Workbench 2.x/3.x: four-colour grey/black/white/blue, 1-pixel bevels, blue active borders, ghosted disabled text |
 | `tiger`   | Mac OS X 10.4 Tiger (Aqua): glossy gel pill buttons with a pulsing blue default, red/yellow/green traffic-light window buttons, gradient title and menu bars, blue gel scrollbar thumbs with the arrows together, striped progress bars, Lucida Grande |
+| `platinum`| Mac OS 8/9 Platinum: light-grey bevels, pinstriped title bars with close, zoom and collapse boxes, rounded buttons with a ringed default, check marks, lavender ridged scrollbar thumbs, the rainbow Apple, Charcoal |
 | `plain`   | Simple flat grey theme; also the base class and a template for new themes |
 
 For the most authentic System 6 look install a Chicago-style font (e.g.
@@ -114,6 +115,7 @@ retroui/themes/nextstep.py  NeXTSTEP (BevelTheme)
 retroui/themes/openlook.py  OPEN LOOK
 retroui/themes/amiga.py     Amiga Workbench (BevelTheme)
 retroui/themes/tiger.py     Mac OS X Tiger (Aqua gel rasteriser with anti-aliased edges)
+retroui/themes/platinum.py  Mac OS 8/9 Platinum (BevelTheme)
 demo.py                     widget tour with live theme switching
 demo_solitaire.py           Klondike solitaire
 demo_writer.py              simple word processor
