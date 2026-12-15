@@ -106,11 +106,17 @@ retroui/dialogs.py          alert / confirm / ask_string
 retroui/themes/__init__.py  imports and registers the built-in themes
 retroui/themes/system6.py   Macintosh System 6
 retroui/themes/bevel.py     BevelTheme: shared base for the 3-D themes below
+retroui/themes/win31.py     Windows 3.1 (BevelTheme)
 retroui/themes/win95.py     Windows 95 (BevelTheme)
 retroui/themes/motif.py     Motif/mwm (BevelTheme)
 retroui/themes/nextstep.py  NeXTSTEP (BevelTheme)
 retroui/themes/openlook.py  OPEN LOOK
+retroui/themes/amiga.py     Amiga Workbench (BevelTheme)
 demo.py                     widget tour with live theme switching
+demo_solitaire.py           Klondike solitaire
+demo_writer.py              simple word processor
+demo_browser.py             minimal web browser
+demo_files.py               shared Open / Save file dialog for the demos
 tests/test_smoke.py         pytest smoke tests for every theme painter and widget
 tests/conftest.py           picks real Tk or the stub before retroui is imported
 tests/tkstub.py             permissive stand-in for tkinter (no Tk or display needed)

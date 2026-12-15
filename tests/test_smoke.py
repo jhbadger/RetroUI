@@ -13,7 +13,7 @@ import pytest
 import retroui as ru
 from retroui import draw
 
-BUILTIN_THEMES = {"plain", "system6", "win95", "motif", "nextstep", "openlook"}
+BUILTIN_THEMES = {"plain", "system6", "win31", "win95", "motif", "nextstep", "openlook", "amiga"}
 THEMES = sorted(n for n, _ in ru.available_themes())
 
 MENU_ENTRIES = [
