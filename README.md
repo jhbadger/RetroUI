@@ -140,6 +140,8 @@ retroui/themes/star.py      Xerox Star (builds on System 6)
 demo.py                     widget tour with live theme switching
 demo_solitaire.py           Klondike solitaire
 demo_writer.py              simple word processor
+demo_spreadsheet.py         simple spreadsheet (formulas, CSV files)
+demo_paint.py               simple paint program (tool palette, PNG files)
 demo_browser.py             minimal web browser
 demo_files.py               shared Open / Save file dialog for the demos
 tests/test_smoke.py         pytest smoke tests for every theme painter and widget
