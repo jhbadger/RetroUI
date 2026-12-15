@@ -13,7 +13,7 @@ import pytest
 import retroui as ru
 from retroui import draw
 
-BUILTIN_THEMES = {"plain", "system6", "win31", "win95", "motif", "nextstep", "openlook", "amiga"}
+BUILTIN_THEMES = {"plain", "system6", "win31", "win95", "motif", "nextstep", "openlook", "amiga", "tiger"}
 THEMES = sorted(n for n, _ in ru.available_themes())
 
 MENU_ENTRIES = [
@@ -165,3 +165,11 @@ def test_widgets_and_live_theme_switch(root):
     w.zoom()
     w.zoom()
     root.update()
+
+
+def test_pulsing_default_button(theme, canvas):
+    if not theme.button_pulse:
+        pytest.skip("theme has a static default button")
+    bw, bh = theme.button_size("OK", 60)
+    for t in (0.0, 0.4, 0.9):
+        theme.paint_button(canvas, bw, bh, "OK", False, False, True, False, phase=t)

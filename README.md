@@ -33,6 +33,7 @@ Requires Python 3.8+ with Tkinter (Tk 8.6). No other dependencies.
 | `nextstep`| NeXTSTEP: four-level greyscale, black title bars, bottom resize bar, menus of raised cells, return-key default buttons, dimpled knobs, scroller arrows grouped at one end |
 | `openlook`| OPEN LOOK: oval buttons, menu buttons instead of a menu bar, elevator scrollbars, exclusive-setting boxes, overflowing check marks, gauges, resize corners |
 | `amiga`   | Amiga Workbench 2.x/3.x: four-colour grey/black/white/blue, 1-pixel bevels, blue active borders, ghosted disabled text |
+| `tiger`   | Mac OS X 10.4 Tiger (Aqua): glossy gel pill buttons with a pulsing blue default, red/yellow/green traffic-light window buttons, gradient title and menu bars, blue gel scrollbar thumbs with the arrows together, striped progress bars, Lucida Grande |
 | `plain`   | Simple flat grey theme; also the base class and a template for new themes |
 
 For the most authentic System 6 look install a Chicago-style font (e.g.
@@ -72,7 +73,7 @@ and `title`, decorate with `@register_theme`, and override what you like:
 | stock Tk widgets | `native_options(kind)` |
 | window frame | `window_metrics`, `paint_window` (returns hit regions), `paint_grow`, `paint_desktop` |
 | menus | `menubar_height/layout`, `paint_menubar`, `menu_layout`, `paint_menu`, `format_accel` |
-| controls | `button_size/paint_button`, `toggle_size/paint_toggle`, `scrollbar_layout/paint_scrollbar`, `paint_progress`, `paint_group`, `paint_separator`, `paint_icon` |
+| controls | `button_size/paint_button` (set `button_pulse` to animate the default button; `paint_button` then also gets `phase=`), `toggle_size/paint_toggle`, `scrollbar_layout/paint_scrollbar`, `paint_progress`, `paint_group`, `paint_separator`, `paint_icon` |
 
 Painters draw on a canvas with `retroui.draw` helpers (`fill`, `frame`, `art`
 for character-map pixel art, `round_box`, `disc`, `tile`, `text`). These use
@@ -112,6 +113,7 @@ retroui/themes/motif.py     Motif/mwm (BevelTheme)
 retroui/themes/nextstep.py  NeXTSTEP (BevelTheme)
 retroui/themes/openlook.py  OPEN LOOK
 retroui/themes/amiga.py     Amiga Workbench (BevelTheme)
+retroui/themes/tiger.py     Mac OS X Tiger (Aqua gel rasteriser with anti-aliased edges)
 demo.py                     widget tour with live theme switching
 demo_solitaire.py           Klondike solitaire
 demo_writer.py              simple word processor

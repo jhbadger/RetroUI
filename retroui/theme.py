@@ -54,6 +54,8 @@ class Theme:
     menu_shadow = 0
     grow_size = (16, 16)
     icon_size = (32, 32)
+    button_pulse = 0      # ms per frame of an animated default button (0 = static);
+                          # when set, paint_button also receives phase=<seconds>
 
     def __init__(self):
         self._fonts = {}

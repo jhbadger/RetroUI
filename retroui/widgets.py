@@ -11,6 +11,7 @@ Two families:
 All of them follow theme changes automatically.
 """
 
+import time
 import tkinter as tk
 
 from . import theme as _theme
@@ -171,6 +172,7 @@ class RButton(_Painted):
                           state=state, min_width=min_width)
         super().__init__(master, **kw)
         self._down = self._armed = False
+        self._pulse = None
         self.bind("<ButtonPress-1>", self._press)
         self.bind("<B1-Motion>", self._motion)
         self.bind("<ButtonRelease-1>", self._release)
@@ -184,8 +186,22 @@ class RButton(_Painted):
 
     def redraw(self):
         o, w, h = self._opts, self.winfo_width(), self.winfo_height()
-        get_theme().paint_button(self, w, h, o["text"], self._down, self.disabled,
-                                 bool(o["default"]), False)
+        th = get_theme()
+        args = (self, w, h, o["text"], self._down, self.disabled, bool(o["default"]), False)
+        if th.button_pulse and o["default"] and not self.disabled and not self._down:
+            # themes with an animated default button (e.g. Aqua) get a time phase
+            th.paint_button(*args, phase=time.monotonic())
+            if self._pulse is None:
+                self._pulse = self.after(th.button_pulse, self._pulse_tick)
+        else:
+            th.paint_button(*args)
+
+    def _pulse_tick(self):
+        self._pulse = None
+        try:
+            self.redraw()
+        except tk.TclError:          # destroyed while animating
+            pass
 
     def _press(self, e):
         if not self.disabled:
