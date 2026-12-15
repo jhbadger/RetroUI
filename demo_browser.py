@@ -943,6 +943,7 @@ class PdfView:
         self._pending = None
         self._width = 0
         self._pan = None
+        self.presentation = None
 
     @property
     def count(self):
@@ -1071,6 +1072,10 @@ class PdfView:
         if abs(self.t.winfo_width() - self._width) > 4:
             self.layout(keep_page=self.current())
 
+    def present(self):
+        if self.presentation is None:
+            self.presentation = Presentation(self, self.current())
+
     def find(self, s, start_page):
         """1-based number of the next page from ``start_page`` containing ``s``."""
         s = s.lower()
@@ -1081,10 +1086,190 @@ class PdfView:
         return None
 
     def close(self):
+        if self.presentation is not None:
+            self.presentation.close()
         try:
             self.doc.close()
         except Exception:                # noqa: BLE001
             pass
+
+
+class Presentation:
+    """Full-screen slide show of a PDF: one page at a time, or two facing pages.
+
+    Next page: Right, Down, Space, Page Down, Return or a click.
+    Previous:  Left, Up, Backspace, Page Up or a right-click.
+    Home / End jump to the first / last page, 2 toggles facing pages, Escape leaves.
+    Moving the mouse shows a themed control bar along the bottom.
+    """
+
+    GAP = 16
+
+    def __init__(self, view, page):
+        self.v = view
+        self.doc = view.doc
+        self.two = False
+        self.page = page                  # 1-based, first page shown
+        self.cache = {}
+        self._hide = None
+        self._wheel = 0
+        root = view.t.winfo_toplevel()
+        self.top = top = tk.Toplevel(root, bg="#000000")
+        top.withdraw()
+        sw, sh = top.winfo_screenwidth(), top.winfo_screenheight()
+        try:
+            top.attributes("-fullscreen", True)
+        except tk.TclError:
+            ru.windows.make_borderless(top)
+            top.geometry("%dx%d+0+0" % (sw, sh))
+        self.c = c = tk.Canvas(top, bg="#000000", highlightthickness=0, bd=0,
+                               width=sw, height=sh)
+        c.pack(fill="both", expand=True)
+
+        # control bar (themed), shown while the mouse moves
+        self.bar = bar = ru.RFrame(top)
+        inner = ru.RFrame(bar)
+        inner.pack(padx=10, pady=6)
+        ru.RButton(inner, text="◀", min_width=36, command=lambda: self.step(-1)).pack(
+            side="left")
+        self.label = tk.StringVar()
+        ru.RLabel(inner, textvariable=self.label, width=18).pack(side="left", padx=8)
+        ru.RButton(inner, text="▶", min_width=36, command=lambda: self.step(1)).pack(
+            side="left", padx=(0, 16))
+        self.mode_b = ru.RButton(inner, text="Two Pages", min_width=96,
+                                 command=self.toggle_two)
+        self.mode_b.pack(side="left", padx=(0, 8))
+        ru.RButton(inner, text="Exit", min_width=60, command=self.close).pack(side="left")
+
+        for keys, fn in ((("<Right>", "<Down>", "<space>", "<Next>", "<Return>"),
+                          lambda e: self.step(1)),
+                         (("<Left>", "<Up>", "<BackSpace>", "<Prior>"),
+                          lambda e: self.step(-1)),
+                         (("<Home>",), lambda e: self.goto(1)),
+                         (("<End>",), lambda e: self.goto(self.doc.page_count)),
+                         (("<Key-2>",), lambda e: self.toggle_two()),
+                         (("<Escape>", "<q>"), lambda e: self.close())):
+            for k in keys:
+                top.bind(k, fn)
+        c.bind("<ButtonRelease-1>", lambda e: self.step(1))
+        for b in ("<ButtonRelease-2>", "<ButtonRelease-3>"):
+            c.bind(b, lambda e: self.step(-1))
+        c.bind("<MouseWheel>", self.wheel)
+        top.bind("<Motion>", self.show_bar)
+        c.bind("<Configure>", lambda e: self.draw())
+        top.protocol("WM_DELETE_WINDOW", self.close)
+        top.deiconify()
+        top.lift()
+        top.focus_force()
+        self.draw()
+
+    # ---- pages ------------------------------------------------------------
+    def spread(self, n):
+        """Pages shown together with page ``n``: n alone, or n and n+1."""
+        n = max(1, min(self.doc.page_count, n))
+        if self.two:
+            n -= (n - 1) % 2                  # spreads are 1-2, 3-4, 5-6...
+            return [p for p in (n, n + 1) if p <= self.doc.page_count]
+        return [n]
+
+    def photo(self, n, scale):
+        key = (n, round(scale, 4))
+        if key not in self.cache:
+            pix = self.doc[n - 1].get_pixmap(matrix=fitz.Matrix(scale, scale), alpha=False)
+            self.cache[key] = tk.PhotoImage(data=pix.tobytes("ppm"))
+            while len(self.cache) > 8:
+                del self.cache[next(iter(self.cache))]
+        return self.cache[key]
+
+    def layout(self, pages):
+        """Scale and x positions for ``pages`` centred on the screen."""
+        W, H = max(1, self.c.winfo_width()), max(1, self.c.winfo_height())
+        sizes = [self.doc[p - 1].rect for p in pages]
+        gap = self.GAP if len(pages) > 1 else 0
+        total_w = sum(r.width for r in sizes)
+        scale = min((W - gap - 2 * self.GAP) / total_w,
+                    (H - 2 * self.GAP) / max(r.height for r in sizes))
+        x = (W - (total_w * scale + gap)) / 2
+        out = []
+        for p, r in zip(pages, sizes):
+            out.append((p, scale, x, (H - r.height * scale) / 2))
+            x += r.width * scale + gap
+        return out
+
+    def draw(self):
+        pages = self.spread(self.page)
+        self.page = pages[0]
+        self.c.delete("all")
+        try:
+            for p, scale, x, y in self.layout(pages):
+                self.c.create_image(int(x), int(y), image=self.photo(p, scale), anchor="nw")
+        except Exception as e:           # noqa: BLE001
+            self.c.create_text(self.c.winfo_width() // 2, self.c.winfo_height() // 2,
+                               text="Can't draw this page: %s" % e, fill="#ffffff")
+        n = self.doc.page_count
+        self.label.set(("Pages %d–%d of %d" % (pages[0], pages[-1], n)) if len(pages) > 1
+                       else "Page %d of %d" % (pages[0], n))
+        self.mode_b.configure(text="One Page" if self.two else "Two Pages")
+        self.top.after_idle(self.prefetch)
+
+    def prefetch(self):
+        """Draw the next spread ahead of time so turning the page is instant."""
+        try:
+            nxt = self.spread(self.page + (2 if self.two else 1))
+            for p, scale, _, _ in self.layout(nxt):
+                self.photo(p, scale)
+        except Exception:                # noqa: BLE001
+            pass
+
+    def goto(self, n):
+        self.page = max(1, min(self.doc.page_count, n))
+        self.draw()
+
+    def step(self, d):
+        size = 2 if self.two else 1
+        target = self.page + d * size
+        if 1 <= target <= self.doc.page_count:
+            self.goto(target)
+
+    def toggle_two(self):
+        self.two = not self.two
+        self.draw()
+
+    def wheel(self, e):
+        self._wheel += e.delta
+        if abs(self._wheel) >= 120:
+            self.step(-1 if self._wheel > 0 else 1)
+            self._wheel = 0
+
+    # ---- control bar ------------------------------------------------------
+    def show_bar(self, e=None):
+        self.bar.place(relx=0.5, rely=1.0, y=-24, anchor="s")
+        tk.Misc.lift(self.bar)
+        self.c.configure(cursor="")
+        if self._hide:
+            self.top.after_cancel(self._hide)
+        self._hide = self.top.after(2500, self.hide_bar)
+
+    def hide_bar(self):
+        self._hide = None
+        try:
+            x, y = self.top.winfo_pointerxy()
+            if self.top.winfo_containing(x, y) not in (None, self.c, self.top):
+                self._hide = self.top.after(1500, self.hide_bar)  # mouse is on the bar
+                return
+            self.bar.place_forget()
+            self.c.configure(cursor="none")
+        except tk.TclError:
+            pass
+
+    def close(self):
+        page = self.page
+        try:
+            self.top.destroy()
+        except tk.TclError:
+            pass
+        self.v.presentation = None
+        self.v.goto(page)
 
 
 def is_mono(theme):
@@ -1208,14 +1393,21 @@ class Browser:
         self.page_entry.bind("<Return>", self.page_typed)
         self.page_count = tk.StringVar()
         ru.RLabel(bar, textvariable=self.page_count).pack(side="left")
+        ru.RButton(bar, text="Present", command=self.present).pack(side="right")
         ru.RButton(bar, text="Fit Width", command=lambda: self.set_zoom(None)).pack(
-            side="right")
+            side="right", padx=(0, 8))
         ru.RButton(bar, text="+", min_width=28, command=lambda: self.set_zoom(1)).pack(
             side="right", padx=(0, 8))
         self.zoom_label = tk.StringVar()
         ru.RLabel(bar, textvariable=self.zoom_label, width=5).pack(side="right")
         ru.RButton(bar, text="−", min_width=28, command=lambda: self.set_zoom(-1)).pack(
             side="right")
+
+    def present(self):
+        if self.pdfview:
+            self.pdfview.present()
+        else:
+            self.status_msg("Presentation mode is for PDF documents.")
 
     def page_typed(self, e=None):
         try:
@@ -1364,6 +1556,8 @@ class Browser:
         v.add_command("Larger Text", accelerator="Cmd+=", command=lambda: self.set_zoom(1))
         v.add_command("Smaller Text", accelerator="Cmd+-", command=lambda: self.set_zoom(-1))
         v.add_command("Actual Size", accelerator="Cmd+0", command=lambda: self.set_zoom(None))
+        v.add_separator()
+        v.add_command("Present PDF", accelerator="Cmd+Shift+P", command=self.present)
 
         self.go_menu = bar.add_menu("Go")
         self.bm_menu = bar.add_menu("Bookmarks")
