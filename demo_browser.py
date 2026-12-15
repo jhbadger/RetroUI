@@ -1,7 +1,10 @@
 #!/usr/bin/env -S uv run --script
 # /// script
 # requires-python = ">=3.13"
-# dependencies = ["pymupdf<2"]   # 1.x draws PDFs; 2.x adds ~100 MB of layout-AI extras
+# dependencies = [
+#     "pymupdf<2",   # PDFs (1.x: 2.x adds ~100 MB of layout-AI extras)
+#     "quickjs",     # JavaScript
+# ]
 # ///
 """RetroUI demo: a simple graphical web browser.
 
@@ -10,14 +13,16 @@ browser; here the page is laid out in a themed Tk text widget instead of a
 terminal.  It shows styled text, headings, lists, quotes, preformatted text,
 simple tables, PNG/GIF images (JPEG and others too when Pillow is installed),
 forms with themed fields, check boxes, pop-up menus and buttons, and PDF
-documents (page by page, with page and zoom controls).  It has
+documents (page by page, with page and zoom controls), and simple
+1990s-style JavaScript (QuickJS with a small DOM; see demo_js.py).  It has
 back / forward, history, bookmarks, find, view source, text zoom and Save.
 
     uv run demo_browser.py [theme] [url | file | search words]
 
 ``uv run`` reads the script header above and installs PyMuPDF, which draws
-PDF pages.  Plain ``python3 demo_browser.py`` works too, using only the
-standard library; PDFs then just offer to be saved.
+PDF pages, and QuickJS, which runs JavaScript.  Plain ``python3
+demo_browser.py`` works too, using only the standard library: PDFs then just
+offer to be saved, and scripts are ignored (``<noscript>`` is shown instead).
 """
 
 import base64
@@ -42,6 +47,7 @@ import urllib.request
 import zlib
 
 import retroui as ru
+import demo_js
 from demo_files import ask_open_filename, ask_save_filename
 
 try:                                    # optional: JPEG / WebP images
@@ -61,6 +67,7 @@ except Exception:                       # noqa: BLE001
 sys.setrecursionlimit(10000)
 
 UA = "Mozilla/5.0 (compatible; RetroUI-Browser/1.0)"
+JS_ENABLED = [True]                     # View > Enable JavaScript (read by workers)
 MAX_PAGE = 40 << 20                     # big enough for most PDFs
 MAX_IMG = 4 << 20
 MAX_IMAGES = 40
@@ -207,10 +214,10 @@ class Builder(html.parser.HTMLParser):
         top = self.stack[-1]
         if top.tag == "title":
             self.title += data
-        elif top.tag in ("script", "style"):
+        elif top.tag == "style":
             return
         elif data:
-            top.add(Node(None, text=data))
+            top.add(Node(None, text=data))     # script text too, for JavaScript
 
 
 def parse_html(text):
@@ -404,6 +411,7 @@ ABOUT_HOME = """<html><head><title>RetroUI Browser</title></head><body>
 <li><a href="https://news.ycombinator.com/">Hacker News</a></li>
 <li><a href="https://www.python.org/">Python</a></li>
 <li><a href="https://info.cern.ch/hypertext/WWW/TheProject.html">The first web page</a></li>
+<li><a href="about:jsdemo">JavaScript demo page</a></li>
 </ul>
 <p>Type an address or some search words in the box at the top and press Return.
 Pick another look from the <b>Theme</b> menu at any time.</p>
@@ -424,6 +432,8 @@ class Page:
         self.source = source
         self.image = None           # bytes, for a page that is just an image
         self.pdf = None             # bytes, for a PDF document
+        self.scripts = {}           # external script URL -> source
+        self.js_used = False        # scripts have changed self.dom
         self.error = False
 
 
@@ -455,11 +465,13 @@ def error_page(url, err):
 def load_page(url, post=None, referer=None):
     """Fetch and parse a page (runs on a worker thread)."""
     if url.startswith("about:"):
-        name = url[6:].split("#")[0] or "home"
+        name = url[6:].split("#")[0].split("?")[0] or "home"
         if name == "home":
             return html_page(url, ABOUT_HOME)
         if name == "blank":
             return html_page(url, "")
+        if name == "jsdemo":
+            return html_page(url, demo_js.DEMO_PAGE)
         raise ValueError("unknown page " + url)
     resp = fetch(url, post, referer)
     url, ctype, body = resp.url, resp.ctype, resp.body
@@ -474,7 +486,17 @@ def load_page(url, post=None, referer=None):
         p.raw, p.ctype, p.pdf = body, "application/pdf", body
         return p
     if ctype in ("text/html", "application/xhtml+xml"):
-        return html_page(url, decode_body(body, resp.headers), body, ctype)
+        page = html_page(url, decode_body(body, resp.headers), body, ctype)
+        if demo_js.AVAILABLE and JS_ENABLED[0]:
+            for src in demo_js.script_sources(page.dom, page.base):
+                try:
+                    r = fetch(src, referer=url, limit=1 << 20, timeout=10,
+                              accept="application/javascript,*/*;q=0.5")
+                    if r.status == 200:
+                        page.scripts[src] = decode_body(r.body, r.headers)
+                except Exception:        # noqa: BLE001
+                    pass
+        return page
     if ctype.startswith("image/") and ctype != "image/svg+xml":
         p = html_page(url, "")
         p.title = os.path.basename(urllib.parse.urlsplit(url).path) or "image"
@@ -568,6 +590,12 @@ class Renderer:
         self.forms = []
         self.lists = []
         self.form = None
+        self.js = view.js
+        self.skip = SKIP if self.js else SKIP - {"noscript"}
+        self.link_nodes = []       # node of each link (for onclick)
+        self.form_by_node = {}     # id(form node) -> Form
+        self.widgets = {}          # id(node) -> embedded widget
+        self.wnodes = {}           # id(node) -> node, for those widgets
 
     # ---- output -------------------------------------------------------
     def tags(self, st):
@@ -583,6 +611,13 @@ class Renderer:
             tags.append(st["off"])
         if st.get("quote"):
             tags.append("quote")
+        if st.get("fg"):
+            tags.append(self.view.color_tag("fg", st["fg"]))
+        if st.get("bg"):
+            tags.append(self.view.color_tag("bg", st["bg"]))
+        if st.get("js"):
+            tags.append("jsclick")
+            tags += ["jsnode:%d" % n for n in st["js"]]
         return tuple(tags)
 
     def emit(self, s, st):
@@ -641,7 +676,7 @@ class Renderer:
         for c in node.children:
             if c.tag is None:
                 self.text(c.text, st)
-            elif c.tag not in SKIP and not self.hidden(c):
+            elif c.tag not in self.skip and not self.hidden(c):
                 self.element(c, st)
 
     def element(self, n, st):
@@ -650,6 +685,10 @@ class Renderer:
         st = dict(st)
         if RE_CENTER.search(a.get("style", "")) or a.get("align", "").lower() == "center":
             st["center"] = True
+        if "style" in a or tag == "font":
+            self.css(a, st)
+        if self.js is not None and self.js.handles(n):
+            st["js"] = st.get("js", ()) + (self.js.nid(n),)
         ident = a.get("id") or (a.get("name") if tag == "a" else None)
         if ident:
             self.flush()
@@ -692,6 +731,31 @@ class Renderer:
         elif tag in BLOCK1:
             self.block(1, st)
 
+    def css(self, a, st):
+        """The few inline-style properties the renderer understands."""
+        decl = {}
+        for part in a.get("style", "").split(";"):
+            k, _, v = part.partition(":")
+            if v.strip():
+                decl[k.strip().lower()] = v.strip().lower()
+        color = decl.get("color") or a.get("color")
+        bg = decl.get("background-color") or decl.get("background")
+        if color:
+            st["fg"] = color
+        if bg and not bg.startswith(("url", "none", "transparent")):
+            st["bg"] = bg.split()[0]
+        w = decl.get("font-weight")
+        if w:
+            st["b"] = w in ("bold", "bolder") or (w.isdigit() and int(w) >= 600)
+        fs = decl.get("font-style")
+        if fs:
+            st["i"] = fs in ("italic", "oblique")
+        td = decl.get("text-decoration", "")
+        if "underline" in td:
+            st["u"] = True
+        if "line-through" in td:
+            st["s"] = True
+
     # ---- particular elements ------------------------------------------------
     def t_br(self, n, st):
         self.space = False
@@ -705,9 +769,12 @@ class Renderer:
 
     def t_a(self, n, st):
         href = n.attrs.get("href")
-        if href and not href.lower().startswith("javascript:"):
+        if href and (self.js is not None or not href.lower().startswith("javascript:")):
             st["link"] = len(self.links)
-            self.links.append(urllib.parse.urljoin(self.page.base, href))
+            self.links.append(href if href.lower().startswith("javascript:")
+                              else urllib.parse.urljoin(self.page.base, href))
+            self.link_nodes.append(n)
+            st.pop("js", None)                 # the link click dispatches onclick itself
         self.walk(n, st)
 
     def t_q(self, n, st):
@@ -800,6 +867,8 @@ class Renderer:
     def t_form(self, n, st):
         self.block(1, st)
         prev, self.form = self.form, Form(n.attrs)
+        self.form.node = n
+        self.form_by_node[id(n)] = self.form
         self.forms.append(self.form)
         self.walk(n, st)
         self.form = prev
@@ -817,7 +886,29 @@ class Renderer:
         self.empty = False
 
     def submit_cb(self, form, name=None, value=None):
-        return lambda *_: self.view.submit(self.page, form, (name, value) if name else None)
+        return lambda *_: self.view.form_submit(self.page, form, (name, value) if name else None)
+
+    def button_cb(self, n, form, submits, name=None, value=None):
+        """A button: fire its onclick, then submit the form if it's a submit button."""
+        def press(*_):
+            if self.js is not None and not self.js.dispatch(n, "click"):
+                return
+            if submits:
+                self.view.form_submit(self.page, form, (name, value) if name else None)
+        return press
+
+    def changed_cb(self, n, *types):
+        def fire(*_):
+            if self.js is not None:
+                for t in types:
+                    self.js.dispatch(n, t)
+        return fire
+
+    def form_of(self, n):
+        p = n.parent
+        while p is not None and p.tag != "form":
+            p = p.parent
+        return p
 
     def t_input(self, n, st):
         a, form = n.attrs, self.form or Form({})
@@ -827,13 +918,24 @@ class Renderer:
             form.fields.append((name, "hidden", lambda v=value: v))
         elif typ in ("submit", "image", "button", "reset"):
             label = value or a.get("alt") or ("Submit" if typ != "reset" else "Reset")
-            cmd = self.submit_cb(form, name, value) if typ in ("submit", "image") else None
-            self.embed(ru.RButton(self.t, text=label, command=cmd), st)
+            w = ru.RButton(self.t, text=label, command=self.button_cb(
+                n, form, typ in ("submit", "image") and self.form is not None, name, value))
+            self.widgets[id(n)] = w
+            self.wnodes[id(n)] = n
+            self.embed(w, st)
         elif typ in ("checkbox", "radio"):
+            fire = self.changed_cb(n, "click", "change")
             if typ == "checkbox":
                 var = tk.StringVar(value=(value or "on") if "checked" in a else "")
+
+                def toggled(var=var):
+                    if var.get():
+                        n.attrs["checked"] = ""
+                    else:
+                        n.attrs.pop("checked", None)
+                    fire()
                 w = ru.RCheckbutton(self.t, text="", variable=var, onvalue=value or "on",
-                                    offvalue="")
+                                    offvalue="", command=toggled)
                 form.fields.append((name, "check", var.get))
             else:
                 key = (id(form), name)
@@ -843,8 +945,20 @@ class Renderer:
                     form.fields.append((name, "radio", var.get))
                 if "checked" in a:
                     var.set(value or "on")
-                w = ru.RRadiobutton(self.t, text="", variable=var, value=value or "on")
+
+                def picked():
+                    scope = self.form_of(n) or self.page.dom
+                    for x in _iter(scope):
+                        if x.tag == "input" and x.attrs.get("type", "").lower() == "radio" \
+                                and x.attrs.get("name") == name:
+                            x.attrs.pop("checked", None)
+                    n.attrs["checked"] = ""
+                    fire()
+                w = ru.RRadiobutton(self.t, text="", variable=var, value=value or "on",
+                                    command=picked)
             w.configure(bg=self.view.colors["field"])
+            self.widgets[id(n)] = w
+            self.wnodes[id(n)] = n
             self.embed(w, st)
         elif typ in TEXT_TYPES:
             try:
@@ -853,25 +967,44 @@ class Renderer:
                 size = 20
             e = ru.REntry(self.t, width=size, show="•" if typ == "password" else "")
             e.insert(0, value)
-            e.bind("<Return>", self.submit_cb(form))
+            seen = {"v": value}
+
+            def sync(*_):
+                n.attrs["value"] = e.get()
+
+            def commit(*_):
+                sync()
+                if e.get() != seen["v"]:
+                    seen["v"] = e.get()
+                    self.changed_cb(n, "change")()
+            e.bind("<KeyRelease>", sync, add="+")
+            e.bind("<FocusOut>", commit, add="+")
+            submit = self.submit_cb(form)
+            e.bind("<Return>", lambda ev: (commit(), submit()))
             form.fields.append((name, "text", e.get))
+            self.widgets[id(n)] = e
+            self.wnodes[id(n)] = n
             self.embed(e, st)
 
     def t_button(self, n, st):
         form = self.form or Form({})
         typ = n.attrs.get("type", "submit").lower()
         label = " ".join(n.text_content().split()) or "Submit"
-        cmd = self.submit_cb(form, n.attrs.get("name"), n.attrs.get("value", "")) \
-            if typ == "submit" else None
-        self.embed(ru.RButton(self.t, text=label[:40], command=cmd), st)
+        w = ru.RButton(self.t, text=label[:40], command=self.button_cb(
+            n, form, typ == "submit" and self.form is not None, n.attrs.get("name"),
+            n.attrs.get("value", "")))
+        self.widgets[id(n)] = w
+        self.wnodes[id(n)] = n
+        self.embed(w, st)
 
     def t_select(self, n, st):
         form = self.form or Form({})
-        opts = []
+        opts, onodes = [], []
         for o in _iter(n):
             if o.tag == "option":
                 label = " ".join(o.text_content().split())
                 opts.append((o.attrs.get("value", label), label, "selected" in o.attrs))
+                onodes.append(o)
         if not opts:
             return
         cur = next((i for i, o in enumerate(opts) if o[2]), 0)
@@ -883,11 +1016,19 @@ class Renderer:
         def choose(i):
             var.set(i)
             b.configure(text=(opts[i][1] + " ▾").ljust(width + 2))
+            for k, o in enumerate(onodes):
+                if k == i:
+                    o.attrs["selected"] = ""
+                else:
+                    o.attrs.pop("selected", None)
+            self.changed_cb(n, "change")()
         for i, (_, label, _) in enumerate(opts):
             menu.add_radiobutton(label or " ", var, i, command=lambda i=i: choose(i))
         b.configure(command=lambda: menu.popup(b, x=b.winfo_rootx(),
                                               y=b.winfo_rooty() + b.winfo_height()))
         form.fields.append((n.attrs.get("name", ""), "select", lambda: opts[var.get()][0]))
+        self.widgets[id(n)] = b
+        self.wnodes[id(n)] = n
         self.embed(b, st)
 
     def t_textarea(self, n, st):
@@ -899,8 +1040,16 @@ class Renderer:
             rows, cols = 4, 40
         t = ru.RText(self.t, width=cols, height=rows, wrap="word")
         t.insert("1.0", n.text_content())
+
+        def sync(*_):
+            n.children = []
+            n.add(Node(None, text=t.get("1.0", "end-1c")))
+        t.bind("<KeyRelease>", sync, add="+")
+        t.bind("<FocusOut>", lambda e: (sync(), self.changed_cb(n, "change")()), add="+")
         form.fields.append((n.attrs.get("name", ""), "textarea",
                             lambda: t.get("1.0", "end-1c")))
+        self.widgets[id(n)] = t
+        self.wnodes[id(n)] = n
         self.embed(t, st)
 
     def t_label(self, n, st):
@@ -1297,6 +1446,14 @@ class Browser:
         self.page = None
         self.links = []
         self.gen = 0
+        self.render_id = 0
+        self.img_cache = {}
+        self.js = None
+        self.js_lines = []
+        self.console = None
+        self.forms_by_node, self.link_nodes, self.widgets, self.wnodes = {}, [], {}, {}
+        self._js_pending = False
+        self._colors_made = set()
         self.zoom = 0
         self.source_mode = False
         self.radio_vars = {}
@@ -1354,6 +1511,7 @@ class Browser:
         t.tag_bind("a", "<Enter>", lambda e: t.configure(cursor=_hand()))
         t.tag_bind("a", "<Leave>", lambda e: (t.configure(cursor="arrow"), self.status_msg("")))
         t.tag_bind("a", "<ButtonRelease-1>", self.click_link)
+        t.tag_bind("jsclick", "<ButtonRelease-1>", self.click_js)
         t.bind("<Motion>", self.hover)
         for seq, amount in (("<space>", (1, "pages")), ("<Next>", (1, "pages")),
                             ("<Prior>", (-1, "pages")), ("<Down>", (3, "units")),
@@ -1549,6 +1707,11 @@ class Browser:
         v.add_command("Stop", accelerator="Cmd+.", command=self.stop)
         v.add_separator()
         v.add_checkbutton("Show Images", variable=self.images_on, command=self.rerender)
+        self.js_on = tk.IntVar(value=1 if demo_js.AVAILABLE else 0)
+        v.add_checkbutton("Enable JavaScript", variable=self.js_on, command=self.toggle_js,
+                          state="normal" if demo_js.AVAILABLE else "disabled")
+        v.add_command("JavaScript Console…", accelerator="Cmd+Shift+J",
+                      command=self.show_console)
         self.src_var = tk.IntVar()
         v.add_checkbutton("View Source", variable=self.src_var, accelerator="Cmd+U",
                           command=self.toggle_source)
@@ -1657,7 +1820,7 @@ class Browser:
                 msg = self.q.get_nowait()
                 if msg[0] == "page" and msg[1] == self.gen:
                     self.show(msg[2], msg[3], msg[4])
-                elif msg[0] == "img" and msg[1] == self.gen:
+                elif msg[0] == "img" and msg[1] == self.render_id:
                     self.place_image(msg[2], msg[3])
         except queue.Empty:
             pass
@@ -1687,6 +1850,7 @@ class Browser:
         self.page = page
         self.source_mode = False
         self.src_var.set(0)
+        self.start_js(page)
         self.render()
         frag = urllib.parse.urldefrag(requested)[1]
         top = self.hist[self.hpos].get("top", 0.0) if mode == "history" else 0.0
@@ -1702,7 +1866,7 @@ class Browser:
 
     def render(self):
         page, t = self.page, self.text
-        self.gen += 1                         # drop images still loading for the old view
+        self.render_id += 1                   # drop images still loading for the old view
         t.configure(state="normal")
         for child in t.winfo_children():
             child.destroy()
@@ -1738,6 +1902,8 @@ class Browser:
                 r.flush()
                 t.insert("end", "\n\n[rendering stopped: %s]" % e)
             self.links = r.links
+            self.link_nodes, self.forms_by_node, self.widgets, self.wnodes = (
+                r.link_nodes, r.form_by_node, r.widgets, r.wnodes)
             for i, url in enumerate(self.links):
                 if url in Browser.visited:
                     t.tag_add("visited", *t.tag_ranges("link:%d" % i))
@@ -1758,13 +1924,20 @@ class Browser:
             self.text.yview_moveto(top)
 
     def load_images(self, images):
-        gen, ref = self.gen, self.page.url
+        gen, ref = self.render_id, self.page.url
         for url, tag in images:
+            if url in self.img_cache:
+                self.q.put(("img", gen, tag, self.img_cache[url]))
+                continue
+
             def job(url=url, tag=tag):
                 try:
                     data = fetch_image(url, ref)
                 except Exception:            # noqa: BLE001
                     return
+                if len(self.img_cache) > 80:
+                    self.img_cache.clear()
+                self.img_cache[url] = data
                 self.q.put(("img", gen, tag, data))
             self.pool.submit(job)
 
@@ -1807,6 +1980,7 @@ class Browser:
         self.page = page
         self.source_mode = False
         self.src_var.set(0)
+        self.start_js(page)
         self.render()
         frag = urllib.parse.urldefrag(h["url"])[1]
         if frag and urllib.parse.urldefrag(h["url"])[0] == urllib.parse.urldefrag(page.url)[0] \
@@ -1823,27 +1997,230 @@ class Browser:
         self.back_b.configure(state="normal" if self.hpos > 0 else "disabled")
         self.fwd_b.configure(state="normal" if self.hpos < len(self.hist) - 1 else "disabled")
 
-    def link_at(self, index):
+    def link_index(self, index):
         for tag in self.text.tag_names(index):
             if tag.startswith("link:"):
-                return self.links[int(tag[5:])]
+                return int(tag[5:])
         return None
 
+    def link_at(self, index):
+        i = self.link_index(index)
+        return None if i is None else self.links[i]
+
     def hover(self, e):
-        url = self.link_at("@%d,%d" % (e.x, e.y))
+        idx = "@%d,%d" % (e.x, e.y)
+        url = self.link_at(idx)
         if url:
             self.status_msg(url)
+        elif "jsclick" in self.text.tag_names(idx):
+            self.text.configure(cursor=_hand())
+        elif self.text.cget("cursor") != "arrow":
+            self.text.configure(cursor="arrow")
 
     def click_link(self, e):
         if self.text.tag_ranges("sel"):
             return                              # the user was selecting text
-        url = self.link_at("@%d,%d" % (e.x, e.y))
-        if not url:
+        i = self.link_index("@%d,%d" % (e.x, e.y))
+        if i is None:
+            return
+        url = self.links[i]
+        if self.js is not None and i < len(self.link_nodes):
+            if not self.js.dispatch(self.link_nodes[i], "click"):
+                return                          # onclick returned false
+        if url.lower().startswith("javascript:"):
+            if self.js is not None:
+                self.js.run_url(url[11:])
             return
         if e.state & 0x0C:                      # Cmd- or Ctrl-click: new window
             Browser(self.app, url)
         else:
             self.navigate(url, referer=self.page.url if self.page else None)
+
+    def click_js(self, e):
+        """A click on text inside an element with an onclick handler."""
+        if self.js is None or self.text.tag_ranges("sel"):
+            return
+        tags = self.text.tag_names("@%d,%d" % (e.x, e.y))
+        if "a" in tags:
+            return                              # click_link handles links
+        nodes = [self.js.node(int(t[7:])) for t in tags if t.startswith("jsnode:")]
+        nodes = [n for n in nodes if n is not None]
+        if nodes:
+            self.js.dispatch(max(nodes, key=_depth), "click")
+
+    # ---- JavaScript ---------------------------------------------------------------
+    def start_js(self, page):
+        """Run a newly shown HTML page's scripts (a fresh copy of the page each time)."""
+        self.end_js()
+        if not (demo_js.AVAILABLE and self.js_on.get() and page.pdf is None
+                and page.image is None and page.ctype in ("text/html", "application/xhtml+xml")
+                and page.source):
+            return
+        if page.js_used:
+            page.dom = parse_html(page.source).root
+            page.title = parse_html(page.source).title.strip() or page.title
+        page.js_used = True
+        try:
+            self.js = demo_js.JSRuntime(self, page, lambda s: parse_html(s).root, Node)
+            self.js.load(page.scripts)
+        except Exception as e:           # noqa: BLE001
+            self.js_log("error", "JavaScript failed to start: %s" % e)
+            self.js = None
+
+    def end_js(self):
+        if self.js is not None:
+            self.js.dispose()
+            self.js = None
+
+    def toggle_js(self):
+        JS_ENABLED[0] = bool(self.js_on.get())
+        page = self.page
+        if page is None:
+            return
+        if self.js_on.get():
+            self.start_js(page)
+        else:
+            self.end_js()
+            if page.js_used:
+                page.dom = parse_html(page.source).root
+                page.js_used = False
+        self.rerender()
+
+    def js_changed(self):
+        """Scripts changed the page: lay it out again (once, when idle)."""
+        if not self._js_pending:
+            self._js_pending = True
+            self.win.after_idle(self._js_rerender)
+
+    def _js_rerender(self):
+        self._js_pending = False
+        if self.page is None or self.pdfview:
+            return
+        focus = self.win.focus_get()
+        node_key = next((k for k, w in self.widgets.items() if w is focus), None)
+        cursor = None
+        if isinstance(focus, tk.Entry):
+            cursor = focus.index("insert")
+        top = self.text.yview()[0]
+        self.render()
+        self.text.yview_moveto(top)
+        w = self.widgets.get(node_key) if node_key is not None else None
+        if w is not None:
+            w.focus_set()
+            if cursor is not None and isinstance(w, tk.Entry):
+                w.icursor(cursor)
+
+    def js_alert(self, msg):
+        ru.alert(msg, title="JavaScript", icon="note", parent=self.win)
+
+    def js_confirm(self, msg):
+        return ru.confirm(msg, title="JavaScript", icon="caution", parent=self.win)
+
+    def js_prompt(self, msg, default):
+        return ru.ask_string(msg, "JavaScript", default, parent=self.win)
+
+    def js_log(self, level, text):
+        line = "%s  %s" % (level.upper().ljust(5), text)
+        self.js_lines.append(line)
+        del self.js_lines[:-500]
+        if level == "error":
+            self.status_msg("JavaScript error: %s" % text[:120])
+        if self.console is not None:
+            try:
+                self.console_add(line)
+            except tk.TclError:
+                self.console = None
+
+    def sync_fields(self):
+        """Copy what's typed in the page's text fields back into the page tree."""
+        for k, node in self.wnodes.items():
+            v = self.live_value(node)
+            if v is None:
+                continue
+            if node.tag == "textarea":
+                node.children = []
+                node.add(Node(None, text=v))
+            else:
+                node.attrs["value"] = v
+
+    def live_value(self, node):
+        """What the user has typed into the field for ``node`` (None if no widget)."""
+        w = self.widgets.get(id(node))
+        try:
+            if isinstance(w, tk.Entry):
+                return w.get()
+            if isinstance(w, tk.Text):
+                return w.get("1.0", "end-1c")
+        except tk.TclError:
+            pass
+        return None
+
+    def js_navigate(self, url):
+        self.navigate(url, referer=self.page.url if self.page else None)
+
+    def js_submit(self, form_node):
+        form = self.forms_by_node.get(id(form_node))
+        if form is not None and self.page is not None:
+            self.submit(self.page, form)
+
+    def js_title(self, title):
+        self.win.title(title[:80])
+
+    def open_window(self, url):
+        Browser(self.app, url)
+
+    def form_submit(self, page, form, button=None):
+        """Submit a form, unless its onsubmit handler says no."""
+        node = getattr(form, "node", None)
+        if self.js is not None and node is not None and not self.js.dispatch(node, "submit"):
+            return
+        self.submit(page, form, button)
+
+    def color_tag(self, kind, color):
+        key = "%s:%s" % (kind, color)
+        if key not in self._colors_made:
+            self._colors_made.add(key)
+            try:
+                self.text.winfo_rgb(color)
+                self.text.tag_configure(key, **{"foreground" if kind == "fg" else
+                                                "background": color})
+            except tk.TclError:
+                pass                            # a colour Tk doesn't know
+        return key
+
+    def show_console(self):
+        if self.console is not None:
+            try:
+                self.console.activate()
+                return
+            except tk.TclError:
+                self.console = None
+        win = ru.RWindow(self.app, "JavaScript Console", size=(560, 260),
+                         on_close=lambda: (setattr(self, "console", None), win.destroy()))
+        st = ru.ScrolledText(win.body, wrap="word", height=12, width=70)
+        st.pack(fill="both", expand=True)
+        row = ru.RFrame(win.body)
+        row.pack(fill="x", padx=6, pady=4)
+        ru.RButton(row, text="Clear", command=lambda: (self.js_lines.clear(),
+                                                       self._console_text.configure(state="normal"),
+                                                       self._console_text.delete("1.0", "end"),
+                                                       self._console_text.configure(state="disabled"))
+                   ).pack(side="right")
+        ru.RLabel(row, text="" if demo_js.AVAILABLE else
+                  "JavaScript needs QuickJS: run the browser with uv run.",
+                  font_key="small").pack(side="left")
+        self._console_text = st.text
+        st.text.insert("1.0", "\n".join(self.js_lines) + ("\n" if self.js_lines else ""))
+        st.text.configure(state="disabled")
+        st.text.see("end")
+        self.console = win
+
+    def console_add(self, line):
+        t = self._console_text
+        t.configure(state="normal")
+        t.insert("end", line + "\n")
+        t.configure(state="disabled")
+        t.see("end")
 
     def submit(self, page, form, button=None):
         pairs = []
@@ -1959,6 +2336,7 @@ class Browser:
 
     def close(self):
         self.end_pdf()
+        self.end_js()
         self.gen += 1
         if self in Browser.windows:
             Browser.windows.remove(self)
@@ -1974,6 +2352,14 @@ def _families():
     if _FAMS is None:
         _FAMS = {f.lower() for f in tkfont.families()}
     return _FAMS
+
+
+def _depth(n):
+    d = 0
+    while n is not None:
+        d += 1
+        n = n.parent
+    return d
 
 
 def _hand():
