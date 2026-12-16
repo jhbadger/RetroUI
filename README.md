@@ -135,7 +135,7 @@ retroui/__init__.py         public API
 retroui/theme.py            Theme base class (the "plain" theme), registry, live set_theme()
 retroui/draw.py             pixel-exact drawing helpers
 retroui/widgets.py          themable widgets
-retroui/controls.py         ComboBox, Slider, ImageBox, tooltip(), adjust_font()
+retroui/controls.py         ComboBox, Slider, ImageBox, DrawBox, tooltip(), adjust_font()
 retroui/menus.py            RMenu, RMenuBar, popup/cascade handling
 retroui/windows.py          RetroApp, Desktop, RWindow (themed window chrome)
 retroui/dialogs.py          alert / confirm / ask_string

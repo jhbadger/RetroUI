@@ -4,6 +4,8 @@
 * ``Slider``: a themed scroll bar used as a value control (``value`` between
   ``minimum`` and ``maximum``), horizontal or vertical.
 * ``ImageBox``: shows a picture (PNG or GIF), optionally scaled to fit.
+* ``DrawBox``: a drawing surface with ``line``, ``rect``, ``oval``, ``polygon``,
+  ``write``, ``pset`` and ``clear``.
 * ``tooltip(widget, text)``: a hint that appears when the pointer rests on a widget.
 * ``adjust_font(widget, size, bold, italic)``: give a widget another font size/style.
 """
@@ -14,7 +16,7 @@ import tkinter.font as tkfont
 
 from .stddialogs import PopupButton
 from .theme import get_theme
-from .widgets import RFrame, RLabel, RScrollbar
+from .widgets import RFrame, RLabel, RScrollbar, _Native
 
 
 # --------------------------------------------------------------------------
@@ -152,6 +154,59 @@ class ImageBox(RFrame):
     def apply_theme(self, theme):
         super().apply_theme(theme)
         self._label.configure(bg=self.cget("bg"))
+
+
+# --------------------------------------------------------------------------
+# Drawing surface
+# --------------------------------------------------------------------------
+class DrawBox(_Native, tk.Canvas):
+    """A canvas to draw on, in pixels from its top-left corner.  Colours are
+    names ("red") or "#rrggbb"; ``fill`` "" leaves a shape hollow.  Every
+    drawing call returns the canvas item, so ``delete(item)`` removes it."""
+    kind = "canvas"
+
+    def _theme_options(self):
+        th = get_theme()
+        o = dict(th.native_options("canvas"))
+        o.update(bg=th.colors["field"], highlightthickness=1,
+                 highlightbackground=th.colors["border"])
+        return o
+
+    def line(self, x1, y1, x2, y2, color="black", width=1):
+        return self.create_line(x1, y1, x2, y2, fill=color, width=width)
+
+    def rect(self, x1, y1, x2, y2, color="black", fill="", width=1):
+        return self.create_rectangle(x1, y1, x2, y2, outline=color, fill=fill, width=width)
+
+    def oval(self, x1, y1, x2, y2, color="black", fill="", width=1):
+        return self.create_oval(x1, y1, x2, y2, outline=color, fill=fill, width=width)
+
+    def circle(self, x, y, r, color="black", fill="", width=1):
+        return self.create_oval(x - r, y - r, x + r, y + r, outline=color, fill=fill,
+                                width=width)
+
+    def polygon(self, *points, color="black", fill=""):
+        return self.create_polygon(*points, outline=color, fill=fill)
+
+    def write(self, x, y, s, color="black", size=0, bold=False, anchor="nw"):
+        """Draw the text ``s`` with its ``anchor`` point at x, y."""
+        item = self.create_text(x, y, text=str(s), fill=color, anchor=anchor)
+        if size or bold:
+            f = tkfont.Font(font=self.itemcget(item, "font"))
+            if size:
+                f.configure(size=-abs(int(size)) if f.actual("size") < 0 else int(size))
+            if bold:
+                f.configure(weight="bold")
+            self._fonts = getattr(self, "_fonts", []) + [f]      # keep references
+            self.itemconfigure(item, font=f)
+        return item
+
+    def pset(self, x, y, color="black"):
+        """Colour the single pixel at x, y."""
+        return self.create_rectangle(x, y, x + 1, y + 1, outline=color, fill=color)
+
+    def clear(self):
+        self.delete("all")
 
 
 # --------------------------------------------------------------------------

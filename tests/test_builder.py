@@ -720,3 +720,275 @@ def test_ide_forms_frames_menu_and_breakpoints(ide):
     b.undo()
     assert b.project.form["menu"] == []
 
+
+# ---- layout: align, size, centre, space ------------------------------------------------------
+
+def boxes():
+    return [dict(kind="Button", x=10, y=10, w=40, h=20), dict(kind="Button", x=100, y=40, w=60, h=30),
+            dict(kind="Button", x=30, y=90, w=50, h=10)]
+
+
+def test_layout_aligns_to_the_main_control():
+    c = boxes()
+    db.layout(c, "left")                         # the last one is the main one
+    assert [i["x"] for i in c] == [30, 30, 30]
+    c = boxes()
+    db.layout(c, "right")
+    assert [i["x"] + i["w"] for i in c] == [80, 80, 80]
+    c = boxes()
+    db.layout(c, "mid_x", ref=c[1])
+    assert [i["x"] + i["w"] // 2 for i in c] == [130, 130, 130]
+    c = boxes()
+    db.layout(c, "bottom", ref=c[0])
+    assert [i["y"] + i["h"] for i in c] == [30, 30, 30]
+    c = boxes()
+    db.layout(c, "top")
+    assert {i["y"] for i in c} == {90}
+    db.layout(c, "mid_y", ref=c[1])
+    assert len({i["y"] + i["h"] // 2 for i in c}) == 1
+
+
+def test_layout_sizes_centres_and_spaces():
+    c = boxes()
+    db.layout(c, "size", ref=c[1])
+    assert {(i["w"], i["h"]) for i in c} == {(60, 30)}
+    c = boxes()
+    db.layout(c, "width")
+    assert {i["w"] for i in c} == {50} and [i["h"] for i in c] == [20, 30, 10]
+    c = boxes()
+    db.layout(c, "form_x", area=(300, 200))
+    assert [i["x"] for i in c] == [130, 120, 125]
+    db.layout(c, "form_y", area=(300, 200))
+    assert [i["y"] for i in c] == [90, 85, 95]
+    c = boxes()
+    db.layout(c, "space_x")                      # outermost stay put, equal gaps between
+    xs = sorted(c, key=lambda i: i["x"])
+    gaps = [b["x"] - (a["x"] + a["w"]) for a, b in zip(xs, xs[1:])]
+    assert xs[0]["x"] == 10 and xs[-1]["x"] + xs[-1]["w"] == 160 and abs(gaps[0] - gaps[1]) <= 1
+    db.layout([], "left")                        # nothing to do is fine
+
+
+# ---- message boxes ---------------------------------------------------------------------------
+
+def runtime():
+    ns = {"ru": db.ru, "tk": db.tk, "__name__": "rt"}
+    exec(db.RUNTIME, ns)
+    return ns
+
+
+def test_msgbox_arguments():
+    args = runtime()["_msgbox_args"]
+    assert args("ok", "info", None) == (("OK",), "note", 0, None)
+    assert args("yesno", "question", None) == (("No", "Yes"), "note", 1, 0)
+    assert args("YesNoCancel", "warning", "No") == (("Cancel", "No", "Yes"), "caution", 1, 0)
+    assert args(("Save", "Discard"), "error", "Save") == (("Save", "Discard"), "stop", 0, None)
+    assert args("okcancel", "", None)[1:] == ("", 1, 0)
+
+
+# ---- the drawing surface and control arrays --------------------------------------------------------
+
+def test_canvas_generates():
+    p = db.Project()
+    c = p.add("Canvas", 0, 0)
+    c["back"] = "white"
+    p.code = "def Canvas1_mouse_down(button, x, y):\n    Canvas1.circle(x, y, 4)\n\ndef Canvas1_click():\n    pass\n"
+    src = p.script()
+    compile(src, "x.py", "exec")
+    assert "Canvas1 = Control('Canvas', ru.DrawBox(f), 0, 0, 160, 120)" in src
+    assert "Canvas1.back = 'white'" in src
+    assert "_on(Canvas1.widget, 'mouse_down', Canvas1_mouse_down)" in src
+    assert "Canvas1.widget.bind('<Button-1>', lambda e: Canvas1_click())" in src
+    assert db.parse_script(src).state() == p.state()
+
+
+def test_control_arrays():
+    p = db.Project()
+    b = p.add("Button", 0, 0)
+    b["name"] = "Size"
+    assert db.uid(b) == "Size" and not p.is_array("Size")
+    n1 = p.add_member(b)
+    n2 = p.add_member(n1)
+    assert [db.uid(c) for c in p.controls] == ["Size(0)", "Size(1)", "Size(2)"]
+    assert p.is_array("Size") and p.find_uid("Size(1)") is n1 and p.find_uid("Size") is None
+    assert (n2["x"], n2["y"]) == (b["x"] + 2 * db.GRID, b["y"] + 2 * db.GRID)
+    assert db.handler_stub("Size_click", array=True).startswith("def Size_click(index):")
+    assert db.handler_stub("Size_key_press", array=True).startswith("def Size_key_press(index, key):")
+    p.code = "def Size_click(index):\n    pass\n\ndef Size_mouse_down(index, button, x, y):\n    pass\n"
+    src = p.script()
+    compile(src, "x.py", "exec")
+    assert src.count("Size = ControlArray()") == 1
+    for i in range(3):
+        assert "Size.add(%d, Control('Button'" % i in src
+    assert "command=lambda: Size_click(2))" in src
+    assert "_on(Size[1].widget, 'mouse_down', lambda *a: Size_mouse_down(1, *a))" in src
+    assert db.parse_script(src).state() == p.state()
+    # one name for the whole array, wherever it is renamed
+    p.rename(n1, "Pick")
+    assert {c["name"] for c in p.controls} == {"Pick"}
+    assert "def Pick_click(index)" in p.code
+    assert p.check_name("Pick", n2) is None              # (its own name)
+    # frames and timers can't be in arrays
+    g = p.add("GroupBox", 0, 0)
+    assert p.add_member(g) is None and g["slot"] == -1
+
+
+def test_array_radio_buttons_have_their_own_values():
+    p = db.Project()
+    r = p.add("RadioButton", 0, 0)
+    r["name"] = "Opt"
+    p.add_member(r)
+    src = p.script()
+    compile(src, "x.py", "exec")
+    assert "value='Opt_0'" in src and "value='Opt_1'" in src
+    assert "tk.StringVar(f, 'Opt_0')" in src
+
+
+# ---- choosing the startup form -------------------------------------------------------------------
+
+def test_startup_form_swaps_names_in_code():
+    p = db.Project()
+    p.form["name"] = "Main"
+    p.code = "def Form_load():\n    Form.title = 'A'\n    Settings.show()\n"
+    p.add_form()
+    p.forms[1]["form"]["name"] = "Settings"
+    p.forms[1]["code"] = "def Settings_load():\n    pass\n\ndef Settings_unload():\n    Form.show()\n"
+    p.current = 1
+    assert p.set_startup(1) and p.current == 0
+    assert [f["form"]["name"] for f in p.forms] == ["Settings", "Main"]
+    assert p.forms[0]["code"] == "def Form_load():\n    pass\n\ndef Form_unload():\n    Main.show()\n"
+    assert p.forms[1]["code"] == "def Main_load():\n    Main.title = 'A'\n    Form.show()\n"
+    assert p.form_object(0) == "Form" and p.form_object(1) == "Main"
+    src = p.script()
+    compile(src, "x.py", "exec")
+    q = db.parse_script(src)
+    assert q.codes() == p.codes() and [f["form"]["name"] for f in q.forms] == ["Settings", "Main"]
+    assert not p.set_startup(0)                          # already
+    p.current = 1
+    assert p.set_startup(1) and p.current == 0           # back again
+    assert p.forms[1]["code"].startswith("def Settings_load") and "Settings.show()" in p.forms[0]["code"]
+
+
+# ---- the tour, finding and replacing ---------------------------------------------------------------
+
+def test_tour_example_is_a_good_program():
+    p = db.tour_project()
+    src = p.script()
+    compile(src, "Tour.py", "exec")
+    q = db.parse_script(src)
+    assert q.state() == p.state() and q.codes() == p.codes()
+    assert [f["form"]["name"] for f in p.forms] == ["Tour", "About"]
+    assert p.is_array("Size") and len(p.form["menu"]) == 6
+    kinds = {c["kind"] for c in p.controls}
+    assert {"GroupBox", "ComboBox", "Slider", "CheckBox", "Canvas", "TextBox"} <= kinds
+    assert "Size = ControlArray()" in src and "def Size_click(index):" in p.code
+    assert p.find("Combo1")["parent"] == "Group1"
+
+
+def test_replace_in():
+    assert db.replace_in("Foo foo FOO", "foo", "x") == ("x x x", 3)
+    assert db.replace_in("Foo foo FOO", "foo", "x", case=True) == ("Foo x FOO", 1)
+    assert db.replace_in("a.b a.b", "a.b", "\\1") == ("\\1 \\1", 2)       # no regex surprises
+    assert db.replace_in("abc", "", "x") == ("abc", 0)
+
+
+def test_ide_does_not_write_stale_properties_into_a_new_form(ide):
+    b = ide
+    b.select(None)                                     # the form's own properties are showing
+    assert b.props.editors
+    b.add_form()
+    b.set_property(None, "title", "Second")
+    b.props.show(None)                                 # (as typing it in the sheet would leave it)
+    b.switch_form(0)
+    assert b.project.form["title"] == "Hello"          # not "Second"
+    b.switch_form(1)
+    assert b.project.form["title"] == "Second"
+    b.open_tour()
+    assert b.project.form["name"] == "Tour"
+
+
+def test_generated_tour_runs(tmp_path, real_tk):
+    p = db.tour_project()
+    p.add("Timer", 0, 0)["interval"] = 50
+    p.code += ("\ndef Timer1_timer():\n"
+               "    Timer1.enabled = False\n"
+               "    Size_click(2)\n"
+               "    print('slider:', Slider1.value, len(Size), Size[1].text)\n"
+               "    Canvas1_mouse_down(1, 20, 20)\n"
+               "    print('label:', Label1.text)\n"
+               "    Canvas1.line(0, 0, 9, 9)\n"
+               "    Canvas1.write(2, 2, 'hi', 'red', size=10, bold=True)\n"
+               "    Canvas1.clear()\n"
+               "    Form.left = 40\n"
+               "    print('left:', Form.left)\n"
+               "    About.show()\n"
+               "    print('about:', About.visible)\n"
+               "    OkButton_click()\n"
+               "    print('hidden:', not About.visible)\n"
+               "    print('digit:', Text1_key_press('7'), Text1_key_press('x'))\n"
+               "    Form.close()\n")
+    script = tmp_path / "Tour.py"
+    script.write_text(p.script())
+    if not real_tk:
+        pytest.skip("needs real Tk")
+    env = {"PYTHONPATH": str(ROOT), "XDG_CONFIG_HOME": str(tmp_path), "PATH": "/usr/bin:/bin"}
+    for k in ("DISPLAY", "HOME"):
+        if k in os.environ:
+            env[k] = os.environ[k]
+    out = subprocess.run([sys.executable, str(script), "win95"], env=env, timeout=60,
+                         capture_output=True, text=True)
+    assert out.returncode == 0, out.stderr
+    for line in ("slider: 15 3 Medium", "label: Drew a red circle at 20, 20", "left: 40",
+                 "about: True", "hidden: True", "digit: False None"):
+        assert line in out.stdout, (line, out.stdout)
+
+
+def test_ide_multi_select_layout_arrays_and_find(ide):
+    b = ide
+    one, two = b.project.find("Button1"), b.project.find("Label2")
+    b.select(one)
+    b.toggle_select(two)
+    assert b.multi == [one, two] and b.selected is two
+    b.apply_layout("left")
+    assert one["x"] == two["x"]
+    b.apply_layout("size")
+    assert (one["w"], one["h"]) == (two["w"], two["h"])
+    b.undo()
+    b.undo()
+    b.select_all()
+    assert len(b.multi) == len(b.project.controls)
+    b.select(b.project.find("Button1"))
+    b.add_to_array()
+    assert [db.uid(c) for c in b.project.controls if c["name"] == "Button1"] == \
+        ["Button1(0)", "Button1(1)"]
+    assert "Button1(1)" in b.designer.widgets
+    b.show_code("Button1", "mouse_down")
+    assert "def Button1_mouse_down(index, button, x, y):" in b.code.get()   # arrays get the index
+    b.code.set("Hello world\nhello\n")
+    b.find_dialog.pattern.set("hello")
+    assert b.find_dialog.find_next()
+    b.find_dialog.repl.set("bye")
+    b.find_dialog.replace_all()
+    assert b.code.get() == "bye world\nbye\n"
+
+
+def test_ide_startup_form(ide):
+    b = ide
+    b.add_form()
+    name = b.project.form["name"]
+    b.set_startup()
+    assert [f["form"]["name"] for f in b.project.forms][0] == name and b.project.current == 0
+    b.undo()
+    assert b.project.forms[0]["form"]["name"] == "Hello"
+
+
+def test_ide_keeps_the_size_of_a_form_with_a_menu(ide):
+    b = ide
+    b.dirty = False
+    b.open_tour()
+    for _ in range(5):                                  # let every resize event arrive
+        b.designer.win.update()
+    f = b.project.form
+    assert (f["w"], f["h"]) == (472, 316)
+    b.designer.surface.update()
+    assert b.designer.surface.winfo_width() == 472
+
