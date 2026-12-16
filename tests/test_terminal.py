@@ -341,13 +341,29 @@ class FakeText:
     def get(self, a, b):
         return "\n".join(self.lines) + "\n"
 
-    def configure(self, **kw): pass
+    def configure(self, **kw):
+        self.options = getattr(self, "options", {})
+        self.options.update(kw)
+
+    def cget(self, k): return 0
+
+    def index(self, spec):                # "@x,y": 16 pixels per line
+        y = int(spec.partition(",")[2])
+        return "%d.0" % (y // 16 + 1)
+
+    def focus_set(self): pass
     def tag_configure(self, *a, **k): pass
     def tag_lower(self, *a, **k): pass
     def tag_raise(self, *a, **k): pass
     def tag_delete(self, *a, **k): pass
     def yview(self): return (0.0, 1.0)
     def yview_moveto(self, f): pass
+
+
+class Wire:
+    """Stands in for a PtySession: remembers what was written."""
+    def __init__(self): self.sent = []
+    def write(self, data): self.sent.append(data)
 
 
 def bare_terminal(cols=12, rows=4, scrollback=5):
@@ -358,6 +374,9 @@ def bare_terminal(cols=12, rows=4, scrollback=5):
     t.sb_first = t.sb_seen = 0
     t.drawn_epoch = t.drawn_rows = t.cursor_at = None
     t.full_redraw, t.follow, t.exited = True, True, False
+    t.mouse_held, t.mouse_last, t.mouse_enabled = {}, None, True
+    t.metrics = lambda: (8, 16)
+    t.session = Wire()
     return t
 
 
@@ -443,6 +462,142 @@ def test_coloured_runs_share_tags():
     runs = t.runs(t.screen.lines[0])
     assert [r[0] for r in runs] == ["red", " ", "red2"]
     assert runs[0][1] == runs[2][1] and runs[0][1] != () and runs[1][1] == ()
+
+
+# ---- the mouse -----------------------------------------------------------------
+class Ev:
+    def __init__(self, x=0, y=0, state=0, delta=0): self.x, self.y, self.state, self.delta = x, y, state, delta
+
+
+def test_mouse_modes_and_encodings_are_tracked():
+    s = screen("\x1b[?1000h\x1b[?1006h")
+    assert s.mouse_mode == 1000 and s.mouse_encoding == "sgr"
+    s.feed("\x1b[?1002h")
+    assert s.mouse_mode == 1002
+    s.feed("\x1b[?1000l")                          # not the active mode: ignored
+    assert s.mouse_mode == 1002
+    s.feed("\x1b[?1002l\x1b[?1006l")
+    assert s.mouse_mode == 0 and s.mouse_encoding == "x10"
+    s.feed("\x1b[?1003h\x1b[?1015h")
+    assert s.mouse_mode == 1003 and s.mouse_encoding == "urxvt"
+    s.feed("\x1bc")
+    assert s.mouse_mode == 0 and s.mouse_encoding == "x10"
+
+
+def test_mouse_report_encodings():
+    assert dt.mouse_report(0, 5, 3) == b"\x1b[M %#"                      # 32+0, 32+5, 32+3
+    assert dt.mouse_report(2, 1, 1) == b"\x1b[M\"!!"
+    assert dt.mouse_report(0, 5, 3, release=True) == b"\x1b[M#%#"       # release is button 3
+    assert dt.mouse_report(0, 300, 3) is None                           # out of range
+    assert dt.mouse_report(0, 5, 3, encoding="sgr") == b"\x1b[<0;5;3M"
+    assert dt.mouse_report(2, 300, 40, release=True, encoding="sgr") == b"\x1b[<2;300;40m"
+    assert dt.mouse_report(0, 5, 3, motion=True, encoding="sgr") == b"\x1b[<32;5;3M"
+    assert dt.mouse_report(dt.WHEEL_UP, 1, 1, encoding="sgr") == b"\x1b[<64;1;1M"
+    assert dt.mouse_report(0, 5, 3, mods=16, encoding="sgr") == b"\x1b[<16;5;3M"
+    assert dt.mouse_report(0, 5, 3, encoding="urxvt") == b"\x1b[32;5;3M"
+
+
+def test_cell_at_accounts_for_scrollback():
+    t = bare_terminal(20, 5)
+    t.screen.feed("".join("%d\r\n" % i for i in range(12)))
+    t.render()                                      # some scrollback now sits above the screen
+    sb = t.sb_seen - t.sb_first
+    assert sb > 0
+    assert t.cell_at(Ev(x=24, y=(sb + 2) * 16)) == (3, 2)        # 8px cells
+    assert t.cell_at(Ev(x=-5, y=sb * 16)) == (0, 0)
+    assert t.cell_at(Ev(x=9999, y=sb * 16)) == (19, 0)
+    assert t.cell_at(Ev(x=0, y=0)) is None                        # over the scrollback
+
+
+def mouse_term(mode="\x1b[?1000h\x1b[?1006h", rows=5):
+    t = bare_terminal(20, rows)
+    t.screen.feed(mode)
+    t.render()
+    return t
+
+
+def test_clicks_are_reported_only_when_the_program_asks():
+    t = bare_terminal(20, 5)
+    t.render()
+    assert t.mouse_press(Ev(x=24, y=32), 1) is None and t.session.sent == []   # plain selecting
+    t = mouse_term()
+    assert t.mouse_press(Ev(x=24, y=32), 1) == "break"
+    assert t.mouse_release(Ev(x=24, y=32), 1) == "break"
+    assert t.session.sent == [b"\x1b[<0;4;3M", b"\x1b[<0;4;3m"]
+
+
+def test_shift_click_still_selects():
+    t = mouse_term()
+    assert t.mouse_press(Ev(x=24, y=32, state=dt._SHIFT), 1) is None
+    assert t.mouse_release(Ev(x=24, y=32, state=dt._SHIFT), 1) is None
+    assert t.session.sent == []
+
+
+def test_modifiers_and_buttons():
+    t = mouse_term()
+    t.mouse_press(Ev(x=0, y=0, state=dt._CONTROL), 1)
+    assert t.session.sent[-1] == b"\x1b[<16;1;1M"
+    right = t.RIGHT
+    t.mouse_press(Ev(x=0, y=0), right)
+    assert t.session.sent[-1] == b"\x1b[<2;1;1M"             # the right button, on any platform
+
+
+def test_drag_is_reported_once_per_cell_in_1002_not_1000():
+    t = mouse_term("\x1b[?1002h\x1b[?1006h")
+    t.mouse_press(Ev(x=0, y=0), 1)
+    for x in (1, 2, 7, 8, 9, 15):                   # pixels: cells 0,0,0,1,1,1
+        t.mouse_motion(Ev(x=x, y=0))
+    t.mouse_motion(Ev(x=20, y=0))
+    assert t.session.sent[1:] == [b"\x1b[<32;2;1M", b"\x1b[<32;3;1M"]
+    t2 = mouse_term("\x1b[?1000h\x1b[?1006h")
+    t2.mouse_press(Ev(x=0, y=0), 1)
+    assert t2.mouse_motion(Ev(x=40, y=0)) is None
+    assert len(t2.session.sent) == 1
+
+
+def test_motion_without_buttons_only_in_1003():
+    t = mouse_term("\x1b[?1003h\x1b[?1006h")
+    assert t.mouse_motion(Ev(x=16, y=16)) == "break"
+    assert t.session.sent == [b"\x1b[<35;3;2M"]
+    t = mouse_term("\x1b[?1002h\x1b[?1006h")
+    assert t.mouse_motion(Ev(x=16, y=16)) is None and t.session.sent == []
+
+
+def test_legacy_mode_9_sends_presses_only():
+    t = mouse_term("\x1b[?9h")
+    t.mouse_press(Ev(x=0, y=0), 1)
+    t.mouse_release(Ev(x=0, y=0), 1)
+    assert t.session.sent == [b"\x1b[M !!"]          # button 0 at (1, 1); no release
+
+
+def test_wheel():
+    t = mouse_term()
+    assert t.on_wheel(Ev(x=0, y=0, delta=120)) == "break"
+    assert t.on_wheel(Ev(x=0, y=0), -1) == "break"
+    assert t.session.sent == [b"\x1b[<64;1;1M", b"\x1b[<65;1;1M"]
+    plain = bare_terminal(20, 5)
+    assert plain.on_wheel(Ev(delta=120)) is None                 # the text widget scrolls itself
+
+
+def test_wheel_scrolls_full_screen_programs_with_arrow_keys():
+    t = bare_terminal(20, 5)
+    t.screen.feed("\x1b[?1049h")
+    assert t.on_wheel(Ev(delta=120)) == "break"
+    assert t.session.sent[-1].startswith(b"\x1b[A")
+    t.screen.feed("\x1b[?1h")
+    t.on_wheel(Ev(delta=-120))
+    assert t.session.sent[-1].startswith(b"\x1bOB")
+
+
+def test_mouse_reporting_can_be_switched_off():
+    t = mouse_term()
+    t.mouse_enabled = False
+    assert t.mouse_press(Ev(x=0, y=0), 1) is None and t.session.sent == []
+    t.update_mouse_cursor()
+    assert t.text.options["cursor"] == "xterm"
+    t.mouse_enabled = True
+    t.update_mouse_cursor()
+    assert t.text.options["cursor"] == "arrow"
 
 
 # ---- a real shell on a real pty ----------------------------------------------

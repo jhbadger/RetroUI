@@ -5,7 +5,9 @@ Opens a real shell on the host system (your login shell, or ``--shell``) in
 a pseudo-terminal and shows it in a themed window.  It understands enough of
 xterm to run full-screen programs (vim, less, top, htop, nano, tmux...):
 colours (16, 256 and true colour), cursor addressing, scroll regions, the
-alternate screen, bracketed paste and so on.  Not supported: mouse reporting,
+alternate screen, bracketed paste and so on.  Programs that ask for the mouse
+(emacs with xterm-mouse-mode, vim with `set mouse=a`, tmux, htop, mc...) get
+clicks, drags and the wheel; hold Shift to select text instead.  Not supported:
 Sixel and the like.
 
 Cmd+C / Cmd+V copy and paste (Ctrl+Shift+C / Ctrl+Shift+V off macOS, where
@@ -148,6 +150,8 @@ class Screen:
         self.app_cursor = False
         self.bracketed_paste = False
         self.cursor_visible = True
+        self.mouse_mode = 0               # 0 off, else 9, 1000 (clicks), 1002 (+drags), 1003 (+motion)
+        self.mouse_encoding = "x10"       # or "sgr" (1006) / "urxvt" (1015)
         self.saved = (0, 0, DEFAULT, False, ["B", "B"], 0)
         self.charsets, self.gl = ["B", "B"], 0
         self.dirty = set(range(self.rows))
@@ -590,6 +594,17 @@ class Screen:
             self.cursor_visible = on
         elif mode == 2004:
             self.bracketed_paste = on
+        elif mode in (9, 1000, 1002, 1003):
+            if on:
+                self.mouse_mode = mode
+            elif self.mouse_mode == mode:
+                self.mouse_mode = 0
+        elif mode in (1006, 1015):
+            name = "sgr" if mode == 1006 else "urxvt"
+            if on:
+                self.mouse_encoding = name
+            elif self.mouse_encoding == name:
+                self.mouse_encoding = "x10"
         elif mode in (47, 1047, 1049):
             if on:
                 if mode == 1049:
@@ -803,6 +818,27 @@ def key_bytes(keysym, char, state, app_cursor=False, mac=MAC, keycode=0, option_
     return b"\x1b" + data if alt else data
 
 
+WHEEL_UP, WHEEL_DOWN = 64, 65
+
+
+def mouse_report(button, col, row, mods=0, motion=False, release=False, encoding="x10"):
+    """The escape sequence (bytes) for a mouse event, or None if it can't be
+    expressed.  ``button`` is 0 left, 1 middle, 2 right, 64/65 wheel up/down
+    (or 3 for motion with no button down); ``col`` and ``row`` start at 1;
+    ``mods`` is 4 (shift), 8 (meta) and 16 (ctrl) added together."""
+    cb = button
+    if release and encoding != "sgr":
+        cb = 3                                  # the old encodings don't say which button
+    cb += mods + (32 if motion else 0)
+    if encoding == "sgr":
+        return ("\x1b[<%d;%d;%d%s" % (cb, col, row, "m" if release else "M")).encode()
+    if encoding == "urxvt":
+        return ("\x1b[%d;%d;%dM" % (cb + 32, col, row)).encode()
+    if col > 223 or row > 223 or cb > 223:
+        return None
+    return b"\x1b[M" + bytes([32 + cb, 32 + col, 32 + row])
+
+
 # ==========================================================================
 # The shell on a pseudo-terminal
 # ==========================================================================
@@ -979,6 +1015,10 @@ class Terminal:
     shell = None                  # command-line overrides
     scheme = "theme"
     option_meta = True
+    mouse_enabled = True          # pass the mouse to programs that ask for it
+    mouse_held = None             # {Tk button: terminal button} while pressed and reported
+    mouse_last = None
+    _cursor_name = None
     cwd = None
 
     def __init__(self, app, cwd=None):
@@ -991,6 +1031,8 @@ class Terminal:
         if self.scheme not in SCHEMES:
             self.scheme = "theme"
         self.option_meta = bool(cfg.get("terminal_option_meta", True))
+        self.mouse_enabled = bool(cfg.get("terminal_mouse", True))
+        self.mouse_held = {}
         self._make_fonts()
         cw, lh = self.metrics()
         cfg_cols, cfg_rows = COLS, ROWS
@@ -1006,11 +1048,17 @@ class Terminal:
         self.text = t = self.view.text
         self.menubar.bind_accelerators(t)
         t.bind("<Key>", self.on_key)
-        t.bind("<Button-1>", lambda e: t.focus_set(), add="+")
-        t.bind("<Button-3>", self.context_menu)
+        for n in (1, 2, 3):
+            t.bind("<Button-%d>" % n, lambda e, n=n: self.mouse_press(e, n))
+            t.bind("<ButtonRelease-%d>" % n, lambda e, n=n: self.mouse_release(e, n))
+            t.bind("<B%d-Motion>" % n, self.mouse_motion)
         if MAC:
-            t.bind("<Control-Button-1>", self.context_menu)
-            t.bind("<Button-2>", self.context_menu)
+            t.bind("<Control-Button-1>", lambda e: self.mouse_press(e, 1))
+        t.bind("<Motion>", self.mouse_motion)
+        t.bind("<MouseWheel>", self.on_wheel)
+        if sys.platform not in ("darwin", "win32"):          # X11 wheels are buttons 4 and 5
+            t.bind("<Button-4>", lambda e: self.on_wheel(e, 1))
+            t.bind("<Button-5>", lambda e: self.on_wheel(e, -1))
         t.bind("<FocusIn>", lambda e: self.focus_changed(True))
         t.bind("<FocusOut>", lambda e: self.focus_changed(False))
         t.bind("<Configure>", self.on_configure)
@@ -1219,6 +1267,9 @@ class Terminal:
         fm.add_command("Bigger Text", command=lambda: self.step_font(1))
         fm.add_command("Smaller Text", command=lambda: self.step_font(-1))
         fm.add_command("Default Text Size", command=lambda: self.set_font_px(None))
+        fm.add_separator()
+        self.mouse_var = tk.IntVar(value=int(self.mouse_enabled))
+        fm.add_checkbutton("Mouse Reporting", self.mouse_var, command=self.toggle_mouse)
 
         theme_var = tk.StringVar(value=ru.get_theme().name)
         ru.on_theme_change(lambda th: theme_var.set(th.name))
@@ -1245,6 +1296,124 @@ class Terminal:
             self.session.write(data)
             self.follow = True
             self.text.yview_moveto(1.0)
+
+    # ---- mouse ---------------------------------------------------------------
+    # Tk numbers the buttons left, middle, right everywhere except on the Mac
+    # (left, right, middle).  Terminal buttons are 0 left, 1 middle, 2 right.
+    TK_BUTTONS = {1: 0, 2: 2, 3: 1} if MAC else {1: 0, 2: 1, 3: 2}
+    RIGHT = 2 if MAC else 3
+
+    def reporting(self, event=None):
+        """Is the program taking the mouse?  Shift always means "select text"."""
+        if not (self.mouse_enabled and self.screen.mouse_mode) or self.exited:
+            return False
+        return not (event is not None and event.state & _SHIFT)
+
+    def cell_at(self, event):
+        """(column, row) of the screen cell under the pointer, 0-based, or None
+        when it's over the scrollback."""
+        t = self.text
+        try:
+            line = int(t.index("@%d,%d" % (event.x, event.y)).split(".")[0])
+            ix = int(t.cget("bd")) + int(t.cget("highlightthickness")) + int(t.cget("padx"))
+        except (tk.TclError, ValueError):
+            return None
+        row = line - 1 - (self.sb_seen - self.sb_first)
+        if not 0 <= row < self.screen.rows:
+            return None
+        col = (event.x - ix) // self.metrics()[0]
+        return max(0, min(self.screen.cols - 1, col)), row
+
+    def send_mouse(self, button, cell, event, motion=False, release=False):
+        s = self.screen
+        mods = 0
+        if s.mouse_mode != 9:                       # the oldest mode sends no modifiers
+            if event.state & _CONTROL:
+                mods += 16
+            if event.state & (0x10 if MAC else 0x8):
+                mods += 8
+        data = mouse_report(button, cell[0] + 1, cell[1] + 1, mods, motion, release,
+                            s.mouse_encoding)
+        if data and self.session:
+            self.session.write(data)
+
+    def mouse_press(self, event, n):
+        self.text.focus_set()
+        if self.reporting(event):
+            cell = self.cell_at(event)
+            if cell:
+                button = self.TK_BUTTONS[n]
+                self.mouse_held[n] = button
+                self.mouse_last = (cell, button)
+                self.send_mouse(button, cell, event)
+            return "break"
+        if n == self.RIGHT or (MAC and n == 1 and event.state & _CONTROL):
+            return self.context_menu(event)
+        return None                                 # let the text widget select
+
+    def mouse_release(self, event, n):
+        button = self.mouse_held.pop(n, None)
+        if button is None:
+            return None                             # the end of a text selection
+        if self.screen.mouse_mode != 9:
+            cell = self.cell_at(event) or (self.mouse_last or ((0, 0), 0))[0]
+            self.send_mouse(button, cell, event, release=True)
+        self.mouse_last = None
+        return "break"
+
+    def mouse_motion(self, event):
+        mode = self.screen.mouse_mode
+        if mode not in (1002, 1003) or not self.reporting(event) and not self.mouse_held:
+            return None
+        if self.mouse_held:
+            button = next(iter(self.mouse_held.values()))
+        elif mode == 1003:
+            button = 3                              # moving with nothing pressed
+        else:
+            return None
+        cell = self.cell_at(event)
+        if cell is None:
+            return "break" if self.mouse_held else None
+        if self.mouse_last != (cell, button):       # once per cell, not per pixel
+            self.mouse_last = (cell, button)
+            self.send_mouse(button, cell, event, motion=True)
+        return "break"
+
+    def on_wheel(self, event, direction=None):
+        if direction is None:
+            if not getattr(event, "delta", 0):
+                return None
+            direction = 1 if event.delta > 0 else -1
+        if self.reporting(event):
+            cell = self.cell_at(event)
+            if cell:
+                self.send_mouse(WHEEL_UP if direction > 0 else WHEEL_DOWN, cell, event)
+            return "break"
+        s = self.screen
+        if s.alt and not s.mouse_mode and not self.exited:
+            # full-screen programs such as less and man: the wheel scrolls them
+            arrow = ("\x1bO" if s.app_cursor else "\x1b[") + ("A" if direction > 0 else "B")
+            self.session.write(arrow.encode() * (1 if MAC else 3))
+            return "break"
+        return None
+
+    def update_mouse_cursor(self):
+        want = "arrow" if self.reporting() else "xterm"
+        if want != self._cursor_name:
+            self._cursor_name = want
+            try:
+                self.text.configure(cursor=want)
+            except tk.TclError:
+                pass
+
+    def toggle_mouse(self):
+        on = bool(self.mouse_var.get())
+        ru.save_config(terminal_mouse=on)
+        for t in Terminal.terms:
+            t.mouse_enabled = on
+            t.mouse_var.set(int(on))
+            t.mouse_held.clear()
+            t.update_mouse_cursor()
 
     def on_key(self, event):
         if self.exited:                         # shell is gone: Return closes the window
@@ -1374,6 +1543,8 @@ class Terminal:
                 got = True
         except queue.Empty:
             pass
+        if got:
+            self.update_mouse_cursor()
         if got or self.full_redraw or self.screen.dirty:
             try:
                 self.render()
