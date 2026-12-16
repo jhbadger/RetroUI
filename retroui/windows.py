@@ -1,5 +1,6 @@
 """Application object, desktop and themed top-level windows."""
 
+import sys
 import tkinter as tk
 
 from . import theme as _theme
@@ -295,13 +296,27 @@ class Desktop(tk.Toplevel):
         attach(self)
         self.deiconify()
         self.lower()
+        # On macOS give the desktop a window level below normal windows, so it
+        # stays behind every RetroUI app (other processes) however it is clicked.
+        self._level_set = False
+        self._set_level()
         # a click on a real (non-overrideredirect) window raises it; keep the
         # desktop behind the app's own windows
         self.bind("<ButtonPress>", lambda e: self._to_back(), add="+")
 
+    def _set_level(self):
+        if sys.platform == "darwin":
+            from . import _shape
+            self._level_set = _shape.set_level(self, -1)
+
     def _to_back(self):
         """Send the desktop behind this app's other windows, but not behind other
         applications' windows (a plain lower() would drop it behind those too)."""
+        if sys.platform == "darwin":
+            if not self._level_set:
+                self._set_level()
+            if self._level_set:
+                return                # its window level already keeps it at the back
         try:
             stack = [str(w) for w in self.tk.splitlist(self.tk.call("wm", "stackorder", "."))]
             me = str(self)

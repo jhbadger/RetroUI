@@ -94,6 +94,23 @@ def _nswindow(win):
     return None
 
 
+def set_level(win, level):
+    """Set toplevel ``win``'s window level (0 is a normal window, negative sits
+    behind every normal window of every application).  Returns True on success."""
+    rt = _runtime()
+    if not rt:
+        return False
+    try:
+        win.update_idletasks()
+        ns = _nswindow(win)
+        if not ns:
+            return False
+        rt.send(ns, "setLevel:", level, argtypes=[ctypes.c_long])
+        return True
+    except Exception:
+        return False
+
+
 def set_shape(win, rects):
     """Show only ``rects`` (Tk coordinates ``(x1, y1, x2, y2)``, inclusive) of
     toplevel ``win``; ``rects=None`` makes it a plain rectangle again.  The
