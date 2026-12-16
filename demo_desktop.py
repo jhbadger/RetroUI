@@ -50,6 +50,8 @@ DEMOS = [
     ("Writer", "demo_writer.py", (".html", ".htm", ".txt")),
     ("Sheet", "demo_spreadsheet.py", (".csv",)),
     ("Paint", "demo_paint.py", (".png", ".gif", ".ppm")),
+    ("Viewer", "demo_viewer.py", (".png", ".gif", ".jpg", ".jpeg", ".webp", ".bmp", ".tif",
+                                  ".tiff", ".pdf")),
     ("Browser", "demo_browser.py", ()),
     ("Builder", "demo_builder.py", ()),
     ("Terminal", "demo_terminal.py", ()),

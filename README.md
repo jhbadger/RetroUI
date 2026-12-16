@@ -167,6 +167,7 @@ demo_terminal.py            terminal: a real shell on a pty, with an xterm-style
 demo_writer.py              simple word processor
 demo_spreadsheet.py         simple spreadsheet (formulas, CSV files)
 demo_paint.py               simple paint program (tool palette, PNG files)
+demo_viewer.py              image and PDF viewer: zoom, fit, rotate, pan, folder and page browsing, PDF search
 demo_browser.py             minimal web browser
 demo_builder.py             visual builder: forms, controls, menus, code, run and debug, save a .py
 demo_desktop.py             a desktop: folders, trash, and the demos as apps
@@ -177,6 +178,7 @@ tests/test_shell.py         the desktop shell (trash, launching, folder windows)
 tests/test_mines.py         the Mines game logic
 tests/test_calculator.py    the calculator engine (all three modes) and its key layouts
 tests/test_sysinfo.py       About This Computer: parsers, formatting and the report
+tests/test_viewer.py        Viewer: file lists, zoom and fit arithmetic, view state, status line
 tests/test_terminal.py      Terminal: escape-sequence emulator, key mapping, pty sessions, drawing
 tests/test_builder.py       Builder projects, code generation, the debugger and the IDE windows
 tests/conftest.py           picks real Tk or the stub before retroui is imported
