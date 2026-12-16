@@ -7,7 +7,7 @@ name = "retroui"
 dynamic = ["version"]
 description = "Themable retro GUIs for Python/Tk: System 6, Windows 95, Motif, NeXTSTEP and OPEN LOOK looks"
 readme = "README.md"
-requires-python = ">=3.8"
+requires-python = ">=3.10"
 dependencies = []
 classifiers = [
     "Programming Language :: Python :: 3",
