@@ -183,7 +183,7 @@ class Document:
     count = 0
     docs = []
 
-    def __init__(self, app, path=None):
+    def __init__(self, app, path=None, blank=False):
         self.app = app
         self.path = path
         self.typing = None          # (b, i, u) chosen with nothing selected
@@ -239,6 +239,9 @@ class Document:
 
         if path:
             self.load(path)
+        elif blank:
+            t.edit_reset()
+            t.edit_modified(False)
         else:
             t.insert("1.0", "Welcome to RetroUI Writer.\n\n", ())
             self.insert_runs([
@@ -266,7 +269,7 @@ class Document:
             parent=self.win))
 
         f = bar.add_menu("File")
-        f.add_command("New", accelerator="Cmd+N", command=lambda: Document(self.app))
+        f.add_command("New", accelerator="Cmd+N", command=lambda: Document(self.app, blank=True))
         f.add_command("Open…", accelerator="Cmd+O", command=self.open)
         f.add_separator()
         f.add_command("Close", accelerator="Cmd+W", command=self.close)

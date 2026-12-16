@@ -643,7 +643,7 @@ class SheetWindow:
     count = 0
     docs = []
 
-    def __init__(self, app, path=None):
+    def __init__(self, app, path=None, blank=False):
         self.app = app
         self.path = path
         self.sheet = Sheet()
@@ -715,7 +715,7 @@ class SheetWindow:
 
         if path:
             self.load(path)
-        else:
+        elif not blank:
             self.sample()
         self.selected()
         g.focus_set()
@@ -744,7 +744,7 @@ class SheetWindow:
             parent=self.win))
 
         f = bar.add_menu("File")
-        f.add_command("New", accelerator="Cmd+N", command=lambda: SheetWindow(self.app))
+        f.add_command("New", accelerator="Cmd+N", command=lambda: SheetWindow(self.app, blank=True))
         f.add_command("Open…", accelerator="Cmd+O", command=self.open)
         f.add_separator()
         f.add_command("Close", accelerator="Cmd+W", command=self.close)

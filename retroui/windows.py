@@ -224,8 +224,20 @@ class Desktop(tk.Toplevel):
         self.deiconify()
         self.lower()
         # a click on a real (non-overrideredirect) window raises it; keep the
-        # desktop behind everything
-        self.bind("<ButtonPress>", lambda e: self.lower(), add="+")
+        # desktop behind the app's own windows
+        self.bind("<ButtonPress>", lambda e: self._to_back(), add="+")
+
+    def _to_back(self):
+        """Send the desktop behind this app's other windows, but not behind other
+        applications' windows (a plain lower() would drop it behind those too)."""
+        try:
+            stack = [str(w) for w in self.tk.splitlist(self.tk.call("wm", "stackorder", "."))]
+            me = str(self)
+            others = [w for w in stack if w != me]
+            if stack and others and stack[0] != me:
+                self.tk.call("lower", me, others[0])
+        except tk.TclError:
+            pass
 
     def set_area(self, x, y, w, h):
         """Cover only this part of the screen (e.g. below macOS's menu bar)."""
