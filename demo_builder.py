@@ -5,15 +5,20 @@ Draw a program's window the way you would in the classic visual BASIC
 environments, then write the code behind it in Python:
 
 * the **Toolbox** holds the controls: pick one, then drag out its shape on
-  the form (or double-click a tool to drop one in the middle);
+  the form (or double-click a tool to drop one in the middle).  Label, Button,
+  TextBox, TextArea, CheckBox, RadioButton, ListBox, ComboBox, Slider, Image,
+  GroupBox (a Frame: drag controls into it and they move with it),
+  ProgressBar and Timer;
 * the **form** is the window you are designing: drag controls to move them,
   drag the black handles to resize them, Delete removes them, arrow keys
   nudge them; right-click for more;
 * the **Properties** window edits the selected control (or the form, when
-  nothing is selected): its name, caption, position, size and so on;
+  nothing is selected): its name, caption, position, size, colours, font,
+  tool tip, mouse pointer, tab order and so on;
 * the **Code** window holds the event procedures.  Double-click a control
   to jump to its main event (``Button1_click``, ``Text1_change``, ...), or
-  pick an object and an event from the two menus at the top.  Procedures
+  pick an object and an event from the two menus at the top (every control also
+  has mouse events, and text boxes key and focus events).  Procedures
   are plain functions and the controls are plain names with properties, in
   the spirit of BASIC::
 
@@ -23,15 +28,34 @@ environments, then write the code behind it in Python:
           if Check1.checked:
               msgbox("Hello, %s" % Text1.text)
 
+      def Text1_key_press(key):           # key events get the key,
+          if key == "q":                  # mouse events the button and position
+              return False                # False cancels the key
+
   Controls have ``text``, ``value``, ``enabled``, ``visible``, ``left``,
   ``top``, ``width``, ``height`` and ``focus()``; check and option buttons
-  ``checked``; list boxes ``items`` (a list) and ``index``; progress bars
-  ``maximum``; timers ``enabled`` and ``interval``.  ``Form`` is the window
-  (``Form.title``, ``Form.close()``), ``msgbox()`` and ``inputbox()`` show
-  messages and ask questions, and ``Text1.widget`` is the RetroUI widget
-  itself, for everything else;
+  ``checked``; list and combo boxes ``items`` (a list) and ``index``; sliders
+  ``minimum`` and ``maximum``; progress bars ``maximum``; timers ``enabled`` and
+  ``interval``; and most also ``back``, ``fore``, ``fontsize``, ``bold``, ``italic``,
+  ``tip`` and ``pointer``.  ``Form`` is the window (``Form.title``,
+  ``Form.close()``), ``msgbox()`` and ``inputbox()`` show messages and ask
+  questions, and ``Text1.widget`` is the RetroUI widget itself, for everything
+  else;
+* **Project > Add Form** adds more windows.  The first form is the one the
+  program starts with (``Form`` in code); the others are called by their names:
+  ``Form2.show()``, ``Form2.show(modal=True)``, ``Form2.hide()``.  Names are shared
+  by the whole program, so two forms can't both have a ``Text1``;
+* **Project > Menu Editor** makes the form's menu bar: items with captions,
+  shortcuts and sub-menus, each with a ``click`` event (``mnuOpen_click``) and
+  ``.caption``, ``.enabled`` and ``.checked`` to use in code;
 * **Run** (Cmd+R) starts the program in its own process, and anything it
-  prints shows in the Output window; **End** stops it.
+  prints shows in the Output window; **End** stops it.  Press **F9** in the Code
+  window to put a breakpoint on a line: the program then runs under the debugger
+  and stops there, with its variables and call stack in the Debug window.
+  Continue (F5), Step Into (F8), Step Over (Shift+F8) and Step Out step on; the
+  Immediate pane in the Debug window runs any expression or statement in the
+  stopped program.  **Run > Step Into** starts the program stopped at its first
+  line of code.
 
 Projects are saved as ordinary Python scripts that need only RetroUI, so a
 saved program runs on its own (``python3 Hello.py``).  Builder keeps its
@@ -94,10 +118,18 @@ GRID = 8                       # snap grid of the form designer
 PROJECT_TAG = ru.apps.PROJECT_TAG   # shared with the desktop, which reads the icon from it
 ICON_SIZE = 64                      # custom program icons are stored as 64x64 PNGs
 ICON_TYPES = [("Icon images", ".png .gif .icns .jpg .jpeg")]
+IMAGE_TYPES = [("Pictures", ".png .gif")]
+IMAGE_LIMIT = 512 * 1024            # bytes; pictures live inside the saved script
 CODE_START = "# ---- your code: RetroUI Builder keeps what is between these lines ----"
 CODE_END = "# ---- end of your code ----"
 OLD_CODE_START = "    " + CODE_START           # Builder's first, method-style programs
 OLD_CODE_END = "    " + CODE_END
+
+
+def form_markers(name):
+    """The lines around the code of a form that isn't the first one."""
+    return ("# ---- your code for %s: RetroUI Builder keeps what is between these lines ----"
+            % name, "# ---- end of your code for %s ----" % name)
 
 
 # ==========================================================================
@@ -111,7 +143,7 @@ KINDS = {
     "Button": dict(prefix="Button", size=(88, 26), events=("click",),
                    props=dict(text="Button", default=False)),
     "TextBox": dict(prefix="Text", size=(136, 22), events=("change", "enter"),
-                    props=dict(text="")),
+                    props=dict(text="", password=False, maxlength=0, locked=False)),
     "TextArea": dict(prefix="Memo", size=(176, 88), events=("change",),
                      props=dict(text="", wrap=True)),
     "CheckBox": dict(prefix="Check", size=(112, 22), events=("click",),
@@ -120,6 +152,12 @@ KINDS = {
                         props=dict(text="Option", checked=False, group="group1")),
     "ListBox": dict(prefix="List", size=(136, 88), events=("select", "double_click"),
                     props=dict(items="One, Two, Three")),
+    "ComboBox": dict(prefix="Combo", size=(136, 24), events=("select",),
+                     props=dict(items="One, Two, Three", index=0)),
+    "Slider": dict(prefix="Slider", size=(136, 18), events=("change",),
+                   props=dict(value=0, minimum=0, maximum=100, vertical=False)),
+    "Image": dict(prefix="Image", size=(64, 64), events=("click",),
+                  props=dict(picture="", stretch=False)),
     "GroupBox": dict(prefix="Group", size=(176, 104), events=(),
                      props=dict(text="Group")),
     "ProgressBar": dict(prefix="Progress", size=(136, 18), events=(),
@@ -127,32 +165,89 @@ KINDS = {
     "Timer": dict(prefix="Timer", size=(64, 24), events=("timer",),
                   props=dict(interval=1000, enabled=True)),
 }
-FORM_EVENTS = ("load", "unload")
+CONTAINERS = ("GroupBox",)                   # controls that can hold other controls
+FOCUSABLE = ("TextBox", "TextArea", "ListBox")     # take the keyboard focus
+KEY_EVENTS = ("key_press", "key_down", "key_up", "got_focus", "lost_focus")
+MOUSE_EVENTS = ("mouse_down", "mouse_move", "mouse_up")
+FORM_EVENTS = ("load", "unload", "resize", "key_press", "key_down", "key_up") + MOUSE_EVENTS
+# what an event procedure is called with: def Text1_key_press(key): ...
+EVENT_ARGS = dict(key_press=("key",), key_down=("key",), key_up=("key",),
+                  mouse_down=("button", "x", "y"), mouse_move=("x", "y"),
+                  mouse_up=("button", "x", "y"))
+# longest first, so "Text1_double_click" is read as double_click, not click
+ALL_EVENTS = tuple(sorted({ev for k in KINDS.values() for ev in k["events"]} |
+                          set(KEY_EVENTS) | set(MOUSE_EVENTS) | set(FORM_EVENTS) | {"click"},
+                          key=lambda e: -len(e)))
+MENU_EVENTS = ("click",)
+
+# properties most controls share (appended to each kind's own)
+STYLE = {"Label": ("font", "color"), "TextBox": ("font", "color"),
+         "TextArea": ("font", "color"), "ListBox": ("font", "color"),
+         "GroupBox": ("back",), "Image": ("back",)}
+for _kind, _spec in KINDS.items():
+    if _kind == "Timer":
+        continue
+    _p = _spec["props"]
+    _s = STYLE.get(_kind, ())
+    if "font" in _s:
+        _p.update(fontsize=0, bold=False, italic=False)
+    if "color" in _s:
+        _p.update(back="", fore="")
+    elif "back" in _s:
+        _p.update(back="")
+    if _kind in FOCUSABLE:
+        _p["tab"] = 0
+    _p.update(pointer="", tip="")
+STYLE_KEYS = ("back", "fore", "fontsize", "bold", "italic")    # shown at design time too
+del _kind, _spec, _p, _s
+
 _COMMON = ("enabled", "visible", "left", "top", "focus()")
+_LOOK = ("back", "fore", "fontsize", "bold", "italic", "tip", "pointer")
 CODE_PROPS = {             # what the Properties window suggests for the code
-    "Label": ("text", "value", "visible", "left", "top"),
-    "Button": ("text", "enabled", "visible", "focus()"),
-    "TextBox": ("text", "value") + _COMMON,
-    "TextArea": ("text", "value") + _COMMON,
+    "Label": ("text", "value", "visible", "left", "top") + _LOOK,
+    "Button": ("text", "enabled", "visible", "focus()", "tip"),
+    "TextBox": ("text", "value", "locked", "password", "maxlength") + _COMMON + _LOOK,
+    "TextArea": ("text", "value") + _COMMON + _LOOK,
     "CheckBox": ("checked", "text") + _COMMON,
     "RadioButton": ("checked", "text") + _COMMON,
-    "ListBox": ("items", "index", "text") + _COMMON,
-    "GroupBox": ("text", "visible"),
+    "ListBox": ("items", "index", "text") + _COMMON + _LOOK,
+    "ComboBox": ("items", "index", "text", "enabled", "visible", "tip"),
+    "Slider": ("value", "minimum", "maximum", "enabled", "visible", "tip"),
+    "Image": ("picture", "stretch", "visible", "left", "top", "back", "tip"),
+    "GroupBox": ("text", "visible", "back"),
     "ProgressBar": ("value", "maximum", "visible"),
     "Timer": ("enabled", "interval"),
 }
-CHOICES = {"font": ("ui", "title", "small", "text"), "anchor": ("w", "center", "e")}
+POINTERS = ("default", "hand", "cross", "text", "wait", "help")
+CHOICES = {"font": ("ui", "title", "small", "text"), "anchor": ("w", "center", "e"),
+           "pointer": POINTERS}
 # property shown as (label), in the Properties window
 LABELS = dict(name="(Name)", text="Text", title="Title", x="Left", y="Top", w="Width",
               h="Height", font="Font", anchor="Alignment", default="Default",
               checked="Checked", group="Group", items="Items", value="Value",
-              maximum="Maximum", interval="Interval (ms)", enabled="Enabled",
-              wrap="Word Wrap", resizable="Resizable", theme="Theme", icon="Icon")
+              maximum="Maximum", minimum="Minimum", interval="Interval (ms)",
+              enabled="Enabled", wrap="Word Wrap", resizable="Resizable", theme="Theme",
+              icon="Icon", back="Back Color", fore="Fore Color", fontsize="Font Size",
+              bold="Bold", italic="Italic", tip="ToolTip", pointer="Pointer",
+              tab="Tab Index", password="Password", maxlength="Max Length",
+              locked="Locked", index="Selected", vertical="Vertical", picture="Picture",
+              stretch="Stretch", center="Centered", menu="Menu")
+
+
+def kind_events(kind):
+    """Every event a control of ``kind`` has (its main ones first)."""
+    evs = list(KINDS[kind]["events"])
+    if kind == "Timer":
+        return tuple(evs)
+    if kind in FOCUSABLE:
+        evs += KEY_EVENTS
+    return tuple(evs + list(MOUSE_EVENTS))
 
 
 def default_form():
     # icon: "" is RetroUI's default program icon, else base64 PNG data
-    return dict(name="Form1", title="Form1", w=320, h=232, resizable=False, theme="", icon="")
+    return dict(name="Form1", title="Form1", w=320, h=232, resizable=False, theme="",
+                icon="", back="", center=False, menu=[])
 
 
 def snap(v):
@@ -165,7 +260,11 @@ def defined_handlers(code):
 
 
 def handler_stub(name):
-    return "def %s():\n    pass\n" % name
+    args = ""
+    for ev, names in EVENT_ARGS.items():
+        if name.endswith("_" + ev):
+            args = ", ".join(names)
+    return "def %s(%s):\n    pass\n" % (name, args)
 
 
 def find_handler(code, name):
@@ -191,54 +290,187 @@ def convert_old_code(code):
     return re.sub(r"\bself\.", "", code)
 
 
+def new_menu_item(name, caption="", level=0):
+    return dict(name=name, caption=caption, level=level, shortcut="", enabled=True,
+                checkable=False, checked=False)
+
+
+def clean_menu(items):
+    """A form's menu items with sane levels: the first is a menu on the bar and
+    each is at most one level deeper than the one before (up to 3 deep)."""
+    out = []
+    for it in items or []:
+        m = new_menu_item(str(it.get("name", "")), str(it.get("caption", "")),
+                          int(it.get("level", 0)))
+        m.update(shortcut=str(it.get("shortcut", "")), enabled=bool(it.get("enabled", True)),
+                 checkable=bool(it.get("checkable", False)), checked=bool(it.get("checked", False)))
+        prev = out[-1]["level"] if out else -1
+        m["level"] = max(0, min(m["level"], prev + 1, 3))
+        if m["level"] == 0 and m["caption"] == "-":
+            m["caption"] = m["name"]
+        out.append(m)
+    return out
+
+
+def menu_has_kids(items, i):
+    return i + 1 < len(items) and items[i + 1]["level"] > items[i]["level"]
+
+
+def clickable(items, i):
+    """True for menu items that do something when chosen (they have a click event)."""
+    it = items[i]
+    return it["level"] > 0 and it["caption"] != "-" and not menu_has_kids(items, i)
+
+
+def ordered(controls):
+    """The controls with every container before what is inside it."""
+    by_name = {c["name"]: c for c in controls}
+    out, seen = [], set()
+
+    def add(c, depth=0):
+        if c["name"] in seen or depth > 16:
+            return
+        seen.add(c["name"])
+        p = by_name.get(c.get("parent") or "")
+        if p is not None:
+            add(p, depth + 1)
+        out.append(c)
+    for c in controls:
+        add(c)
+    return out
+
+
+def locate_line(ranges, line):
+    """(form index, line of that form's code) for ``line`` of the script, or None.
+    ``ranges`` is what generate_all() returns: (start, count) of each form's code."""
+    for i, (start, count) in enumerate(ranges):
+        if start + 1 <= line <= start + count:
+            return i, line - start
+    return None
+
+
 class Project:
-    """A form, its controls and the code behind it."""
+    """Forms (each with its controls, menu and code) that make one program."""
 
     def __init__(self):
-        self.form = default_form()
-        self.controls = []
-        self.code = ""
-        self.converted = False       # opened from an old, method-style program
+        self.forms = [dict(form=default_form(), controls=[], code="")]
+        self.current = 0                 # the form being designed
+        self.converted = False           # opened from an old, method-style program
+
+    # the form being designed ---------------------------------------------------
+    @property
+    def form(self):
+        return self.forms[self.current]["form"]
+
+    @property
+    def controls(self):
+        return self.forms[self.current]["controls"]
+
+    @controls.setter
+    def controls(self, value):
+        self.forms[self.current]["controls"] = value
+
+    @property
+    def code(self):
+        return self.forms[self.current]["code"]
+
+    @code.setter
+    def code(self, value):
+        self.forms[self.current]["code"] = value
+
+    def form_object(self, i=None):
+        """What the code calls form ``i``: the first one is ``Form``."""
+        i = self.current if i is None else i
+        return "Form" if i == 0 else self.forms[i]["form"]["name"]
 
     # ---- state (for undo and saving) ----------------------------------------
     def state(self):
-        return dict(form=copy.deepcopy(self.form), controls=copy.deepcopy(self.controls))
+        forms = [dict(form=copy.deepcopy(f["form"]), controls=copy.deepcopy(f["controls"]))
+                 for f in self.forms]
+        return forms[0] if len(forms) == 1 else dict(forms=forms)
+
+    def codes(self):
+        return [f["code"] for f in self.forms]
+
+    def set_codes(self, codes):
+        for f, code in zip(self.forms, codes):
+            f["code"] = code
 
     def set_state(self, st):
-        form = default_form()
-        form.update(st.get("form") or {})
-        self.form = form
-        self.controls = []
-        for c in st.get("controls") or []:
-            kind = c.get("kind")
-            if kind not in KINDS:
-                continue
-            spec = KINDS[kind]
-            ctrl = dict(kind=kind, name=c.get("name") or self.unique_name(spec["prefix"]),
-                        x=int(c.get("x", 0)), y=int(c.get("y", 0)),
-                        w=int(c.get("w", spec["size"][0])), h=int(c.get("h", spec["size"][1])))
-            for k, v in spec["props"].items():
-                ctrl[k] = type(v)(c.get(k, v))
-            self.controls.append(ctrl)
+        entries = st.get("forms") or [st]
+        old = self.forms
+        forms = []
+        for i, ent in enumerate(entries):
+            form = default_form()
+            form.update(ent.get("form") or {})
+            form["menu"] = clean_menu(form.get("menu"))
+            code = ""
+            if len(old) == len(entries):
+                code = old[i]["code"]
+            else:
+                code = next((o["code"] for o in old if o["form"]["name"] == form["name"]), "")
+            forms.append(dict(form=form, controls=[], code=code))
+        self.forms = forms
+        self.current = min(self.current, len(forms) - 1)
+        for fd, ent in zip(forms, entries):
+            for c in ent.get("controls") or []:
+                kind = c.get("kind")
+                if kind not in KINDS:
+                    continue
+                spec = KINDS[kind]
+                ctrl = dict(kind=kind, name=c.get("name") or self.unique_name(spec["prefix"]),
+                            x=int(c.get("x", 0)), y=int(c.get("y", 0)),
+                            w=int(c.get("w", spec["size"][0])), h=int(c.get("h", spec["size"][1])),
+                            parent=str(c.get("parent") or ""))
+                for k, v in spec["props"].items():
+                    ctrl[k] = type(v)(c.get(k, v))
+                fd["controls"].append(ctrl)
+            boxes = {c["name"] for c in fd["controls"] if c["kind"] in CONTAINERS}
+            by_name = {c["name"]: c for c in fd["controls"]}
+            for c in fd["controls"]:
+                p, hops = c["parent"], 0
+                while p and hops < 20:
+                    p = by_name[p]["parent"] if p in boxes and p != c["name"] else "?"
+                    hops += 1
+                if c["parent"] not in boxes or p:        # unknown parent, or a loop
+                    c["parent"] = ""
 
-    # ---- controls ----------------------------------------------------------------
+    # ---- names ----------------------------------------------------------------------
+    def all_names(self):
+        names = {}
+        for fd in self.forms:
+            names[fd["form"]["name"]] = fd["form"]
+            for c in fd["controls"]:
+                names[c["name"]] = c
+            for m in fd["form"]["menu"]:
+                names[m["name"]] = m
+        return names
+
     def find(self, name):
+        """The control called ``name`` on the form being designed."""
         return next((c for c in self.controls if c["name"] == name), None)
 
+    def find_menu(self, name):
+        return next((m for m in self.form["menu"] if m["name"] == name), None)
+
     def unique_name(self, prefix):
+        used = self.all_names()
         n = 1
-        while self.find("%s%d" % (prefix, n)) or "%s%d" % (prefix, n) == self.form["name"]:
+        while "%s%d" % (prefix, n) in used:
             n += 1
         return "%s%d" % (prefix, n)
 
-    def add(self, kind, x, y, w=None, h=None):
+    def add(self, kind, x, y, w=None, h=None, parent=""):
         spec = KINDS[kind]
         name = self.unique_name(spec["prefix"])
         dw, dh = spec["size"]
         if kind == "Timer":
             w, h = dw, dh
-        ctrl = dict(kind=kind, name=name, x=int(x), y=int(y), w=int(w or dw), h=int(h or dh))
+        ctrl = dict(kind=kind, name=name, x=int(x), y=int(y), w=int(w or dw), h=int(h or dh),
+                    parent=parent if kind != "Timer" else "")
         ctrl.update(copy.deepcopy(spec["props"]))
+        if "tab" in ctrl:
+            ctrl["tab"] = 1 + max([c["tab"] for c in self.controls if "tab" in c] or [0])
         if kind in ("Label", "Button", "CheckBox", "RadioButton", "GroupBox"):
             ctrl["text"] = name
         if kind == "RadioButton" and not any(c["kind"] == "RadioButton" for c in self.controls):
@@ -246,32 +478,84 @@ class Project:
         self.controls.append(ctrl)
         return ctrl
 
+    def descendants(self, ctrl):
+        """The controls inside ``ctrl`` (a container), at any depth."""
+        out = []
+        for c in self.controls:
+            p, hops = c.get("parent"), 0
+            while p and hops < 20:
+                if p == ctrl["name"]:
+                    out.append(c)
+                    break
+                p = (self.find(p) or {}).get("parent")
+                hops += 1
+        return out
+
     def remove(self, ctrl):
-        self.controls.remove(ctrl)
+        """Remove ``ctrl`` and what is inside it; returns every control removed."""
+        gone = [ctrl] + self.descendants(ctrl)
+        for c in gone:
+            self.controls.remove(c)
+        return gone
 
     def check_name(self, new, ctrl=None):
-        """Why ``new`` can't name ``ctrl`` (None = the form), or None if it can."""
+        """Why ``new`` can't name ``ctrl`` (a control or a menu item; None = the
+        form), or None if it can.  Names are shared by the whole program."""
         if not new.isidentifier() or keyword.iskeyword(new):
             return "“%s” isn't a valid name.  Use letters, digits and _, starting " \
                    "with a letter." % new
         if new.startswith("_") or new in RESERVED:
             return "“%s” is already used by Python or Builder; please pick another name." % new
-        clash = self.find(new)
-        if (clash is not None and clash is not ctrl) or (ctrl is not None and
-                                                          new == self.form["name"]):
+        clash = self.all_names().get(new)
+        target = self.form if ctrl is None else ctrl
+        if clash is not None and clash is not target:
             return "There is already something called “%s”." % new
         return None
 
     def rename(self, ctrl, new):
+        """Rename a control or menu item, in the code of every form too."""
         old = ctrl["name"]
         ctrl["name"] = new
-        self.code = rename_in_code(self.code, old, new, KINDS[ctrl["kind"]]["events"])
+        events = [ev for ev in ALL_EVENTS]
+        for fd in self.forms:
+            fd["code"] = rename_in_code(fd["code"], old, new, events)
+            for c in fd["controls"]:
+                if c.get("parent") == old:
+                    c["parent"] = new
+
+    def rename_form(self, new):
+        """Rename the form being designed.  Its procedures and the places the
+        code uses it change too (the first form is always ``Form`` in code)."""
+        old = self.form["name"]
+        self.form["name"] = new
+        if self.current != 0:
+            for fd in self.forms:
+                fd["code"] = rename_in_code(fd["code"], old, new, FORM_EVENTS)
 
     def events_of(self, name):
-        if name == "Form":
+        if name == self.form_object():
             return FORM_EVENTS
         c = self.find(name)
-        return KINDS[c["kind"]]["events"] if c else ()
+        if c is not None:
+            return kind_events(c["kind"])
+        items = self.form["menu"]
+        for i, m in enumerate(items):
+            if m["name"] == name and clickable(items, i):
+                return MENU_EVENTS
+        return ()
+
+    # ---- forms ------------------------------------------------------------------------
+    def add_form(self):
+        form = default_form()
+        form["name"] = form["title"] = self.unique_name("Form")
+        self.forms.append(dict(form=form, controls=[], code=""))
+        return len(self.forms) - 1
+
+    def remove_form(self, i):
+        """Take form ``i`` out (not the last one left)."""
+        if len(self.forms) > 1:
+            del self.forms[i]
+            self.current = min(self.current, len(self.forms) - 1)
 
     # ---- the generated program ------------------------------------------------------
     def script(self):
@@ -293,6 +577,56 @@ def _number(s):
         except ValueError:
             pass
     return s
+
+
+_KEYS = {"key_press": "<KeyPress>", "key_down": "<KeyPress>", "key_up": "<KeyRelease>",
+         "mouse_down": "<ButtonPress>", "mouse_move": "<Motion>", "mouse_up": "<ButtonRelease>",
+         "got_focus": "<FocusIn>", "lost_focus": "<FocusOut>"}
+_CURSORS = {"": "", "default": "", "hand": "hand2", "cross": "crosshair", "text": "xterm",
+            "wait": "watch", "help": "question_arrow"}
+
+
+def _on(widget, event, handler):
+    """Call ``handler`` for a key, mouse or focus event.  Key handlers get the
+    key (``key_press``: the character; ``key_down``/``key_up``: its name, such
+    as "Return" or "a"), mouse handlers the button and the position.  A handler
+    that returns False cancels the key."""
+    def fire(e):
+        if event == "key_press":
+            if not e.char:
+                return None
+            args = (e.char,)
+        elif event in ("key_down", "key_up"):
+            args = (e.keysym,)
+        elif event == "mouse_move":
+            args = (e.x_root - widget.winfo_rootx(), e.y_root - widget.winfo_rooty())
+        elif event in ("mouse_down", "mouse_up"):
+            args = (e.num, e.x_root - widget.winfo_rootx(), e.y_root - widget.winfo_rooty())
+        else:
+            args = ()
+        return "break" if handler(*args) is False else None
+    widget.bind(_KEYS[event], fire, add="+")
+
+
+def _tab_order(controls):
+    """Tab and Shift+Tab move the keyboard focus through ``controls`` in order."""
+    def hop(ctrl, step):
+        def go(e):
+            i = controls.index(ctrl)
+            for _ in range(len(controls)):
+                i = (i + step) % len(controls)
+                nxt = controls[i]
+                if nxt.visible and nxt.enabled:
+                    nxt.focus()
+                    break
+            return "break"
+        return go
+    for c in controls:
+        if c.kind != "TextArea":                 # Tab types a tab in a text area
+            inner = c._inner()
+            inner.bind("<Tab>", hop(c, 1))
+            inner.bind("<Shift-Tab>", hop(c, -1))
+            inner.bind("<ISO_Left_Tab>", hop(c, -1))
 
 
 class Items:
@@ -350,6 +684,44 @@ class Items:
         self._lb.delete(0, "end")
 
 
+class _ComboList:
+    """Lets Items and Control.index treat a combo box like a list box."""
+
+    def __init__(self, combo):
+        self.c = combo
+
+    def get(self, a, b=None):
+        return tuple(self.c.choices) if b is not None else self.c.choices[int(a)]
+
+    def delete(self, a, b=None):
+        items = list(self.c.choices)
+        if b is None:
+            del items[int(a)]
+        else:
+            items = []
+        self.c.set_choices(items, self.c.index)
+
+    def insert(self, i, item):
+        items = list(self.c.choices)
+        items.append(item) if i == "end" else items.insert(int(i), item)
+        self.c.set_choices(items, self.c.index)
+
+    def size(self):
+        return len(self.c.choices)
+
+    def curselection(self):
+        return (self.c.index,) if self.c.index >= 0 else ()
+
+    def selection_clear(self, a, b=None):
+        self.c.select(-1)
+
+    def selection_set(self, i):
+        self.c.select(i)
+
+    def see(self, i):
+        pass
+
+
 class Control:
     """A control on the form: ``Text1.text``, ``Check1.checked``,
     ``Progress1.value`` and so on.  ``.widget`` is the RetroUI widget itself,
@@ -357,7 +729,9 @@ class Control:
 
     def __init__(self, kind, widget, left, top, width, height):
         self.__dict__.update(kind=kind, widget=widget, _box=[left, top, width, height],
-                             _shown=True)
+                             _shown=True,
+                             _s=dict(back="", fore="", fontsize=0, bold=False, italic=False,
+                                     tip="", pointer=""))
         self._place()
 
     def _place(self):
@@ -371,6 +745,10 @@ class Control:
         if self.kind == "ListBox":
             return self.widget.listbox
         return self.widget
+
+    def _lb(self):
+        """The list behind a list box or combo box."""
+        return _ComboList(self.widget) if self.kind == "ComboBox" else self.widget.listbox
 
     def __setattr__(self, name, value):
         if not hasattr(type(self), name):
@@ -395,6 +773,8 @@ class Control:
         if self.kind == "ListBox":
             sel = w.listbox.curselection()
             return w.listbox.get(sel[0]) if sel else ""
+        if self.kind == "ComboBox":
+            return w.text
         return str(w.cget("text"))
 
     @text.setter
@@ -405,23 +785,28 @@ class Control:
             w.text.delete("1.0", "end")
             w.text.insert("1.0", value)
         elif self.kind == "TextBox":
+            was = str(w.cget("state"))
+            w.configure(state="normal")
             w.delete(0, "end")
             w.insert(0, value)
-        elif self.kind == "ListBox":
-            items = list(w.listbox.get(0, "end"))
+            w.configure(state=was)
+        elif self.kind in ("ListBox", "ComboBox"):
+            items = list(self._lb().get(0, "end"))
             self.index = items.index(value) if value in items else -1
         else:
             w.configure(text=value)
 
     @property
     def value(self):
-        """Checked (True/False), progress, the chosen list item, or the text as
-        a number when it is one: ``Text1.value += 1`` just works."""
+        """Checked (True/False), progress, the slider's position, the chosen list
+        item, or the text as a number when it is one: ``Text1.value += 1`` works."""
         if self.kind in ("CheckBox", "RadioButton"):
             return self.checked
         if self.kind == "ProgressBar":
             return self.widget.cget("value")
-        if self.kind == "ListBox":
+        if self.kind == "Slider":
+            return self.widget.value
+        if self.kind in ("ListBox", "ComboBox"):
             return self.text
         return _number(self.text)
 
@@ -431,6 +816,8 @@ class Control:
             self.checked = value
         elif self.kind == "ProgressBar":
             self.widget.set(max(0, min(value, self.maximum)))
+        elif self.kind == "Slider":
+            self.widget.value = value
         else:
             self.text = value
 
@@ -450,34 +837,160 @@ class Control:
 
     @property
     def maximum(self):
+        if self.kind == "Slider":
+            return self.widget.maximum
         return self.widget.cget("maximum")
 
     @maximum.setter
     def maximum(self, value):
-        self.widget.configure(maximum=value)
+        if self.kind == "Slider":
+            self.widget.set_range(self.widget.minimum, value)
+        else:
+            self.widget.configure(maximum=value)
 
-    # ---- list boxes -------------------------------------------------------------
+    @property
+    def minimum(self):
+        return self.widget.minimum
+
+    @minimum.setter
+    def minimum(self, value):
+        self.widget.set_range(value, self.widget.maximum)
+
+    # ---- list boxes and combo boxes ------------------------------------------------
     @property
     def items(self):
-        return Items(self.widget.listbox)
+        return Items(self._lb())
 
     @items.setter
     def items(self, values):
-        Items(self.widget.listbox)._set_all(list(values))
+        Items(self._lb())._set_all(list(values))
 
     @property
     def index(self):
         """Position of the chosen item (-1 = none)."""
-        sel = self.widget.listbox.curselection()
+        sel = self._lb().curselection()
         return sel[0] if sel else -1
 
     @index.setter
     def index(self, i):
-        lb = self.widget.listbox
+        lb = self._lb()
         lb.selection_clear(0, "end")
         if 0 <= i < lb.size():
             lb.selection_set(i)
             lb.see(i)
+
+    # ---- text boxes ---------------------------------------------------------------------
+    @property
+    def password(self):
+        return bool(self.widget.cget("show"))
+
+    @password.setter
+    def password(self, on):
+        self.widget.configure(show="\\u2022" if on else "")
+
+    @property
+    def locked(self):
+        return str(self.widget.cget("state")) == "readonly"
+
+    @locked.setter
+    def locked(self, on):
+        self.widget.configure(state="readonly" if on else "normal")
+
+    @property
+    def maxlength(self):
+        return self.__dict__.get("_maxlength", 0)
+
+    @maxlength.setter
+    def maxlength(self, n):
+        n = int(n)
+        self.__dict__["_maxlength"] = n
+        w = self.widget
+        if n > 0:
+            w.configure(validate="key", validatecommand=(
+                w.register(lambda s, n=n: len(s) <= n), "%P"))
+        else:
+            w.configure(validate="none")
+
+    # ---- pictures --------------------------------------------------------------------------
+    @property
+    def picture(self):
+        """The picture's bytes; set it to a PNG or GIF file name (or bytes)."""
+        return self.widget.picture
+
+    @picture.setter
+    def picture(self, data):
+        self.widget.picture = data
+
+    @property
+    def stretch(self):
+        return self.widget.stretch
+
+    @stretch.setter
+    def stretch(self, on):
+        self.widget.stretch = bool(on)
+        self.widget._show()
+
+    # ---- looks -------------------------------------------------------------------------------
+    def _restyle(self):
+        s, k = self._s, self.kind
+        if k in ("Label", "TextBox", "TextArea", "ListBox"):
+            w = self._inner()
+            if hasattr(w, "apply_theme"):
+                w.apply_theme(ru.get_theme())            # back to the theme's own look
+            opts = {}
+            if s["back"]:
+                opts["bg"] = s["back"]
+            if s["fore"]:
+                opts["fg"] = s["fore"]
+                if k in ("TextBox", "TextArea"):
+                    opts["insertbackground"] = s["fore"]
+            if opts:
+                w.configure(**opts)
+            if s["fontsize"] or s["bold"] or s["italic"]:
+                ru.adjust_font(w, s["fontsize"], s["bold"], s["italic"])
+        elif k in ("GroupBox", "Image") and s["back"]:
+            (self.widget.body if k == "GroupBox" else self.widget).configure(bg=s["back"])
+
+    def _style_prop(key, doc):
+        def get(self):
+            return self._s[key]
+
+        def put(self, value):
+            self._s[key] = value
+            self._restyle()
+        return property(get, put, doc=doc)
+
+    back = _style_prop("back", "Background colour (\\"#rrggbb\\" or a colour name; \\"\\" = the theme's).")
+    fore = _style_prop("fore", "Text colour.")
+    fontsize = _style_prop("fontsize", "Font size (0 = the theme's).")
+    bold = _style_prop("bold", "Bold text.")
+    italic = _style_prop("italic", "Italic text.")
+    del _style_prop
+
+    @property
+    def tip(self):
+        """Hint shown when the pointer rests on the control."""
+        return self._s["tip"]
+
+    @tip.setter
+    def tip(self, text):
+        self._s["tip"] = str(text)
+        for w in {self.widget, self._inner()}:
+            ru.tooltip(w, str(text))
+
+    @property
+    def pointer(self):
+        """Mouse pointer over the control: default, hand, cross, text, wait or help."""
+        return self._s["pointer"] or "default"
+
+    @pointer.setter
+    def pointer(self, name):
+        self._s["pointer"] = name
+        for w in {self.widget, self._inner()}:
+            try:
+                w.configure(cursor=_CURSORS.get(name, name))
+            except Exception:
+                pass
 
     # ---- state and position ------------------------------------------------------
     @property
@@ -523,12 +1036,68 @@ class Control:
         self._inner().focus_set()
 
 
-class FormWindow:
-    """The form (``Form``): ``Form.title``, ``Form.width``, ``Form.close()``.
-    You can keep your own values on it too, e.g. ``Form.score = 0``."""
+class MenuItem:
+    """A menu (``mnuFile.caption``) or a menu entry (``mnuSave.enabled``,
+    ``.caption``, and ``.checked`` for entries that can be ticked)."""
 
-    def __init__(self, win):
-        self.__dict__["widget"] = win
+    def __init__(self, menu, index, bar, var=None):
+        self.__dict__.update(_menu=menu, _index=index, _bar=bar, _var=var)
+
+    def _entry(self):
+        return self._menu.entries[self._index]
+
+    @property
+    def caption(self):
+        return self._menu.label if self._index is None else self._entry()["label"]
+
+    @caption.setter
+    def caption(self, text):
+        if self._index is None:
+            self._menu.label = str(text)
+        else:
+            self._menu.entryconfigure(self._index, label=str(text))
+        self._bar.redraw_soon()
+
+    @property
+    def enabled(self):
+        return True if self._index is None else self._entry()["state"] != "disabled"
+
+    @enabled.setter
+    def enabled(self, on):
+        if self._index is not None:
+            self._menu.entryconfigure(self._index, state="normal" if on else "disabled")
+
+    @property
+    def checked(self):
+        return bool(self._var is not None and self._var.get())
+
+    @checked.setter
+    def checked(self, on):
+        if self._var is None:
+            raise AttributeError("this menu entry can't be ticked: turn on Checkable "
+                                 "in the Menu Editor")
+        self._var.set(1 if on else 0)
+
+
+_FORMS = []
+
+
+class FormWindow:
+    """A form: ``Form.title``, ``.width``, ``.height``, ``.show()``, ``.hide()``,
+    ``.close()``.  The first form is ``Form``; the others are called by their
+    names (``Form2.show()``).  You can keep your own values on a form too,
+    e.g. ``Form.score = 0``."""
+
+    def __init__(self, win, load=None, unload=None, main=False, center=False):
+        self.__dict__.update(widget=win, _load=load, _unload=unload, _loaded=main,
+                             _center=center, _shown=main, _wait=None)
+        _FORMS.append(self)
+        win.on_close = self.close
+        if main:
+            if center:
+                win.center()
+        else:
+            win.withdraw()
 
     @property
     def title(self):
@@ -554,8 +1123,58 @@ class FormWindow:
     def height(self, value):
         self.widget.set_client_size(self.width, int(value))
 
+    @property
+    def visible(self):
+        return self._shown
+
+    def show(self, modal=False):
+        """Open the form (its ``load`` procedure runs the first time).  With
+        ``modal=True`` this waits until the form is closed."""
+        w = self.widget
+        if not self._loaded:
+            self._loaded = True
+            if self._load:
+                self._load()
+            if self._center:
+                w.center()
+        self._shown = True
+        w.deiconify()
+        w.activate()
+        if modal:
+            self._wait = tk.BooleanVar(w, False)
+            w.update_idletasks()
+            w.modal = True
+            try:
+                w.grab_set()
+            except tk.TclError:
+                pass
+            w.wait_variable(self._wait)
+
+    def hide(self):
+        """Take the form off the screen (the program ends when none is left)."""
+        w = self.widget
+        if w.modal:
+            w.modal = False
+            try:
+                w.grab_release()
+            except tk.TclError:
+                pass
+        self._shown = False
+        w.withdraw()
+        if self._wait is not None:
+            self._wait.set(True)
+            self._wait = None
+        left = [f for f in _FORMS if f._shown]
+        if left:
+            left[-1].widget.activate()
+        else:
+            w.app.quit()
+
     def close(self):
-        self.widget.close()
+        """Close the form: its ``unload`` procedure may refuse by returning False."""
+        if self._unload and self._unload() is False:
+            return
+        self.hide()
 
 
 class Timer:
@@ -627,17 +1246,24 @@ def close():
     Form.close()
 '''
 LEGACY_NAMES = ("text", "set_text", "value", "set_value", "add_item", "clear_items", "close")
-RESERVED = {"Form", "Control", "Items", "FormWindow", "Timer", "msgbox", "inputbox",
-            "build", "main", "app", "tk", "ru", "self", "f"} | set(LEGACY_NAMES) | \
-    set(dir(builtins))
+RESERVED = {"Form", "Control", "Items", "FormWindow", "Timer", "MenuItem", "msgbox", "inputbox",
+            "build", "main", "app", "tk", "ru", "self", "f", "bar", "base64"} | \
+    set(LEGACY_NAMES) | set(dir(builtins))
 
 
 def _py(v):
     return repr(v)
 
 
-def control_lines(c, handlers, groups):
-    """Lines of build() that make control ``c``."""
+def _chunks(name, data):
+    """Lines that assign the string ``data`` to ``name`` in pieces."""
+    return ["%s = (" % name] + ["    %s" % _py(data[i:i + 72])
+                                for i in range(0, len(data), 72)] + [")"]
+
+
+def control_lines(c, handlers, fobj="Form", parent="f"):
+    """Lines of build() that make control ``c`` (on form ``fobj``, inside
+    the widget ``parent``)."""
     n, k = c["name"], c["kind"]
     has = lambda ev: "%s_%s" % (n, ev) in handlers  # noqa: E731
     call = lambda ev: "lambda: %s_%s()" % (n, ev)  # noqa: E731
@@ -653,44 +1279,126 @@ def control_lines(c, handlers, groups):
             out.append("%s.bind(%s, lambda e: %s_%s())" % (target, _py(seq), n, ev))
 
     if k == "Label":
-        make("ru.RLabel(f, text=%s, font_key=%s, anchor=%s)"
-             % (_py(c["text"]), _py(c["font"]), _py(c["anchor"])))
+        make("ru.RLabel(%s, text=%s, font_key=%s, anchor=%s)"
+             % (parent, _py(c["text"]), _py(c["font"]), _py(c["anchor"])))
         bind(n + ".widget", "<Button-1>", "click")
     elif k == "Button":
-        make("ru.RButton(f, text=%s%s%s)" % (_py(c["text"]), ", default=True" if c["default"]
-                                             else "", cmd("click")))
+        make("ru.RButton(%s, text=%s%s%s)" % (parent, _py(c["text"]),
+                                              ", default=True" if c["default"] else "",
+                                              cmd("click")))
     elif k == "TextBox":
-        make("ru.REntry(f)")
+        make("ru.REntry(%s)" % parent)
         if c["text"]:
             out.append("%s.text = %s" % (n, _py(c["text"])))
         bind(n + ".widget", "<KeyRelease>", "change")
         bind(n + ".widget", "<Return>", "enter")
     elif k == "TextArea":
-        make("ru.ScrolledText(f, wrap=%s)" % _py("word" if c["wrap"] else "none"))
+        make("ru.ScrolledText(%s, wrap=%s)" % (parent, _py("word" if c["wrap"] else "none")))
         if c["text"]:
             out.append("%s.text = %s" % (n, _py(c["text"])))
         bind(n + ".widget.text", "<KeyRelease>", "change")
     elif k == "CheckBox":
-        make("ru.RCheckbutton(f, text=%s, variable=tk.IntVar(f, %d)%s)"
-             % (_py(c["text"]), 1 if c["checked"] else 0, cmd("click")))
+        make("ru.RCheckbutton(%s, text=%s, variable=tk.IntVar(f, %d)%s)"
+             % (parent, _py(c["text"]), 1 if c["checked"] else 0, cmd("click")))
     elif k == "RadioButton":
-        make("ru.RRadiobutton(f, text=%s, variable=Form.groups[%s], value=%s%s)"
-             % (_py(c["text"]), _py(c["group"]), _py(n), cmd("click")))
+        make("ru.RRadiobutton(%s, text=%s, variable=%s.groups[%s], value=%s%s)"
+             % (parent, _py(c["text"]), fobj, _py(c["group"]), _py(n), cmd("click")))
     elif k == "ListBox":
-        make("ru.ScrolledListbox(f)")
+        make("ru.ScrolledListbox(%s)" % parent)
         items = split_items(c["items"])
         if items:
             out.append("%s.items = %s" % (n, _py(items)))
         bind(n + ".widget.listbox", "<<ListboxSelect>>", "select")
         bind(n + ".widget.listbox", "<Double-Button-1>", "double_click")
+    elif k == "ComboBox":
+        make("ru.ComboBox(%s, items=%s, index=%d%s)" % (
+            parent, _py(split_items(c["items"])), c["index"],
+            (", command=lambda i: %s_select()" % n) if has("select") else ""))
+    elif k == "Slider":
+        lo, hi = c["minimum"], max(c["minimum"], c["maximum"])
+        make("ru.Slider(%s, orient=%s, minimum=%d, maximum=%d, value=%d%s)" % (
+            parent, _py("vertical" if c["vertical"] else "horizontal"), lo, hi,
+            max(lo, min(hi, c["value"])),
+            (", command=lambda v: %s_change()" % n) if has("change") else ""))
+    elif k == "Image":
+        if c["picture"]:
+            out += _chunks("%s_data" % n, c["picture"])
+            make("ru.ImageBox(%s, base64.b64decode(%s_data), stretch=%s)"
+                 % (parent, n, bool(c["stretch"])))
+        else:
+            make("ru.ImageBox(%s, stretch=%s)" % (parent, bool(c["stretch"])))
+        bind(n + ".widget", "<Button-1>", "click")
     elif k == "GroupBox":
-        make("ru.RGroup(f, text=%s)" % _py(c["text"]))
+        make("ru.RGroup(%s, text=%s)" % (parent, _py(c["text"])))
         out.append("tk.Misc.lower(%s.widget)            # behind the other controls" % n)
     elif k == "ProgressBar":
-        make("ru.RProgressbar(f, value=%d, maximum=%d)" % (c["value"], max(1, c["maximum"])))
+        make("ru.RProgressbar(%s, value=%d, maximum=%d)" % (parent, c["value"],
+                                                            max(1, c["maximum"])))
     elif k == "Timer":
-        out.append("%s = Timer(Form.widget, %d, %s, enabled=%s)" % (
-            n, c["interval"], call("timer") if has("timer") else "None", c["enabled"]))
+        out.append("%s = Timer(%s.widget, %d, %s, enabled=%s)" % (
+            n, fobj, c["interval"], call("timer") if has("timer") else "None", c["enabled"]))
+        return out
+    if k == "TextBox":
+        for key in ("password", "locked"):
+            if c[key]:
+                out.append("%s.%s = True" % (n, key))
+        if c["maxlength"]:
+            out.append("%s.maxlength = %d" % (n, c["maxlength"]))
+    for key in ("back", "fore", "tip"):
+        if c.get(key):
+            out.append("%s.%s = %s" % (n, key, _py(c[key])))
+    for key in ("fontsize", "bold", "italic"):
+        if c.get(key):
+            out.append("%s.%s = %s" % (n, key, _py(c[key])))
+    if c.get("pointer") and c["pointer"] != "default":
+        out.append("%s.pointer = %s" % (n, _py(c["pointer"])))
+    inner = {"TextArea": n + ".widget.text", "ListBox": n + ".widget.listbox"}.get(k, n + ".widget")
+    for ev in (KEY_EVENTS if k in FOCUSABLE else ()) + MOUSE_EVENTS:
+        if has(ev):
+            out.append("_on(%s, %s, %s_%s)" % (inner, _py(ev), n, ev))
+    return out
+
+
+def menu_lines(form, handlers):
+    """Lines of build() that make the form's menu bar from its menu items."""
+    items = clean_menu(form.get("menu"))
+    items = [m for m in items if m["name"].isidentifier()]
+    if not items:
+        return []
+    out = ["bar = %s.widget.menubar" % form["_obj"]]
+    menus = {}
+    for i, m in enumerate(items):
+        lvl, name, cap = m["level"], m["name"], _py(m["caption"])
+        if lvl == 0:
+            out.append("%s_menu = bar.add_menu(%s)" % (name, cap))
+            out.append("%s = MenuItem(%s_menu, None, bar)" % (name, name))
+            menus[0] = name + "_menu"
+            continue
+        parent = menus[lvl - 1]
+        if m["caption"] == "-":
+            out.append("%s.add_separator()" % parent)
+            continue
+        opts = ""
+        if m["shortcut"]:
+            opts += ", accelerator=%s" % _py(m["shortcut"])
+        if not m["enabled"]:
+            opts += ", state='disabled'"
+        if menu_has_kids(items, i):
+            out.append("%s_menu = ru.RMenu(%s)" % (name, cap))
+            out.append("%s = MenuItem(%s, %s.add_cascade(%s, %s_menu%s), bar)" % (
+                name, parent, parent, cap, name,
+                ", state='disabled'" if not m["enabled"] else ""))
+            menus[lvl] = name + "_menu"
+            continue
+        handler = ", command=lambda: %s_click()" % name if "%s_click" % name in handlers else ""
+        if m["checkable"]:
+            out.append("%s_var = tk.IntVar(f, %d)" % (name, 1 if m["checked"] else 0))
+            out.append("%s = MenuItem(%s, %s.add_checkbutton(%s, variable=%s_var%s%s), bar, %s_var)"
+                       % (name, parent, parent, cap, name, handler, opts, name))
+        else:
+            out.append("%s = MenuItem(%s, %s.add_command(%s%s%s), bar)"
+                       % (name, parent, parent, cap, handler, opts))
+    out.append("bar.bind_accelerators(%s.widget)" % form["_obj"])
     return out
 
 
@@ -705,83 +1413,126 @@ def icon_data(path):
     return base64.b64encode(png).decode("ascii")
 
 
+def picture_data(path):
+    """Base64 data of the PNG or GIF file at ``path``, for an Image control;
+    raises OSError/ValueError if it can't be used."""
+    with open(path, "rb") as fh:
+        raw = fh.read(IMAGE_LIMIT + 1)
+    if len(raw) > IMAGE_LIMIT:
+        raise ValueError("The picture is larger than %d KB." % (IMAGE_LIMIT // 1024))
+    if not (raw.startswith(b"\x89PNG") or raw.startswith(b"GIF8")):
+        raise ValueError("Only PNG and GIF pictures can be used.")
+    return base64.b64encode(raw).decode("ascii")
+
+
 def icon_lines(form):
     """The script lines that define ``ICON``: the default RetroUI program icon,
     or the form's own picture."""
     data = form.get("icon") or ""
     if not data:
         return ["ICON = ru.DEFAULT_ICON               # change it in Builder: Properties > Icon"]
-    chunks = [data[i:i + 72] for i in range(0, len(data), 72)]
-    return (["ICON_PNG = ("] + ["    %s" % _py(c) for c in chunks] + [")",
-             "ICON = ru.Icon(base64.b64decode(ICON_PNG))"])
+    return _chunks("ICON_PNG", data) + ["ICON = ru.Icon(base64.b64decode(ICON_PNG))"]
 
 
-def generate(project):
-    """(source, line) - the program, and the script line where the user's code
-    starts (line 1 of the code is script line ``line + 1``)."""
-    form = project.form
-    code = project.code.rstrip("\n")
-    handlers = defined_handlers(code)
-    names = [c["name"] for c in project.controls]
-    groups = []
-    for c in project.controls:
-        if c["kind"] == "RadioButton" and c["group"] not in groups:
-            groups.append(c["group"])
+def generate_all(project):
+    """(source, ranges): the program as Python source, and for each form where its
+    code sits in the source as ``(start, line count)`` (code line 1 is line
+    ``start + 1`` of the source)."""
+    forms = project.forms
+    codes = [fd["code"].rstrip("\n") for fd in forms]
+    handlers = set()
+    for code in codes:
+        handlers |= defined_handlers(code)
+    objs = [project.form_object(i) for i in range(len(forms))]
+    names = list(objs)
+    for fd in forms:
+        names += [c["name"] for c in fd["controls"]]
+        names += [m["name"] for m in clean_menu(fd["form"].get("menu"))
+                  if m["name"].isidentifier()]
+    names = list(dict.fromkeys(names))
+    uses_base64 = bool(forms[0]["form"].get("icon")) or any(
+        c["kind"] == "Image" and c["picture"] for fd in forms for c in fd["controls"])
 
     L = ["#!/usr/bin/env python3",
-         '"""%s - a RetroUI program made with RetroUI Builder.' % form["name"],
+         '"""%s - a RetroUI program made with RetroUI Builder.' % forms[0]["form"]["name"],
          "",
-         "Run it with:  python3 %s.py [theme]" % form["name"],
+         "Run it with:  python3 %s.py [theme]" % forms[0]["form"]["name"],
          '"""',
-         "",
-         "import tkinter as tk",
-         "",
-         "import retroui as ru",
          ""]
-    if form.get("icon"):
-        L.insert(L.index("import tkinter as tk"), "import base64")
+    if uses_base64:
+        L.append("import base64")
+    L += ["import tkinter as tk",
+          "",
+          "import retroui as ru",
+          ""]
     L += RUNTIME.rstrip("\n").split("\n")
-    if any(re.search(r"(?<![\w.])%s\s*\(" % n, code) for n in LEGACY_NAMES):
+    if any(re.search(r"(?<![\w.])%s\s*\(" % n, "\n".join(codes)) for n in LEGACY_NAMES):
         L += LEGACY.rstrip("\n").split("\n")
     L += ["",
           "",
           "def build(app):",
-          '    """Make the window and its controls: the names your code uses."""',
-          "    global %s" % ", ".join(["Form"] + names),
-          "    Form = FormWindow(ru.RWindow(app, %s, size=(%d, %d), resizable=%s," % (
-              _py(form["title"]), form["w"], form["h"], bool(form["resizable"])),
-          "                                 on_close=_unload))",
-          "    f = Form.widget.body"]
-    if groups:
-        L.append("    Form.groups = {")
-        for g in groups:
-            checked = next((c["name"] for c in project.controls if c["kind"] == "RadioButton"
-                            and c["group"] == g and c["checked"]), "")
-            L.append("        %s: tk.StringVar(f, %s)," % (_py(g), _py(checked)))
-        L.append("    }")
-    for c in project.controls:
-        L += ["    " + line for line in control_lines(c, handlers, groups)]
-    L += ["",
-          "",
-          "def _unload():"]
-    if "Form_unload" in handlers:
-        L += ["    if Form_unload() is False:      # Form_unload said no",
-              "        return"]
-    L += ["    Form.widget.destroy()",
-          "",
-          "",
-          CODE_START]
-    start = len(L)
-    L += code.split("\n") if code else []
-    L += [CODE_END,
-          "",
-          ""]
-    L += icon_lines(form)
+          '    """Make the windows and their controls: the names your code uses."""',
+          "    global %s" % ", ".join(names)]
+    for i, fd in enumerate(forms):
+        form, fobj = fd["form"], objs[i]
+        form = dict(form, _obj=fobj)
+        menu = [m for m in clean_menu(form.get("menu")) if m["name"].isidentifier()]
+        high = "%d" % form["h"] + (" + ru.get_theme().menubar_height()" if menu else "")
+        load = ("lambda: %s_load()" % fobj) if i and "%s_load" % fobj in handlers else "None"
+        unload = ("lambda: %s_unload()" % fobj) if "%s_unload" % fobj in handlers else "None"
+        L += ["    %s = FormWindow(" % fobj,
+              "        ru.RWindow(app, %s, size=(%d, %s), resizable=%s%s)," % (
+                  _py(form["title"]), form["w"], high, bool(form["resizable"]),
+                  ", menubar=True" if menu else ""),
+              "        load=%s, unload=%s, main=%s, center=%s)" % (
+                  load, unload, i == 0, bool(form.get("center")))]
+        L.append("    f = %s.widget.body" % fobj)
+        if form.get("back"):
+            L.append("    f.configure(bg=%s)" % _py(form["back"]))
+        groups = []
+        for c in fd["controls"]:
+            if c["kind"] == "RadioButton" and c["group"] not in groups:
+                groups.append(c["group"])
+        if groups:
+            L.append("    %s.groups = {" % fobj)
+            for g in groups:
+                checked = next((c["name"] for c in fd["controls"] if c["kind"] == "RadioButton"
+                                and c["group"] == g and c["checked"]), "")
+                L.append("        %s: tk.StringVar(f, %s)," % (_py(g), _py(checked)))
+            L.append("    }")
+        ctrls = ordered(fd["controls"])
+        for c in ctrls:
+            where = "f"
+            if c.get("parent"):
+                where = "%s.widget.body" % c["parent"]
+            L += ["    " + line for line in control_lines(c, handlers, fobj, where)]
+        L += ["    " + line for line in menu_lines(form, handlers)]
+        for ev in FORM_EVENTS[2:]:
+            if "%s_%s" % (fobj, ev) in handlers:
+                if ev == "resize":
+                    L.append("    %s.widget.body.bind('<Configure>', lambda e: %s_resize(), "
+                             "add='+')" % (fobj, fobj))
+                else:                  # keys go to the window, the mouse is measured on the form
+                    target = "%s.widget" % fobj + (".body" if ev in MOUSE_EVENTS else "")
+                    L.append("    _on(%s, %s, %s_%s)" % (target, _py(ev), fobj, ev))
+        tabs = sorted((c for c in ctrls if c["kind"] in FOCUSABLE), key=lambda c: c["tab"])
+        if len(tabs) > 1:
+            L.append("    _tab_order([%s])" % ", ".join(c["name"] for c in tabs))
+    ranges = []
+    for i, fd in enumerate(forms):
+        begin, end = (CODE_START, CODE_END) if i == 0 else form_markers(objs[i])
+        L += ["", "", begin]
+        ranges.append((len(L), len(codes[i].split("\n")) if codes[i] else 0))
+        L += codes[i].split("\n") if codes[i] else []
+        L.append(end)
+    L += ["", ""]
+    L += icon_lines(forms[0]["form"])
     L += ["",
           "",
           "def main(theme=None):",
           "    app = ru.RetroApp(theme=theme or %s, icon=ICON)" % (
-              _py(form["theme"]) if form["theme"] else 'ru.saved_theme("win31")'),
+              _py(forms[0]["form"]["theme"]) if forms[0]["form"]["theme"]
+              else 'ru.saved_theme("win31")'),
           "    build(app)"]
     if "Form_load" in handlers:
         L.append("    Form_load()")
@@ -796,7 +1547,14 @@ def generate(project):
           "# The form, for RetroUI Builder (File > Open this script to edit it):",
           PROJECT_TAG + json.dumps(project.state(), sort_keys=True),
           ""]
-    return "\n".join(L), start
+    return "\n".join(L), ranges
+
+
+def generate(project):
+    """(source, line) - the program, and the script line where the first form's
+    code starts (line 1 of the code is script line ``line + 1``)."""
+    src, ranges = generate_all(project)
+    return src, ranges[0][0]
 
 
 def parse_script(text):
@@ -811,16 +1569,19 @@ def parse_script(text):
         raise ValueError("The Builder data at the end of the script is damaged (%s)." % e)
     p = Project()
     p.set_state(st)
-    if CODE_START in lines and CODE_END in lines:
-        a, b = lines.index(CODE_START), lines.index(CODE_END)
-        p.code = "\n".join(lines[a + 1:b]).strip("\n")
-    elif OLD_CODE_START in lines and OLD_CODE_END in lines:      # method-style program
-        a, b = lines.index(OLD_CODE_START), lines.index(OLD_CODE_END)
-        p.code = convert_old_code("\n".join(l[4:] if l.startswith("    ") else l.lstrip()
-                                            for l in lines[a + 1:b]).strip("\n"))
-        p.converted = True
-    if p.code:
-        p.code += "\n"
+    for i, fd in enumerate(p.forms):
+        begin, end = (CODE_START, CODE_END) if i == 0 else form_markers(p.form_object(i))
+        if begin in lines and end in lines:
+            a, b = lines.index(begin), lines.index(end)
+            fd["code"] = "\n".join(lines[a + 1:b]).strip("\n")
+        elif i == 0 and OLD_CODE_START in lines and OLD_CODE_END in lines:   # method-style
+            a, b = lines.index(OLD_CODE_START), lines.index(OLD_CODE_END)
+            fd["code"] = convert_old_code("\n".join(
+                l[4:] if l.startswith("    ") else l.lstrip() for l in lines[a + 1:b]).strip("\n"))
+            p.converted = True
+        if fd["code"]:
+            fd["code"] += "\n"
+    p.current = 0
     return p
 
 
@@ -881,13 +1642,46 @@ def make_widget(parent, c):
         w = ru.ScrolledListbox(parent, cursor="arrow")
         for item in split_items(c["items"]):
             w.listbox.insert("end", item)
+    elif k == "ComboBox":
+        items = split_items(c["items"])
+        w = ru.ComboBox(parent, items=items, index=c["index"])
+    elif k == "Slider":
+        lo, hi = c["minimum"], max(c["minimum"], c["maximum"])
+        w = ru.Slider(parent, orient="vertical" if c["vertical"] else "horizontal",
+                      minimum=lo, maximum=hi, value=max(lo, min(hi, c["value"])))
+    elif k == "Image":
+        w = ru.ImageBox(parent, base64.b64decode(c["picture"]) if c["picture"] else None,
+                        stretch=c["stretch"])
+        if not c["picture"]:                # show where an empty picture is
+            w._label.configure(text="(picture)", font=ru.get_theme().font("small"))
     elif k == "GroupBox":
         w = ru.RGroup(parent, text=c["text"])
     elif k == "ProgressBar":
         w = ru.RProgressbar(parent, value=c["value"], maximum=max(1, c["maximum"]))
     else:                                   # Timer: only an icon at design time
         w = TimerIcon(parent)
+    style_widget(w, c)
     return w
+
+
+_RUNTIME = {"ru": ru, "tk": tk, "__name__": "builder_runtime"}
+
+
+def style_widget(w, c):
+    """Show a control's colours and font at design time, with the same code the
+    running program uses."""
+    if c["kind"] == "Timer" or not any(c.get(k) for k in STYLE_KEYS):
+        return
+    if "Control" not in _RUNTIME:
+        exec(RUNTIME, _RUNTIME)
+    ctl = _RUNTIME["Control"](c["kind"], w, 0, 0, 1, 1)
+    w.place_forget()
+    for key in STYLE_KEYS:
+        if c.get(key):
+            try:
+                setattr(ctl, key, c[key])
+            except (tk.TclError, ValueError):
+                pass
 
 
 class TimerIcon(tk.Canvas):
@@ -953,6 +1747,22 @@ def draw_tool(c, kind, x, y, ink, paper, accent):
         for yy in (3, 10, 13):
             d.hline(c, x + 2, x + 9, y + yy, ink)
         d.vline(c, x + 12, y + 1, y + 14, ink)
+    elif kind == "ComboBox":
+        d.fill(c, x, y + 3, x + 15, y + 12, paper)
+        d.frame(c, x, y + 3, x + 15, y + 12, ink)
+        d.hline(c, x + 2, x + 7, y + 7, ink)
+        d.vline(c, x + 10, y + 3, y + 12, ink)
+        c.create_polygon(x + 11, y + 6, x + 14, y + 6, x + 12.5, y + 9, fill=ink, outline=ink)
+    elif kind == "Slider":
+        d.hline(c, x, x + 15, y + 8, ink)
+        d.fill(c, x + 8, y + 4, x + 11, y + 12, paper)
+        d.frame(c, x + 8, y + 4, x + 11, y + 12, ink)
+    elif kind == "Image":
+        d.fill(c, x, y + 1, x + 15, y + 14, paper)
+        d.frame(c, x, y + 1, x + 15, y + 14, ink)
+        c.create_polygon(x + 2, y + 12, x + 6, y + 6, x + 9, y + 10, x + 11, y + 8,
+                         x + 14, y + 12, fill=accent, outline=ink)
+        d.disc(c, x + 10, y + 3, x + 13, y + 6, paper, ink)
     elif kind == "GroupBox":
         d.frame(c, x, y + 3, x + 15, y + 15, ink)
         d.fill(c, x + 2, y + 1, x + 9, y + 5, c.cget("bg"))
@@ -1056,7 +1866,10 @@ class Designer:
         self.ide = ide
         f = ide.project.form
         self.win = ru.RWindow(ide.app, "%s (Form)" % f["name"], size=(f["w"], f["h"]),
-                              pos=pos, on_close=lambda: self.win.withdraw())
+                              pos=pos, menubar=True, on_close=lambda: self.win.withdraw())
+        self.bar = self.win.menubar            # previews the form's menu, when it has one
+        self.bar.pack_forget()
+        self.win.set_client_size(f["w"], f["h"])
         self.surface = s = tk.Canvas(self.win.body, highlightthickness=0, bd=0)
         s.pack(fill="both", expand=True)
         self.widgets = {}            # control name -> widget
@@ -1076,7 +1889,7 @@ class Designer:
         s.bind("<ButtonPress-1>", self._surface_press)
         s.bind("<B1-Motion>", self._motion)
         s.bind("<ButtonRelease-1>", self._release)
-        s.bind("<Double-Button-1>", lambda e: ide.show_code("Form", "load"))
+        s.bind("<Double-Button-1>", lambda e: ide.show_code(ide.project.form_object(), "load"))
         s.bind("<ButtonPress-2>", self._context)
         s.bind("<ButtonPress-3>", self._context)
         s.bind_class(DESIGN_TAG, "<ButtonPress-1>", self._ctl_press)
@@ -1110,6 +1923,13 @@ class Designer:
         s = self.surface
         th = ru.get_theme()
         bg = th.colors["window"]
+        back = self.ide.project.form.get("back")
+        if back:
+            try:
+                s.winfo_rgb(back)
+                bg = back
+            except tk.TclError:
+                pass
         dot = th.colors["shade"] if th.colors["shade"].lower() != bg.lower() else th.colors["fg"]
         s.configure(bg=bg)
         d.clear(s)
@@ -1124,19 +1944,67 @@ class Designer:
             f["w"], f["h"] = e.width, e.height
             self.ide.form_resized()
 
+    # ---- the menu bar preview ---------------------------------------------------
+    def refresh_menu(self):
+        """Show the form's menu bar above it (a preview: the menus open, but do
+        nothing), or hide the bar when the form has no menu."""
+        f = self.ide.project.form
+        items = clean_menu(f["menu"])
+        bar = self.bar
+        bar.menus.clear()
+        menus = {}
+        for i, m in enumerate(items):
+            lvl = m["level"]
+            cap = m["caption"] or m["name"]
+            if lvl == 0:
+                menus[0] = bar.add_menu(cap)
+                continue
+            parent = menus[lvl - 1]
+            if m["caption"] == "-":
+                parent.add_separator()
+            elif menu_has_kids(items, i):
+                sub = ru.RMenu(cap)
+                parent.add_cascade(cap, sub)
+                menus[lvl] = sub
+            else:
+                parent.add_command(cap, accelerator=m["shortcut"],
+                                   state="normal" if m["enabled"] else "disabled")
+        shown = bool(bar.winfo_manager())
+        if items and not shown:
+            bar.pack(side="top", fill="x", before=self.win.body)
+        elif not items and shown:
+            bar.pack_forget()
+        bar.redraw_soon()
+        self.set_form_size()
+
+    def set_form_size(self):
+        """Give the window the form's size (plus room for the menu bar, if showing)."""
+        f = self.ide.project.form
+        extra = ru.get_theme().menubar_height() if self.bar.winfo_manager() else 0
+        self.win.update_idletasks()
+        self.win.set_client_size(f["w"], f["h"] + extra)
+
     # ---- building ---------------------------------------------------------------
     def rebuild(self):
         """Recreate every control widget from the project."""
         for w in self.widgets.values():
-            w.destroy()
+            try:
+                w.destroy()
+            except tk.TclError:
+                pass
         self.widgets = {}
-        for c in self.ide.project.controls:
+        for c in ordered(self.ide.project.controls):
             self.add_widget(c)
         self.restack()
         self.show_selection()
 
+    def body_of(self, c):
+        """The widget control ``c`` goes in: the form's surface, or a Frame's body."""
+        holder = self.widgets.get(c.get("parent") or "")
+        return holder.body if holder is not None and hasattr(holder, "body") else self.surface
+
     def add_widget(self, c):
-        w = make_widget(self.surface, c)
+        w = make_widget(self.body_of(c), c)
         for sub in all_widgets(w):
             sub.bindtags((DESIGN_TAG,) + sub.bindtags())
         w._builder_name = c["name"]
@@ -1146,6 +2014,9 @@ class Designer:
 
     def refresh(self, c, old_name=None):
         """Rebuild one control (after a property change)."""
+        if c["kind"] in CONTAINERS:          # what is inside goes with it
+            self.rebuild()
+            return
         w = self.widgets.pop(old_name or c["name"], None)
         if w is not None:
             w.destroy()
@@ -1160,12 +2031,55 @@ class Designer:
 
     def restack(self):
         ctrls = self.ide.project.controls
-        for c in sorted(ctrls, key=lambda c: c["kind"] != "GroupBox"):
+        for c in sorted(ctrls, key=lambda c: c["kind"] not in CONTAINERS):
             w = self.widgets.get(c["name"])
             if w is not None:
                 tk.Misc.lift(w)
         for fr in list(self.handles.values()) + self.band:
             tk.Misc.lift(fr)
+
+    # ---- where things are (a control inside a Frame is placed relative to it) --------
+    def origin(self, c):
+        """Where control ``c``'s top-left corner is on the form's surface."""
+        x, y = c["x"], c["y"]
+        p, hops = self.ide.project.find(c.get("parent") or ""), 0
+        while p is not None and hops < 16:
+            l, t = ru.get_theme().group_insets(p["text"])[:2]
+            x += p["x"] + l
+            y += p["y"] + t
+            p, hops = self.ide.project.find(p.get("parent") or ""), hops + 1
+        return x, y
+
+    def inner_origin(self, box):
+        """Where a Frame's inside starts, on the surface."""
+        x, y = self.origin(box)
+        l, t = ru.get_theme().group_insets(box["text"])[:2]
+        return x + l, y + t
+
+    def container_at(self, x, y, exclude=None):
+        """The innermost Frame holding the surface point (not ``exclude`` or what
+        is inside it), or None."""
+        proj = self.ide.project
+        banned = set()
+        if exclude is not None:
+            banned = {exclude["name"]} | {c["name"] for c in proj.descendants(exclude)}
+        best, area = None, None
+        for c in proj.controls:
+            if c["kind"] not in CONTAINERS or c["name"] in banned:
+                continue
+            ox, oy = self.origin(c)
+            if ox <= x < ox + c["w"] and oy <= y < oy + c["h"]:
+                a = c["w"] * c["h"]
+                if best is None or a < area:
+                    best, area = c, a
+        return best
+
+    def reparent(self, c, parent):
+        """Move ``c`` into Frame ``parent`` (None = the form), keeping it where it is."""
+        ox, oy = self.origin(c)
+        c["parent"] = parent["name"] if parent else ""
+        nx, ny = self.inner_origin(parent) if parent else (0, 0)
+        c["x"], c["y"] = max(0, snap(ox - nx)), max(0, snap(oy - ny))
 
     def show_selection(self):
         c = self.ide.selected
@@ -1173,7 +2087,8 @@ class Designer:
             for fr in self.handles.values():
                 fr.place_forget()
             return
-        x1, y1, x2, y2 = c["x"], c["y"], c["x"] + c["w"], c["y"] + c["h"]
+        ox, oy = self.origin(c)
+        x1, y1, x2, y2 = ox, oy, ox + c["w"], oy + c["h"]
         mx, my = (x1 + x2) // 2, (y1 + y2) // 2
         spots = dict(nw=(x1, y1), n=(mx, y1), ne=(x2, y1), e=(x2, my), se=(x2, y2),
                      s=(mx, y2), sw=(x1, y2), w=(x1, my))
@@ -1219,6 +2134,7 @@ class Designer:
         c = self.control_of(e.widget)
         if self.ide.tool != "Pointer" or c is None:
             self._drag = dict(mode="draw", x0=snap(x), y0=snap(y))
+            self._show_band(snap(x), snap(y), snap(x), snap(y))
             return "break"
         self.ide.select(c)
         self._drag = dict(mode="move", ctrl=c, x0=x, y0=y, ox=c["x"], oy=c["y"],
@@ -1256,11 +2172,22 @@ class Designer:
             kind = self.ide.tool
             if kind == "Pointer":
                 return "break"
+            left, top = (x1, y1) if w < GRID or h < GRID else (min(x1, x2), min(y1, y2))
+            box = None if kind == "Timer" else self.container_at(left, top)
+            ox, oy = self.inner_origin(box) if box else (0, 0)
+            name = box["name"] if box else ""
             if w < GRID or h < GRID:           # a click: default size at that spot
-                self.ide.new_control(kind, x1, y1)
+                self.ide.new_control(kind, left - ox, top - oy, parent=name)
             else:
-                self.ide.new_control(kind, min(x1, x2), min(y1, y2), w, h)
+                self.ide.new_control(kind, left - ox, top - oy, w, h, parent=name)
         elif dr["moved"]:
+            c = dr["ctrl"]
+            if c["kind"] != "Timer":
+                ox, oy = self.origin(c)
+                box = self.container_at(ox + c["w"] // 2, oy + c["h"] // 2, exclude=c)
+                if (box["name"] if box else "") != (c.get("parent") or ""):
+                    self.reparent(c, box)            # dragged into or out of a Frame
+                    self.surface.after_idle(self.rebuild)
             self.ide.changed(dr["before"])
         return "break"
 
@@ -1290,9 +2217,12 @@ class Designer:
             m.add_command("Bring to Front", command=lambda: self.ide.restack_control(True))
             m.add_command("Send to Back", command=lambda: self.ide.restack_control(False))
         else:
-            m.add_command("View Code", command=lambda: self.ide.show_code("Form", "load"))
+            m.add_command("View Code", command=lambda: self.ide.show_code(
+                self.ide.project.form_object(), "load"))
             m.add_command("Paste", command=self.ide.paste,
                           state="normal" if self.ide.clipboard else "disabled")
+            m.add_separator()
+            m.add_command("Menu Editor…", command=self.ide.menu_editor)
         m.popup(self.surface, e)
         return "break"
 
@@ -1398,25 +2328,34 @@ class PropertySheet:
         self.editors = {}
         if target is None:
             f = self.ide.project.form
+            first = self.ide.project.current == 0
             props = [("name", f["name"]), ("title", f["title"]), ("w", f["w"]),
-                     ("h", f["h"]), ("resizable", f["resizable"]), ("theme", f["theme"]),
-                     ("icon", f["icon"])]
-            self.hint.set("Double-click the form to write Form_load.\nIn code: Form.title, "
-                          ".width, .height, .close(); msgbox(), inputbox()\n"
-                          "The icon is the program's picture on the RetroUI desktop "
-                          "(File > Add to Desktop).")
+                     ("h", f["h"]), ("resizable", f["resizable"]), ("center", f["center"]),
+                     ("back", f["back"]), ("theme", f["theme"]), ("icon", f["icon"]),
+                     ("menu", len(f["menu"]))]
+            obj = self.ide.project.form_object()
+            self.hint.set("Double-click the form to write %s_load.\nIn code: %s.title, "
+                          ".width, .height, .show(), .hide(), .close(); msgbox(), inputbox()\n"
+                          "%s"
+                          % (obj, obj, "This is the startup form (Form in code)." if first else
+                             "Open it from code with %s.show()." % obj))
         else:
             spec = KINDS[target["kind"]]
             props = [("name", target["name"])] + [(k, target[k]) for k in spec["props"]]
             props += [(k, target[k]) for k in ("x", "y", "w", "h")]
             if target["kind"] == "Timer":
                 props = props[:-2]
-            ev = ", ".join(spec["events"])
-            hint = ("Events: %s.  Double-click the control to write its code." % ev
-                    if spec["events"] else "This control has no events.")
+            evs = kind_events(target["kind"])
+            main = ", ".join(spec["events"])
+            hint = ("Main events: %s (double-click the control).  Also: key, mouse and "
+                    "focus events in the Code window's Event menu." % main
+                    if spec["events"] else "Events (mouse...) are in the Code window's "
+                    "Event menu." if len(evs) else "This control has no events.")
             hint += "\nIn code: %s.%s" % (target["name"], ", .".join(CODE_PROPS[target["kind"]]))
-            if target["kind"] == "ListBox":
+            if target["kind"] in ("ListBox", "ComboBox"):
                 hint += "\nItems are separated by commas."
+            if target["kind"] in CONTAINERS:
+                hint += "\nDrag controls into it to put them inside."
             self.hint.set(hint)
         for row, (key, value) in enumerate(props):
             ru.RLabel(self.rows, text=LABELS.get(key, key), anchor="w").grid(
@@ -1424,6 +2363,34 @@ class PropertySheet:
             self.editors[key] = self._editor(row, key, value)
 
     def _editor(self, row, key, value):
+        if key == "menu":
+            fr = ru.RFrame(self.rows)
+            fr.grid(row=row, column=1, sticky="w", pady=2)
+            ru.RButton(fr, text="Edit…", command=self.ide.menu_editor).pack(side="left")
+            ru.RLabel(fr, text="%d item%s" % (value, "" if value == 1 else "s"),
+                      font_key="small").pack(side="left", padx=6)
+            return ("custom", fr, None)
+        if key == "picture":
+            fr = ru.RFrame(self.rows)
+            fr.grid(row=row, column=1, sticky="w", pady=2)
+            ru.RButton(fr, text="Choose…", command=self.ide.choose_picture).pack(side="left")
+            ru.RButton(fr, text="Clear", command=lambda: self.set("picture", ""),
+                       state="normal" if value else "disabled").pack(side="left", padx=(4, 0))
+            return ("custom", fr, None)
+        if key in ("back", "fore"):
+            fr = ru.RFrame(self.rows)
+            fr.grid(row=row, column=1, sticky="ew", pady=2)
+            e = ru.REntry(fr, width=9)
+            e.insert(0, str(value))
+            e.pack(side="left", fill="x", expand=True)
+            e.bind("<Return>", lambda ev, k=key: (self.commit(k), "break")[1])
+            e.bind("<FocusOut>", lambda ev, k=key: self.commit(k), add="+")
+            e.bind("<Escape>", lambda ev, k=key: self.revert(k))
+            self.ide.bind_keys(e)
+            ru.RButton(fr, text="…", command=lambda k=key, en=e: self._pick_color(k, en)
+                       ).pack(side="left", padx=(4, 0))
+            return ("str", e, None)
+
         if key == "icon":
             fr = ru.RFrame(self.rows)
             fr.grid(row=row, column=1, sticky="w", pady=2)
@@ -1468,6 +2435,19 @@ class PropertySheet:
         e.bind("<Escape>", lambda ev, k=key: self.revert(k))
         self.ide.bind_keys(e)
         return ("int" if isinstance(value, int) else "str", e, None)
+
+    def _pick_color(self, key, entry):
+        self.commit_all()
+        cur = entry.get().strip()
+        try:
+            self.win.winfo_rgb(cur)
+        except tk.TclError:
+            cur = "#000000"
+        colour = ru.ask_color(cur if cur.startswith("#") else "#000000", parent=self.win)
+        if colour:
+            entry.delete(0, "end")
+            entry.insert(0, colour)
+            self.commit(key)
 
     def current(self, key):
         t = self.target
@@ -1561,6 +2541,7 @@ class CodeWindow:
         t.bind("<ISO_Left_Tab>", self._dedent)
         t.bind("<BackSpace>", self._backspace)
         t.bind("<<Modified>>", self._modified)
+        t.bind("<F9>", lambda e: (self.toggle_breakpoint(), "break")[1])
         t.bind("<KeyRelease>", lambda e: self._where(), add="+")
         t.bind("<ButtonRelease-1>", lambda e: self._where(), add="+")
         self._pending = None
@@ -1593,6 +2574,10 @@ class CodeWindow:
         t.tag_configure("comment", foreground=theme.colors["shade"] if mono else "#2f7d32",
                         font=(fam, size, "italic"))
         t.tag_configure("error", background="#ffd0d0" if not mono else theme.colors["shade"])
+        t.tag_configure("bp", background="#f4a6a6" if not mono else theme.colors["shade"])
+        t.tag_configure("current", background="#fff2a8" if not mono else theme.colors["select"],
+                        foreground=theme.colors["fg"] if not mono else theme.colors["select_fg"])
+        t.tag_raise("current")
         t.tag_raise("sel")
 
     def highlight(self):
@@ -1614,16 +2599,59 @@ class CodeWindow:
 
     # ---- object / event menus -------------------------------------------------------
     def objects(self):
-        return ["Form"] + [c["name"] for c in self.ide.project.controls
-                           if KINDS[c["kind"]]["events"]]
+        p = self.ide.project
+        items = p.form["menu"]
+        return [p.form_object()] + [c["name"] for c in p.controls if kind_events(c["kind"])] + \
+            [m["name"] for i, m in enumerate(items) if clickable(items, i)]
 
     def refresh_menus(self, obj=None, event=None):
         objs = self.objects()
         if obj is None:
             obj = objs[self.obj.index] if self.obj.index < len(self.obj.choices) and \
-                self.obj.choices[self.obj.index] in objs else "Form"
+                self.obj.choices[self.obj.index] in objs else objs[0]
         self.obj.set_choices(objs, objs.index(obj) if obj in objs else 0)
         self._fill_events(obj, event)
+
+    # ---- breakpoints and the line being run -----------------------------------------------
+    def toggle_breakpoint(self, line=None):
+        t = self.text
+        line = line or int(t.index("insert").split(".")[0])
+        a, b = "%d.0" % line, "%d.0 lineend + 1 chars" % line
+        if "bp" in t.tag_names(a):
+            t.tag_remove("bp", a, b)
+        else:
+            t.tag_add("bp", a, b)
+        self.ide.breakpoints_changed()
+
+    def breakpoints(self):
+        """The lines (1-based) that have a breakpoint."""
+        t, lines = self.text, set()
+        ranges = [str(r) for r in t.tag_ranges("bp")]
+        for a, b in zip(ranges[::2], ranges[1::2]):
+            la, (lb, cb) = int(a.split(".")[0]), map(int, b.split("."))
+            for ln in range(la, lb + (0 if cb == 0 else 1)):
+                lines.add(ln)
+        return sorted(lines)
+
+    def set_breakpoints(self, lines):
+        t = self.text
+        t.tag_remove("bp", "1.0", "end")
+        for ln in lines:
+            t.tag_add("bp", "%d.0" % ln, "%d.0 lineend + 1 chars" % ln)
+
+    def clear_breakpoints(self):
+        self.text.tag_remove("bp", "1.0", "end")
+        self.ide.breakpoints_changed()
+
+    def show_current(self, line):
+        """Mark ``line`` as the one the program has stopped at."""
+        t = self.text
+        t.tag_remove("current", "1.0", "end")
+        if line:
+            t.tag_add("current", "%d.0" % line, "%d.0 lineend + 1 chars" % line)
+            t.mark_set("insert", "%d.0" % line)
+            t.see("%d.0" % line)
+            self._where()
 
     def _fill_events(self, obj, event=None):
         evs = list(self.ide.project.events_of(obj))
@@ -1760,6 +2788,532 @@ class OutputWindow:
 
 
 # ==========================================================================
+# The debugger: a harness that runs the program, and the window that shows it
+# ==========================================================================
+# Builder starts a program being debugged as
+#     python3 _retroui_debug.py PROGRAM.py [theme]
+# with RETROUI_DEBUG = {"fd": N, "ranges": [[first, last], ...], "breaks": [...], "step": bool}
+# (line numbers are lines of PROGRAM.py; ranges are where the user's code is).  The
+# harness writes one JSON message per line to file descriptor N and reads JSON
+# commands from its standard input, so the program's own output stays on stdout.
+DEBUGGER = r'''
+import contextlib
+import io
+import json
+import os
+import queue
+import runpy
+import sys
+import threading
+import traceback
+
+SCRIPT = os.path.abspath(sys.argv[1])
+CFG = json.loads(os.environ["RETROUI_DEBUG"])
+OUT = os.fdopen(int(CFG["fd"]), "w", buffering=1, encoding="utf-8")
+RANGES = [tuple(r) for r in CFG["ranges"]]
+SIMPLE = (int, float, str, bool, list, tuple, dict, set, bytes, type(None))
+
+
+def depth(frame):
+    n = 0
+    while frame is not None:
+        n += 1
+        frame = frame.f_back
+    return n
+
+
+def short(value, limit=120):
+    try:
+        text = repr(value)
+    except Exception:
+        text = "<%s>" % type(value).__name__
+    return text if len(text) <= limit else text[:limit - 1] + "..."
+
+
+class Debugger:
+    def __init__(self):
+        self.breaks = set(CFG["breaks"])
+        self.mode = "into" if CFG.get("step") else "run"      # run, into, over or out
+        self.limit = 0                                        # stack depth stepping is relative to
+        self.commands = queue.Queue()
+        self.polling = False
+
+    def send(self, **msg):
+        OUT.write(json.dumps(msg) + "\n")
+
+    def user_code(self, line):
+        return any(a <= line <= b for a, b in RANGES)
+
+    # tracing: only the user's own procedures are traced, everything else runs at full speed
+    def trace(self, frame, event, arg):
+        if frame.f_code.co_filename != SCRIPT or not self.user_code(frame.f_lineno):
+            return None
+        if not self.polling:
+            self.start_polling()
+        return self.line
+
+    def line(self, frame, event, arg):
+        if event == "line":
+            n, mode = frame.f_lineno, self.mode
+            if n in self.breaks or mode == "into" \
+                    or (mode == "over" and depth(frame) <= self.limit) \
+                    or (mode == "out" and depth(frame) < self.limit):
+                self.pause(frame)
+        return self.line
+
+    def pause(self, frame):
+        self.send(event="paused", line=frame.f_lineno, name=frame.f_code.co_name,
+                  locals=self.variables(frame.f_locals, True),
+                  globals=self.variables(frame.f_globals, False), stack=self.stack(frame))
+        while True:
+            cmd = self.commands.get()
+            what = cmd.get("cmd")
+            if what in ("continue", "into", "over", "out"):
+                self.mode = {"continue": "run", "into": "into", "over": "over",
+                             "out": "out"}[what]
+                self.limit = depth(frame)
+                break
+            if what == "eval":
+                self.evaluate(cmd.get("expr", ""), frame)
+            elif what == "stop":
+                os._exit(0)
+        self.send(event="resumed")
+
+    def variables(self, scope, local):
+        out = []
+        for name, value in list(scope.items()):
+            if name.startswith("__"):
+                continue
+            if not local and (name.startswith("_") or not isinstance(value, SIMPLE)):
+                continue
+            out.append([name, short(value)])
+        return out[:200]
+
+    def stack(self, frame):
+        out = []
+        while frame is not None:
+            code = frame.f_code
+            if code.co_filename == SCRIPT and self.user_code(code.co_firstlineno):
+                out.append([code.co_name, frame.f_lineno])
+            frame = frame.f_back
+        return out
+
+    def evaluate(self, expr, frame=None):
+        """Run ``expr`` (an expression, or statements) in the stopped frame, or
+        among the program's globals, and send what it printed or gave."""
+        main = vars(sys.modules["__main__"])
+        glob = frame.f_globals if frame is not None else main
+        loc = frame.f_locals if frame is not None else main
+        buf, text = io.StringIO(), ""
+        try:
+            with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
+                try:
+                    code = compile(expr, "<immediate>", "eval")
+                except SyntaxError:
+                    code = None
+                if code is not None:
+                    result = eval(code, glob, loc)
+                    if result is not None:
+                        text = repr(result)
+                else:
+                    exec(compile(expr, "<immediate>", "exec"), glob, loc)
+        except BaseException as e:
+            text = "%s: %s" % (type(e).__name__, e)
+        self.send(event="result", expr=expr, text=buf.getvalue() + text)
+
+    # while the program runs, answer commands from the Tk event loop
+    def start_polling(self):
+        try:
+            import tkinter
+            root = tkinter._default_root
+        except Exception:
+            root = None
+        if root is None:
+            return
+        self.polling = True
+
+        def poll():
+            try:
+                while True:
+                    cmd = self.commands.get_nowait()
+                    what = cmd.get("cmd")
+                    if what == "eval":
+                        self.evaluate(cmd.get("expr", ""))
+                    elif what == "break":
+                        self.mode = "into"
+                    elif what == "stop":
+                        os._exit(0)
+            except queue.Empty:
+                pass
+            root.after(120, poll)
+        root.after(120, poll)
+
+
+def read_commands(dbg):
+    for raw in sys.stdin:
+        try:
+            cmd = json.loads(raw)
+        except ValueError:
+            continue
+        if cmd.get("cmd") == "breaks":
+            dbg.breaks = set(cmd.get("lines", []))
+        else:
+            dbg.commands.put(cmd)
+    os._exit(0)                       # Builder went away
+
+
+def main():
+    dbg = Debugger()
+    threading.Thread(target=read_commands, args=(dbg,), daemon=True).start()
+    sys.argv = [SCRIPT] + sys.argv[2:]
+    sys.path.insert(0, os.path.dirname(SCRIPT))
+    dbg.send(event="started")
+    sys.settrace(dbg.trace)
+    try:
+        runpy.run_path(SCRIPT, run_name="__main__")
+    except SystemExit:
+        raise
+    except BaseException as e:
+        sys.settrace(None)
+        tb = e.__traceback__
+        while tb is not None and tb.tb_frame.f_code.co_filename != SCRIPT:
+            tb = tb.tb_next
+        sys.stderr.write("Traceback (most recent call last):\n")
+        traceback.print_tb(tb, file=sys.stderr)
+        sys.stderr.write("".join(traceback.format_exception_only(type(e), e)))
+        sys.stderr.flush()
+        os._exit(1)
+    finally:
+        sys.settrace(None)
+    dbg.send(event="finished")
+
+
+main()
+'''
+
+
+class DebugMessage(dict):
+    """A message from the program being debugged (as opposed to its output)."""
+
+
+class DebugWindow:
+    """The variables and call stack of the stopped program, and the Immediate pane."""
+
+    def __init__(self, ide, pos):
+        self.ide = ide
+        self.win = ru.RWindow(ide.app, "Debug", size=(380, 400), pos=pos,
+                              on_close=lambda: self.win.withdraw())
+        body = self.win.body
+        self.where = tk.StringVar(value="The program isn't running.")
+        ru.RLabel(body, textvariable=self.where, font_key="small", anchor="w", justify="left",
+                  wraplength=360).pack(fill="x", padx=8, pady=(6, 2))
+        ru.RLabel(body, text="Variables", anchor="w").pack(fill="x", padx=8)
+        self.vars = ru.ScrolledListbox(body, height=7, exportselection=False)
+        self.vars.pack(fill="both", expand=True, padx=6)
+        ru.RLabel(body, text="Immediate  (type an expression or a statement, then Return)",
+                  anchor="w", font_key="small").pack(fill="x", padx=8, pady=(6, 0))
+        self.out = ru.ScrolledText(body, wrap="word", height=6)
+        self.out.pack(fill="both", expand=True, padx=6)
+        self.out.text.configure(state="disabled")
+        self.entry = ru.REntry(body)
+        self.entry.pack(fill="x", padx=6, pady=6)
+        self.entry.bind("<Return>", self._run)
+        self.entry.bind("<Up>", lambda e: self._history(-1))
+        self.entry.bind("<Down>", lambda e: self._history(1))
+        self.history, self.pos = [], 0
+        ide.bind_keys(self.entry)
+
+    def _run(self, e=None):
+        expr = self.entry.get().strip()
+        if not expr:
+            return "break"
+        self.history.append(expr)
+        self.pos = len(self.history)
+        self.entry.delete(0, "end")
+        self.echo("> " + expr)
+        self.ide.immediate(expr)
+        return "break"
+
+    def _history(self, step):
+        if not self.history:
+            return "break"
+        self.pos = max(0, min(len(self.history), self.pos + step))
+        self.entry.delete(0, "end")
+        if self.pos < len(self.history):
+            self.entry.insert(0, self.history[self.pos])
+        return "break"
+
+    def echo(self, text):
+        t = self.out.text
+        t.configure(state="normal")
+        t.insert("end", text.rstrip("\n") + "\n" if text else "")
+        t.see("end")
+        t.configure(state="disabled")
+
+    def show_stopped(self, name, form_line, stack, local_vars, global_vars):
+        """The program stopped in procedure ``name`` at ``form_line``."""
+        self.where.set("Stopped in %s, line %s.   Call stack: %s" % (
+            name, form_line, " < ".join("%s (%s)" % s for s in stack) or name))
+        lb = self.vars.listbox
+        lb.delete(0, "end")
+        for n, v in local_vars:
+            lb.insert("end", "%s = %s" % (n, v))
+        for n, v in global_vars:
+            lb.insert("end", "global %s = %s" % (n, v))
+
+    def running(self):
+        self.where.set("Running…   Break (Run menu) stops it again.")
+        self.vars.listbox.delete(0, "end")
+
+    def ended(self):
+        self.where.set("The program isn't running.")
+        self.vars.listbox.delete(0, "end")
+
+
+# ==========================================================================
+# Menu Editor
+# ==========================================================================
+class MenuEditor:
+    """The form's menu as a list of items, each indented by its level: level 0
+    items are the menus on the bar, deeper ones their entries and sub-menus.
+    A caption of "-" is a separator."""
+
+    def __init__(self, ide):
+        self.ide = ide
+        self.items = []
+        for m in ide.project.form["menu"]:
+            it = dict(m)
+            it["_old"] = m["name"]
+            self.items.append(it)
+        self.cur = None
+        self._loading = False
+        self.ok_pressed = False
+        win = self.win = ru.RWindow(ide.app, "Menu Editor - %s" % ide.project.form["name"],
+                                    size=(580, 340), resizable=False, modal=True,
+                                    owner=ide.designer.win, on_close=self.cancel)
+        body = win.body
+        main = ru.RFrame(body)
+        main.pack(fill="both", expand=True, padx=8, pady=8)
+        left = ru.RFrame(main)
+        left.pack(side="left", fill="both", expand=True)
+        self.list = ru.ScrolledListbox(left, width=30, height=12, exportselection=False)
+        self.list.pack(fill="both", expand=True)
+        self.list.listbox.bind("<<ListboxSelect>>", lambda e: self.picked())
+        right = ru.RFrame(main)
+        right.pack(side="left", fill="y", padx=(10, 0))
+        v = self.v = dict(caption=tk.StringVar(win), name=tk.StringVar(win),
+                          shortcut=tk.StringVar(win), enabled=tk.IntVar(win),
+                          checkable=tk.IntVar(win), checked=tk.IntVar(win))
+        self.fields = {}
+        for row, (key, label) in enumerate((("caption", "Caption"), ("name", "Name"),
+                                            ("shortcut", "Shortcut"))):
+            ru.RLabel(right, text=label, anchor="w").grid(row=row, column=0, sticky="w", pady=2)
+            e = self.fields[key] = ru.REntry(right, width=20, textvariable=v[key])
+            e.grid(row=row, column=1, sticky="ew", pady=2, padx=(6, 0))
+            ide.bind_keys(e)
+        ru.RLabel(right, text="e.g. Cmd+O.  Caption “-” makes a separator.", font_key="small",
+                  anchor="w").grid(row=3, column=0, columnspan=2, sticky="w")
+        for row, (key, label) in enumerate((("enabled", "Enabled"), ("checkable", "Checkable"),
+                                            ("checked", "Checked")), 4):
+            ru.RCheckbutton(right, text=label, variable=v[key],
+                            command=self.store).grid(row=row, column=0, columnspan=2, sticky="w")
+        right.grid_columnconfigure(1, weight=1)
+        v["caption"].trace_add("write", lambda *a: self._caption_typed())
+        v["name"].trace_add("write", lambda *a: self._name_typed())
+        v["shortcut"].trace_add("write", lambda *a: self.store())
+        bar = ru.RFrame(body)
+        bar.pack(fill="x", padx=8, pady=(0, 8))
+        for text, cmd in (("←", self.outdent), ("→", self.indent), ("↑", self.up),
+                          ("↓", self.down), ("Next", self.add), ("Insert", self.insert),
+                          ("Delete", self.delete)):
+            ru.RButton(bar, text=text, command=cmd, min_width=36).pack(side="left", padx=(0, 4))
+        ru.RButton(bar, text="Cancel", min_width=60, command=self.cancel).pack(side="right")
+        ru.RButton(bar, text="OK", default=True, min_width=60, command=self.ok).pack(
+            side="right", padx=(0, 6))
+        self.refresh(0 if self.items else None)
+        win.center(ide.designer.win)
+
+    def run(self):
+        self.win.wait_window()
+        return self.ok_pressed
+
+    # ---- the list -----------------------------------------------------------------------
+    def normalize(self):
+        prev = -1
+        for it in self.items:
+            it["level"] = max(0, min(it["level"], prev + 1, 3))
+            if it["level"] == 0 and it["caption"] == "-":
+                it["caption"] = it["name"] or "Menu"
+            prev = it["level"]
+
+    def refresh(self, select=None):
+        self.normalize()
+        lb = self.list.listbox
+        lb.delete(0, "end")
+        for it in self.items:
+            text = "— — — — —" if it["caption"] == "-" else (it["caption"] or "(no caption)")
+            if it["checkable"]:
+                text = ("✓ " if it["checked"] else "  ") + text
+            lb.insert("end", "      " * it["level"] + text)
+        self.cur = select if select is not None and 0 <= select < len(self.items) else None
+        if self.cur is not None:
+            lb.selection_set(self.cur)
+            lb.see(self.cur)
+        self.load()
+
+    def load(self):
+        self._loading = True
+        it = self.items[self.cur] if self.cur is not None else None
+        for key in ("caption", "name", "shortcut"):
+            self.v[key].set(it[key] if it else "")
+        for key in ("enabled", "checkable", "checked"):
+            self.v[key].set(int(it[key]) if it else 0)
+        self._loading = False
+
+    def picked(self):
+        sel = self.list.listbox.curselection()
+        self.cur = sel[0] if sel else None
+        self.load()
+
+    # ---- editing the current item ------------------------------------------------------
+    def taken(self, me=None):
+        """Names the item can't use: everything else's in the program."""
+        proj = self.ide.project
+        used = set(proj.all_names()) - {m["name"] for m in proj.form["menu"]}
+        return used | {it["name"] for it in self.items if it is not me}
+
+    def auto_name(self, caption, me):
+        base = "mnu" + re.sub(r"\W", "", caption.title().replace(" ", ""))
+        base = base if base != "mnu" else "mnuItem"
+        names, n, i = self.taken(me), base, 2
+        while n in names:
+            n, i = "%s%d" % (base, i), i + 1
+        return n
+
+    def store(self):
+        if self._loading or self.cur is None:
+            return
+        it = self.items[self.cur]
+        it.update(caption=self.v["caption"].get(), name=self.v["name"].get().strip(),
+                  shortcut=self.v["shortcut"].get().strip(),
+                  enabled=bool(self.v["enabled"].get()), checkable=bool(self.v["checkable"].get()),
+                  checked=bool(self.v["checked"].get()))
+        lb = self.list.listbox
+        text = "— — — — —" if it["caption"] == "-" else (it["caption"] or "(no caption)")
+        if it["checkable"]:
+            text = ("✓ " if it["checked"] else "  ") + text
+        lb.delete(self.cur)
+        lb.insert(self.cur, "      " * it["level"] + text)
+        lb.selection_set(self.cur)
+
+    def _caption_typed(self):
+        if self._loading or self.cur is None:
+            return
+        it = self.items[self.cur]
+        if it.get("_auto", not it["name"]):          # the name follows the caption until edited
+            name = self.auto_name(self.v["caption"].get(), it)
+            self._loading = True
+            self.v["name"].set(name)
+            self._loading = False
+            it["_auto"] = True
+        self.store()
+
+    def _name_typed(self):
+        if self._loading or self.cur is None:
+            return
+        self.items[self.cur]["_auto"] = False
+        self.store()
+
+    def _new(self, level):
+        it = new_menu_item("", "", level)
+        it["name"] = self.auto_name("", it)
+        it["_old"] = None
+        it["_auto"] = True
+        return it
+
+    def add(self):
+        """A new item after the chosen one, at its level."""
+        at = (self.cur + 1) if self.cur is not None else len(self.items)
+        level = self.items[self.cur]["level"] if self.cur is not None else 0
+        self.items.insert(at, self._new(level))
+        self.refresh(at)
+        self.fields["caption"].focus_set()
+
+    def insert(self):
+        at = self.cur if self.cur is not None else len(self.items)
+        level = self.items[self.cur]["level"] if self.cur is not None else 0
+        self.items.insert(at, self._new(level))
+        self.refresh(at)
+        self.fields["caption"].focus_set()
+
+    def delete(self):
+        if self.cur is None:
+            return
+        del self.items[self.cur]
+        self.refresh(min(self.cur, len(self.items) - 1) if self.items else None)
+
+    def indent(self):
+        i = self.cur
+        if i is not None and i > 0 and self.items[i]["level"] <= self.items[i - 1]["level"]:
+            self.items[i]["level"] += 1
+            self.refresh(i)
+
+    def outdent(self):
+        i = self.cur
+        if i is not None and self.items[i]["level"] > 0:
+            self.items[i]["level"] -= 1
+            self.refresh(i)
+
+    def up(self):
+        i = self.cur
+        if i:
+            self.items[i - 1], self.items[i] = self.items[i], self.items[i - 1]
+            self.refresh(i - 1)
+
+    def down(self):
+        i = self.cur
+        if i is not None and i < len(self.items) - 1:
+            self.items[i + 1], self.items[i] = self.items[i], self.items[i + 1]
+            self.refresh(i + 1)
+
+    # ---- finishing -----------------------------------------------------------------------
+    def problem(self):
+        """(index, why) of the first thing wrong with the menu, or None."""
+        proj = self.ide.project
+        seen = set(proj.all_names()) - {m["name"] for m in proj.form["menu"]}
+        for i, it in enumerate(self.items):
+            if not it["caption"]:
+                return i, "Every item needs a caption (use “-” for a separator)."
+            n = it["name"]
+            if not n.isidentifier() or keyword.iskeyword(n):
+                return i, "“%s” isn't a valid name.  Use letters, digits and _, starting " \
+                          "with a letter." % n
+            if n.startswith("_") or n in RESERVED:
+                return i, "“%s” is already used by Python or Builder; please pick another " \
+                          "name." % n
+            if n in seen:
+                return i, "There is already something called “%s”." % n
+            seen.add(n)
+        return None
+
+    def ok(self):
+        why = self.problem()
+        if why:
+            i, text = why
+            self.refresh(i)
+            ru.alert(text, title="Menu Editor", icon="caution", parent=self.win)
+            return
+        renames = [(it["_old"], it["name"]) for it in self.items
+                   if it.get("_old") and it["_old"] != it["name"]]
+        self.ide.set_menu(self.items, renames)
+        self.ok_pressed = True
+        self.win.destroy()
+
+    def cancel(self):
+        self.win.destroy()
+
+
+# ==========================================================================
 # The environment
 # ==========================================================================
 class Builder:
@@ -1773,9 +3327,11 @@ class Builder:
         self.history, self.future = [], []
         self.clipboard = None
         self.proc = None
+        self.debug = None               # the debugging session of the running program
+        self.bps = {}                   # form index -> breakpoint lines, for forms not showing
         self.output_q = queue.Queue()
         self._run_dir = None
-        self._code_offset = 0
+        self._ranges = [(0, 0)]         # where each form's code is in the program last run
 
         sw = app.root.winfo_screenwidth()
         top = app.top_margin() + 30
@@ -1801,8 +3357,10 @@ class Builder:
         self.code = CodeWindow(self, (fx + 24, cy))
         self.output = OutputWindow(self, (fx + 48, min(cy + 200, sh - 220)))
         self.output.win.withdraw()
+        self.debug_win = DebugWindow(self, (px, min(y + 380, max(y + 60, sh - 440))))
+        self.debug_win.win.withdraw()
         for w in (self.main, self.tool_win, self.designer.win, self.props.win,
-                  self.code.win, self.output.win):
+                  self.code.win, self.output.win, self.debug_win.win):
             self.bind_keys(w)
         self.bind_keys(self.code.text)
         self.load_project(self.project)
@@ -1852,9 +3410,28 @@ class Builder:
         v.add_command("Toolbox", command=lambda: self.show(self.tool_win))
         v.add_command("Properties", accelerator="Cmd+I", command=lambda: self.show(self.props.win))
         v.add_command("Output", command=lambda: self.show(self.output.win))
+        v.add_command("Debug", command=lambda: self.show(self.debug_win.win))
+        pj = self.project_menu = bar.add_menu("Project")
+        pj.add_command("Menu Editor…", accelerator="Cmd+Shift+M", command=self.menu_editor)
+        pj.add_separator()
+        pj.add_command("Add Form", command=self.add_form)
+        pj.add_command("Remove Form", command=self.remove_form)
+        pj.add_separator()
         r = bar.add_menu("Run")
         r.add_command("Start", accelerator="Cmd+R", command=self.run)
         r.add_command("End", accelerator="Cmd+.", command=self.stop, state="disabled")
+        r.add_separator()
+        r.add_command("Continue", accelerator="F5", command=lambda: self.debug_go("continue"),
+                      state="disabled")
+        r.add_command("Step Into", accelerator="F8", command=self.step_into)
+        r.add_command("Step Over", accelerator="Shift+F8", command=lambda: self.debug_go("over"),
+                      state="disabled")
+        r.add_command("Step Out", accelerator="Cmd+Shift+F8",
+                      command=lambda: self.debug_go("out"), state="disabled")
+        r.add_command("Break", command=self.break_in, state="disabled")
+        r.add_separator()
+        r.add_command("Toggle Breakpoint", accelerator="F9", command=self.toggle_breakpoint)
+        r.add_command("Clear All Breakpoints", command=self.clear_breakpoints)
         self.run_menu = r
         theme_var = tk.StringVar(value=ru.get_theme().name)
         ru.on_theme_change(lambda th: theme_var.set(th.name))
@@ -1862,6 +3439,17 @@ class Builder:
         for name, title in ru.available_themes():
             th.add_radiobutton(title, theme_var, name,
                                command=lambda n=name: ru.set_theme(n, save=True))
+
+    def rebuild_project_menu(self):
+        """The Project menu lists the forms, the one being designed ticked."""
+        m = self.project_menu
+        del m.entries[5:]
+        m.entryconfigure("Remove Form", state="normal" if len(self.project.forms) > 1
+                         else "disabled")
+        for i, fd in enumerate(self.project.forms):
+            label = fd["form"]["name"] + ("  (startup)" if i == 0 else "")
+            m.add_command(("✓ " if i == self.project.current else "    ") + label,
+                          command=lambda i=i: self.switch_form(i))
 
     def build_toolbar(self):
         row = ru.RFrame(self.main.body)
@@ -1891,22 +3479,45 @@ class Builder:
     # ---- project <-> windows ------------------------------------------------------------
     def load_project(self, project, path=None):
         self.project = project
+        project.current = 0
         self.path = path
         self.dirty = False
-        self.selected = None
         self.history, self.future = [], []
-        f = project.form
-        self.designer.win.set_client_size(f["w"], f["h"])
+        self.bps = {}
+        self._show_form()
+
+    def _show_form(self):
+        """Show the form being designed (``project.current``) and its code."""
+        p = self.project
+        self.selected = None
         self.designer.rebuild()
-        self.code.set(project.code)
+        self.designer.refresh_menu()
+        self.designer.paint_grid()
+        self.code.set(p.code)
+        self.code.set_breakpoints(self.bps.get(p.current, []))
         self.select(None)
         self.update_titles()
+        self.code.refresh_menus()
+        self.rebuild_project_menu()
+
+    def switch_form(self, i):
+        p = self.project
+        if i == p.current or not 0 <= i < len(p.forms):
+            return
+        self.commit_properties()
+        self.sync_code()
+        self.bps[p.current] = self.code.breakpoints()
+        p.current = i
+        self._show_form()
+        self.show(self.designer.win)
 
     def update_titles(self):
-        name = os.path.basename(self.path) if self.path else "%s (unsaved)" % self.project.form["name"]
+        first = self.project.forms[0]["form"]["name"]
+        name = os.path.basename(self.path) if self.path else "%s (unsaved)" % first
         self.main.title("RetroUI Builder - %s%s" % (name, " •" if self.dirty else ""))
-        self.designer.win.title("%s (Form)" % self.project.form["name"])
-        self.code.win.title("%s (Code)" % self.project.form["name"])
+        cur = self.project.form["name"]
+        self.designer.win.title("%s (Form)" % cur)
+        self.code.win.title("%s (Code)" % cur)
 
     def sync_code(self):
         self.project.code = self.code.get()
@@ -1937,6 +3548,65 @@ class Builder:
                     ed[1].insert(0, str(self.project.form[key]))
         self.mark_dirty()
 
+    # ---- forms --------------------------------------------------------------------------------
+    def _full_state(self):
+        """The state to undo to: every form's design and code."""
+        self.commit_properties()
+        self.sync_code()
+        st = self.project.state()
+        st["codes"] = self.project.codes()
+        return st
+
+    def add_form(self):
+        before = self._full_state()
+        p = self.project
+        self.bps[p.current] = self.code.breakpoints()
+        p.current = p.add_form()
+        self.changed(before)
+        self._show_form()
+        self.show(self.designer.win)
+
+    def remove_form(self):
+        p = self.project
+        if len(p.forms) < 2:
+            return
+        name = p.form["name"]
+        if not ru.confirm("Remove %s and everything on it?\n\nYou can undo this with Edit > "
+                          "Undo." % name, title="Remove Form", parent=self.main, yes="Remove"):
+            return
+        before = self._full_state()
+        gone = p.current
+        p.remove_form(gone)
+        self.bps = {(k if k < gone else k - 1): v for k, v in self.bps.items() if k != gone}
+        self.changed(before)
+        self._show_form()
+
+    # ---- the menu bar -----------------------------------------------------------------------
+    def menu_editor(self):
+        self.commit_properties()
+        MenuEditor(self).run()
+
+    def set_menu(self, items, renames):
+        """The Menu Editor's result: new items for the form, and the names of items
+        that changed (renamed in everyone's code as well)."""
+        before = self._full_state()
+        p = self.project
+        temp = [("__rename%d" % n, new) for n, (_, new) in enumerate(renames)]
+        for fd in p.forms:
+            code = fd["code"]
+            for (old, _), (tmp, _) in zip(renames, temp):
+                code = rename_in_code(code, old, tmp, MENU_EVENTS)
+            for (tmp, new) in temp:
+                code = rename_in_code(code, tmp, new, MENU_EVENTS)
+            fd["code"] = code
+        p.form["menu"] = clean_menu(items)
+        self.code.set(p.code)
+        self.code.set_breakpoints(self.bps.get(p.current, []))
+        self.designer.refresh_menu()
+        self.changed(before)
+        self.props.show(self.selected)
+        self.code.refresh_menus()
+
     # ---- selection and tools ---------------------------------------------------------------
     def select(self, ctrl):
         self.commit_properties()
@@ -1952,8 +3622,9 @@ class Builder:
             self.status.set("%s: %d × %d.  Pick a tool, then drag on the form."
                             % (f["name"], f["w"], f["h"]))
         else:
-            self.status.set("%s (%s) at %d, %d, %d × %d" % (c["name"], c["kind"], c["x"],
-                                                           c["y"], c["w"], c["h"]))
+            where = " in %s" % c["parent"] if c.get("parent") else ""
+            self.status.set("%s (%s)%s at %d, %d, %d × %d" % (
+                c["name"], c["kind"], where, c["x"], c["y"], c["w"], c["h"]))
 
     def set_tool(self, tool):
         self.tool = tool
@@ -1966,12 +3637,15 @@ class Builder:
             self.props.commit_all()
 
     # ---- editing the form --------------------------------------------------------------------
-    def new_control(self, kind, x, y, w=None, h=None):
+    def new_control(self, kind, x, y, w=None, h=None, parent=""):
         before = self.project.state()
-        c = self.project.add(kind, x, y, w, h)
+        c = self.project.add(kind, x, y, w, h, parent)
         f = self.project.form
-        c["x"] = max(0, min(c["x"], f["w"] - GRID))
-        c["y"] = max(0, min(c["y"], f["h"] - GRID))
+        if parent:
+            c["x"], c["y"] = max(0, c["x"]), max(0, c["y"])
+        else:
+            c["x"] = max(0, min(c["x"], f["w"] - GRID))
+            c["y"] = max(0, min(c["y"], f["h"] - GRID))
         self.designer.add_widget(c)
         self.designer.restack()
         self.set_tool("Pointer")
@@ -1982,8 +3656,13 @@ class Builder:
 
     def drop_control(self, kind):
         f = self.project.form
-        w, h = KINDS[kind]["size"]
-        self.new_control(kind, snap(max(0, (f["w"] - w) // 2)), snap(max(0, (f["h"] - h) // 2)))
+        sel = self.selected
+        if sel is not None and sel["kind"] in CONTAINERS and kind != "Timer":
+            self.new_control(kind, GRID, GRID, parent=sel["name"])     # inside the Frame
+        else:
+            w, h = KINDS[kind]["size"]
+            self.new_control(kind, snap(max(0, (f["w"] - w) // 2)),
+                             snap(max(0, (f["h"] - h) // 2)))
         self.show(self.designer.win)
 
     def delete_control(self):
@@ -1991,10 +3670,13 @@ class Builder:
         if c is None:
             return
         before = self.project.state()
-        self.project.remove(c)
-        w = self.designer.widgets.pop(c["name"], None)
-        if w is not None:
-            w.destroy()
+        for gone in self.project.remove(c):          # and what was inside it
+            w = self.designer.widgets.pop(gone["name"], None)
+            if w is not None:
+                try:
+                    w.destroy()
+                except tk.TclError:
+                    pass
         self.changed(before)
         self.select(None)
         self.code.refresh_menus()
@@ -2041,24 +3723,38 @@ class Builder:
                 ru.alert(why, title="Properties", icon="caution", parent=self.props.win)
                 return False
             self.sync_code()
-            before["code"] = p.code          # renaming rewrites the code: undo puts it back
+            before["codes"] = p.codes()      # renaming rewrites the code: undo puts it back
             if target is None:
-                p.form["name"] = value
+                p.rename_form(value)
             else:
                 p.rename(target, value)
                 self.designer.refresh(target, old)
-                self.code.set(p.code)
+            self.code.set(p.code)
+            self.code.set_breakpoints(self.bps.get(p.current, []))
             self.changed(before)
             self.props.show(target)
             self.update_titles()
             self.code.refresh_menus()
+            self.rebuild_project_menu()
             return True
-        if key in ("x", "y", "w", "h", "value", "maximum", "interval"):
-            value = max(1 if key in ("w", "h", "maximum", "interval") else 0, value)
+        if key in ("back", "fore") and value:
+            try:
+                self.main.winfo_rgb(value)
+            except tk.TclError:
+                ru.alert("“%s” isn't a colour.  Use a name such as red, or #rrggbb." % value,
+                         title="Properties", icon="caution", parent=self.props.win)
+                return False
+        kind = target["kind"] if target is not None else None
+        if key in ("x", "y", "w", "h", "value", "maximum", "interval", "fontsize",
+                   "maxlength", "tab"):
+            if not (kind == "Slider" and key in ("value", "maximum")):
+                value = max(1 if key in ("w", "h", "maximum", "interval") else 0, value)
         if target is None:
             p.form[key] = value
             if key in ("w", "h"):
-                self.designer.win.set_client_size(p.form["w"], p.form["h"])
+                self.designer.set_form_size()
+            elif key == "back":
+                self.designer.paint_grid()
         else:
             target[key] = value
             if key in ("x", "y", "w", "h"):
@@ -2076,7 +3772,7 @@ class Builder:
         self.update_titles()
         return True
 
-    # ---- icon and desktop ----------------------------------------------------------------
+    # ---- icon, pictures and desktop ---------------------------------------------------------
     def choose_icon(self):
         """Pick a picture (PNG, GIF, ICNS, JPEG) as the program's icon."""
         self.commit_properties()
@@ -2100,6 +3796,25 @@ class Builder:
         self.select(None)
         self.props.show(None)
 
+    def choose_picture(self):
+        """Pick a PNG or GIF for the chosen Image control."""
+        c = self.selected
+        if c is None or c["kind"] != "Image":
+            return
+        self.commit_properties()
+        path = ru.ask_open_filename(self.props.win, "Choose Picture", filetypes=IMAGE_TYPES)
+        if not path:
+            return
+        try:
+            data = picture_data(path)
+        except (OSError, ValueError) as e:
+            ru.alert("Couldn't use “%s”.\n\n%s" % (os.path.basename(path),
+                                                   getattr(e, "strerror", None) or e),
+                     title="Picture", icon="stop", parent=self.props.win)
+            return
+        self.set_property(c, "picture", data)
+        self.props.show(c)
+
     def add_to_desktop(self):
         """Save the program and list it for the RetroUI desktop."""
         if not self.save():
@@ -2107,7 +3822,7 @@ class Builder:
         if ru.apps.register_app(self.path):
             ru.alert("“%s” is on the RetroUI desktop now.\n\nStart demo_desktop.py (or "
                      "leave it running: it notices) and look for its icon, in the "
-                     "Applications folder or the Start menu." % self.project.form["name"],
+                     "Applications folder or the Start menu." % self.project.forms[0]["form"]["name"],
                      title="Add to Desktop", icon="note", parent=self.main)
         else:
             ru.alert("Couldn't write the desktop's list of programs.", title="Add to Desktop",
@@ -2124,23 +3839,29 @@ class Builder:
 
     def _restore(self, st):
         name = self.selected["name"] if self.selected else None
+        n_forms, current = len(self.project.forms), self.project.current
         self.project.set_state(st)
-        if "code" in st:
-            self.project.code = st["code"]
-            self.code.set(st["code"])
-        f = self.project.form
-        self.designer.win.set_client_size(f["w"], f["h"])
-        self.designer.rebuild()
+        if "codes" in st:
+            self.project.set_codes(st["codes"])
         self.selected = None
+        self.designer.rebuild()
+        self.designer.refresh_menu()
+        self.designer.paint_grid()
+        if "codes" in st or len(self.project.forms) != n_forms or \
+                self.project.current != current:
+            self.code.set(self.project.code)
+            self.code.set_breakpoints(self.bps.get(self.project.current, []))
         self.select(self.project.find(name) if name else None)
         self.update_titles()
         self.code.refresh_menus()
+        self.rebuild_project_menu()
 
     def _snapshot(self, other):
         """The current state, with the code too if ``other`` carries code."""
         st = self.project.state()
-        if "code" in other:
-            st["code"] = self.code.get()
+        if "codes" in other:
+            self.sync_code()
+            st["codes"] = self.project.codes()
         return st
 
     def undo(self):
@@ -2205,6 +3926,13 @@ class Builder:
             c["text"] = c["name"]
         c["x"] += GRID
         c["y"] += GRID
+        box = self.project.find(c.get("parent") or "")
+        if box is None or box["kind"] not in CONTAINERS:
+            if c.get("parent"):                  # pasted on a form without that Frame
+                c["x"], c["y"] = src["x"] + GRID, src["y"] + GRID
+            c["parent"] = ""
+        if "tab" in c:
+            c["tab"] = 1 + max([o["tab"] for o in self.project.controls if "tab" in o] or [0])
         if c["kind"] == "RadioButton":
             c["checked"] = False
         self.project.controls.append(c)
@@ -2223,29 +3951,59 @@ class Builder:
             self.code.refresh_menus()
         self.code.text.focus_set()
 
+    # ---- breakpoints ------------------------------------------------------------------------
+    def toggle_breakpoint(self):
+        self.show(self.code.win)
+        self.code.text.focus_set()
+        self.code.toggle_breakpoint()
+
+    def clear_breakpoints(self):
+        self.code.clear_breakpoints()
+        self.bps = {}
+
+    def breakpoints_changed(self):
+        self.bps[self.project.current] = self.code.breakpoints()
+        if self.proc is not None:
+            self.status.set("Breakpoints count the next time the program starts.")
+
+    def breakpoint_lines(self):
+        """Breakpoints of every form, as lines of the program last generated."""
+        self.bps[self.project.current] = self.code.breakpoints()
+        out = []
+        for i, lines in self.bps.items():
+            if i < len(self._ranges):
+                start, count = self._ranges[i]
+                out += [start + ln for ln in lines if ln <= count]
+        return sorted(out)
+
     # ---- running -------------------------------------------------------------------------
     def check(self):
-        """Compile the program; on an error show it in the code.  True if fine."""
+        """Compile the program; on an error show it in the code.  The source if
+        it is fine, else None."""
         self.sync_code()
-        src, offset = generate(self.project)
-        self._code_offset = offset
+        src, self._ranges = generate_all(self.project)
+        name = "%s.py" % self.project.forms[0]["form"]["name"]
         try:
-            compile(src, "%s.py" % self.project.form["name"], "exec")
+            compile(src, name, "exec")
         except SyntaxError as e:
-            line = (e.lineno or 0) - offset
-            n = self.project.code.count("\n") + 1
-            self.show_code()
-            if 1 <= line <= n:
-                self.code.show_line(line, error=True)
-                where = "line %d of your code" % line
+            loc = locate_line(self._ranges, e.lineno or 0)
+            if loc:
+                if loc[0] != self.project.current:
+                    self.switch_form(loc[0])
+                self.show_code()
+                self.code.show_line(loc[1], error=True)
+                where = "line %d of your code%s" % (loc[1], "" if len(self.project.forms) == 1
+                                                    else " in %s" % self.project.form["name"])
             else:
+                self.show_code()
                 where = "the generated program"
             ru.alert("Syntax error in %s:\n\n%s" % (where, e.msg), title="Run", icon="stop",
                      parent=self.code.win)
             return None
         return src
 
-    def run(self):
+    def run(self, step=False):
+        """Start the program; with breakpoints, or ``step``, under the debugger."""
         if self.proc is not None:
             return
         self.commit_properties()
@@ -2254,26 +4012,48 @@ class Builder:
             return
         if self._run_dir is None:
             self._run_dir = tempfile.mkdtemp(prefix="retroui-builder-")
-        script = os.path.join(self._run_dir, "%s.py" % self.project.form["name"])
+        script = os.path.join(self._run_dir, "%s.py" % self.project.forms[0]["form"]["name"])
         with open(script, "w", encoding="utf-8") as fh:
             fh.write(src)
         env = dict(os.environ)
         env["PYTHONPATH"] = os.pathsep.join(
             [HERE] + ([env["PYTHONPATH"]] if env.get("PYTHONPATH") else []))
         env["PYTHONUNBUFFERED"] = "1"
-        theme = self.project.form["theme"] or ru.get_theme().name
+        theme = self.project.forms[0]["form"]["theme"] or ru.get_theme().name
         cwd = os.path.dirname(self.path) if self.path else os.path.expanduser("~")
+        breaks = self.breakpoint_lines()
+        debugging = (step or bool(breaks)) and os.name == "posix"
+        cmd, kw, rfd = [sys.executable, script, theme], dict(stdin=subprocess.DEVNULL), None
+        if debugging:
+            harness = os.path.join(self._run_dir, "_retroui_debug.py")
+            with open(harness, "w", encoding="utf-8") as fh:
+                fh.write(DEBUGGER)
+            rfd, wfd = os.pipe()
+            env["RETROUI_DEBUG"] = json.dumps(dict(
+                fd=wfd, breaks=breaks, step=bool(step),
+                ranges=[[s + 1, s + n] for s, n in self._ranges if n]))
+            cmd = [sys.executable, harness, script, theme]
+            kw = dict(stdin=subprocess.PIPE, pass_fds=(wfd,))
         try:
-            self.proc = subprocess.Popen([sys.executable, script, theme], cwd=cwd, env=env,
-                                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                         stdin=subprocess.DEVNULL, text=True, bufsize=1)
+            self.proc = subprocess.Popen(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE,
+                                         stderr=subprocess.STDOUT, text=True, bufsize=1, **kw)
         except OSError as e:
+            if rfd is not None:
+                os.close(rfd)
+                os.close(wfd)
             ru.alert("Couldn't start the program.\n\n%s" % e, title="Run", icon="stop",
                      parent=self.main)
             return
         self.output.clear()
-        self.output.write("Running %s…\n" % self.project.form["name"])
+        self.output.write("Running %s%s…\n" % (self.project.forms[0]["form"]["name"],
+                                               " (debugging)" if debugging else ""))
         threading.Thread(target=self._reader, args=(self.proc,), daemon=True).start()
+        if debugging:
+            os.close(wfd)
+            self.debug = dict(paused=False)
+            self.debug_win.running()
+            threading.Thread(target=self._debug_reader,
+                             args=(os.fdopen(rfd, "r", encoding="utf-8"),), daemon=True).start()
         self._running(True)
 
     def _reader(self, proc):
@@ -2282,14 +4062,27 @@ class Builder:
         proc.wait()
         self.output_q.put((proc, proc.returncode))
 
+    def _debug_reader(self, pipe):
+        for line in pipe:
+            try:
+                self.output_q.put(DebugMessage(json.loads(line)))
+            except ValueError:
+                pass
+        pipe.close()
+
     def _poll(self):
         try:
             while True:
                 item = self.output_q.get_nowait()
-                if isinstance(item, tuple):
+                if isinstance(item, DebugMessage):
+                    self.on_debug(item)
+                elif isinstance(item, tuple):
                     proc, code = item
                     if proc is self.proc:
                         self.proc = None
+                        self.debug = None
+                        self.code.show_current(None)
+                        self.debug_win.ended()
                         self._running(False)
                     if getattr(proc, "stopped", False):
                         self.output.write("— stopped —\n")
@@ -2310,19 +4103,34 @@ class Builder:
 
     def _error_line(self, text):
         """Point the code window at the user's line in a traceback."""
-        m = re.search(r'File ".*[/\\]%s\.py", line (\d+)' % re.escape(self.project.form["name"]),
-                      text)
+        m = re.search(r'File ".*[/\\]%s\.py", line (\d+)' % re.escape(
+            self.project.forms[0]["form"]["name"]), text)
         if m:
-            line = int(m.group(1)) - self._code_offset
-            if 1 <= line <= self.project.code.count("\n") + 1:
-                self.code.show_line(line, error=True)
+            loc = locate_line(self._ranges, int(m.group(1)))
+            if loc:
+                if loc[0] != self.project.current:
+                    self.switch_form(loc[0])
+                self.code.show_line(loc[1], error=True)
 
     def _running(self, on):
         self.run_btn.configure(state="disabled" if on else "normal")
         self.stop_btn.configure(state="normal" if on else "disabled")
-        self.run_menu.entryconfigure("Start", state="disabled" if on else "normal")
-        self.run_menu.entryconfigure("End", state="normal" if on else "disabled")
+        self._update_run_menu()
         self.status.set("Running…  End stops the program." if on else "Stopped.")
+
+    def _update_run_menu(self):
+        on = self.proc is not None
+        debugging = on and self.debug is not None
+        paused = debugging and self.debug.get("paused", False)
+        state = lambda ok: "normal" if ok else "disabled"  # noqa: E731
+        m = self.run_menu
+        m.entryconfigure("Start", state=state(not on))
+        m.entryconfigure("End", state=state(on))
+        m.entryconfigure("Continue", state=state(paused))
+        m.entryconfigure("Step Into", state=state(paused or not on))
+        m.entryconfigure("Step Over", state=state(paused))
+        m.entryconfigure("Step Out", state=state(paused))
+        m.entryconfigure("Break", state=state(debugging and not paused))
 
     def stop(self):
         if self.proc is not None:
@@ -2332,6 +4140,68 @@ class Builder:
             except OSError:
                 pass
 
+    # ---- debugging ---------------------------------------------------------------------------
+    def send_debug(self, **cmd):
+        if self.proc is None or self.debug is None or self.proc.stdin is None:
+            return False
+        try:
+            self.proc.stdin.write(json.dumps(cmd) + "\n")
+            self.proc.stdin.flush()
+        except (OSError, ValueError):
+            return False
+        return True
+
+    def debug_go(self, how):
+        """Carry on from a stop: continue, into, over or out."""
+        if self.debug is not None and self.debug.get("paused"):
+            self.send_debug(cmd=how)
+
+    def step_into(self):
+        if self.proc is None:
+            self.run(step=True)             # start, and stop at the first line of code
+        else:
+            self.debug_go("into")
+
+    def break_in(self):
+        if self.debug is not None and not self.debug.get("paused"):
+            self.send_debug(cmd="break")
+
+    def immediate(self, expr):
+        """Run ``expr`` in the program being debugged (from the Immediate pane)."""
+        if not self.send_debug(cmd="eval", expr=expr):
+            self.debug_win.echo("The Immediate pane works on a program run with the "
+                                "debugger: set a breakpoint (F9) or choose Run > Step Into.")
+
+    def on_debug(self, msg):
+        kind = msg.get("event")
+        if self.debug is None:
+            return
+        if kind == "paused":
+            loc = locate_line(self._ranges, msg.get("line", 0))
+            shown = []
+            for name, line in msg.get("stack", []):
+                at = locate_line(self._ranges, line)
+                shown.append((name, at[1] if at else line))
+            if loc:
+                if loc[0] != self.project.current:
+                    self.switch_form(loc[0])
+                self.show(self.code.win)
+                self.code.show_current(loc[1])
+            self.debug["paused"] = True
+            self.debug_win.show_stopped(msg.get("name", "?"), loc[1] if loc else msg.get("line"),
+                                        shown, msg.get("locals", []), msg.get("globals", []))
+            self.show(self.debug_win.win)
+            self.status.set("Stopped.  Continue (F5), Step Into (F8), Step Over (Shift+F8)…")
+            self._update_run_menu()
+        elif kind == "resumed":
+            self.debug["paused"] = False
+            self.code.show_current(None)
+            self.debug_win.running()
+            self.status.set("Running…  End stops the program.")
+            self._update_run_menu()
+        elif kind == "result":
+            self.debug_win.echo(msg.get("text", ""))
+
     # ---- files -----------------------------------------------------------------------------
     def ask_save_changes(self):
         """True if it's fine to throw away the current project."""
@@ -2339,7 +4209,7 @@ class Builder:
         if not self.dirty:
             return True
         ans = ru.alert("Save changes to “%s” first?" % (
-            os.path.basename(self.path) if self.path else self.project.form["name"]),
+            os.path.basename(self.path) if self.path else self.project.forms[0]["form"]["name"]),
             ("Don't Save", "Cancel", "Save"), title="RetroUI Builder", icon="caution",
             default=2, cancel=1, parent=self.main)
         return ans == "Don't Save" or (ans == "Save" and self.save())
@@ -2397,7 +4267,7 @@ class Builder:
 
     def save_as(self):
         initial = self.path or os.path.join(os.path.expanduser("~"),
-                                            self.project.form["name"] + ".py")
+                                            self.project.forms[0]["form"]["name"] + ".py")
         path = ru.ask_save_filename(self.main, "Save Program", initial=initial,
                                     filetypes=[("Python script", ".py")])
         return self.write(path) if path else False

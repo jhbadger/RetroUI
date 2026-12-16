@@ -135,6 +135,7 @@ retroui/__init__.py         public API
 retroui/theme.py            Theme base class (the "plain" theme), registry, live set_theme()
 retroui/draw.py             pixel-exact drawing helpers
 retroui/widgets.py          themable widgets
+retroui/controls.py         ComboBox, Slider, ImageBox, tooltip(), adjust_font()
 retroui/menus.py            RMenu, RMenuBar, popup/cascade handling
 retroui/windows.py          RetroApp, Desktop, RWindow (themed window chrome)
 retroui/dialogs.py          alert / confirm / ask_string
@@ -165,7 +166,7 @@ demo_writer.py              simple word processor
 demo_spreadsheet.py         simple spreadsheet (formulas, CSV files)
 demo_paint.py               simple paint program (tool palette, PNG files)
 demo_browser.py             minimal web browser
-demo_builder.py             visual builder: draw a form, write its code, run it, save a .py
+demo_builder.py             visual builder: forms, controls, menus, code, run and debug, save a .py
 demo_desktop.py             a desktop: folders, trash, and the demos as apps
 demo_files.py               old import path for the file dialogs (now in retroui)
 tests/test_smoke.py         pytest smoke tests for every theme painter and widget
@@ -173,7 +174,7 @@ tests/test_stddialogs.py    the standard dialogs and their Tk-free helpers
 tests/test_shell.py         the desktop shell (trash, launching, folder windows)
 tests/test_mines.py         the Mines game logic
 tests/test_terminal.py      Terminal: escape-sequence emulator, key mapping, pty sessions, drawing
-tests/test_builder.py       Builder projects, code generation and the IDE windows
+tests/test_builder.py       Builder projects, code generation, the debugger and the IDE windows
 tests/conftest.py           picks real Tk or the stub before retroui is imported
 tests/tkstub.py             permissive stand-in for tkinter (no Tk or display needed)
 tests/render_preview.py     renders approximate PNG previews of each theme via the stub + Pillow

@@ -1,8 +1,11 @@
 """The Builder demo: projects, code generation, and the environment's windows."""
 
+import json
+import os
 import pathlib
 import subprocess
 import sys
+import textwrap
 
 import pytest
 
@@ -88,7 +91,7 @@ def test_generate_compiles_and_wires_handlers():
     compile(src, "Hello.py", "exec")
     assert "command=lambda: Button1_click()" in src
     assert "    Form_load()" in src
-    assert "if Form_unload() is False" in src
+    assert "unload=lambda: Form_unload()" in src
     assert "List1.widget.listbox.bind('<<ListboxSelect>>'" in src
     assert "Timer(Form.widget, 1000, lambda: Timer1_timer()" in src
     assert "def set_text(" not in src             # old helpers only when used
@@ -312,3 +315,408 @@ def test_designer_drag_moves_control(ide):
     assert c["x"] == db.snap(x0 + 40)
     b.undo()
     assert b.project.find("Button1")["x"] == x0
+
+
+# ---- frames, new controls, looks ----------------------------------------------------
+
+def test_frames_hold_controls():
+    p = db.Project()
+    g = p.add("GroupBox", 8, 8, 160, 100)
+    a = p.add("Button", 4, 4, parent=g["name"])
+    b = p.add("TextBox", 4, 40, parent=g["name"])
+    outside = p.add("Label", 200, 8)
+    assert [c["name"] for c in p.descendants(g)] == [a["name"], b["name"]]
+    # renaming the frame keeps its contents in it, and a frame comes before its contents
+    p.rename(g, "Box")
+    assert a["parent"] == "Box"
+    p.controls.insert(0, p.controls.pop())             # the label first
+    p.controls.append(p.controls.pop(p.controls.index(p.find("Box"))))   # the frame last
+    assert [c["name"] for c in db.ordered(p.controls)].index("Box") < \
+        [c["name"] for c in db.ordered(p.controls)].index(a["name"])
+    src = p.script()
+    compile(src, "x.py", "exec")
+    assert "Box.widget.body" in src
+    assert "ru.RButton(Box.widget.body" in src and "ru.RLabel(f," in src
+    # removing the frame removes what is in it
+    gone = p.remove(p.find("Box"))
+    assert {c["name"] for c in gone} == {"Box", a["name"], b["name"]}
+    assert [c["name"] for c in p.controls] == [outside["name"]]
+
+
+def test_bad_parents_are_dropped():
+    p = db.Project()
+    a = p.add("Button", 0, 0)
+    g = p.add("GroupBox", 0, 0)
+    h = p.add("GroupBox", 0, 0)
+    st = p.state()
+    for c in st["controls"]:
+        c["parent"] = {a["name"]: "Nowhere", g["name"]: h["name"], h["name"]: g["name"]}[c["name"]]
+    q = db.Project()
+    q.set_state(st)
+    by = {c["name"]: c for c in q.controls}
+    assert by[a["name"]]["parent"] == ""                  # an unknown parent
+    assert not (by[g["name"]]["parent"] and by[h["name"]]["parent"])   # a loop is broken
+
+
+def test_new_controls_generate():
+    p = db.Project()
+    p.add("ComboBox", 0, 0)["items"] = "Red, Green"
+    s = p.add("Slider", 0, 30)
+    s.update(minimum=-5, maximum=5, value=9, vertical=True)
+    img = p.add("Image", 0, 60)
+    img["picture"] = db.base64.b64encode(b"\x89PNG fake").decode()
+    img["stretch"] = True
+    p.code = "def Combo1_select():\n    pass\n\ndef Slider1_change():\n    pass\n"
+    src = p.script()
+    compile(src, "x.py", "exec")
+    assert "ru.ComboBox(f, items=['Red', 'Green'], index=0, command=lambda i: Combo1_select())" in src
+    assert "ru.Slider(f, orient='vertical', minimum=-5, maximum=5, value=5, " \
+        "command=lambda v: Slider1_change())" in src
+    assert "ru.ImageBox(f, base64.b64decode(Image1_data), stretch=True)" in src
+    assert "import base64" in src
+    assert db.parse_script(src).state() == p.state()
+
+
+def test_looks_and_tab_order_generate():
+    p = db.Project()
+    t = p.add("TextBox", 0, 0)
+    u = p.add("TextBox", 0, 30)
+    assert (t["tab"], u["tab"]) == (1, 2)
+    t.update(back="#ffffcc", fore="red", fontsize=14, bold=True, password=True, maxlength=8,
+             locked=True, tip="Your name", pointer="hand")
+    t["tab"], u["tab"] = 2, 1                           # u first
+    src = p.script()
+    compile(src, "x.py", "exec")
+    for line in ("Text1.back = '#ffffcc'", "Text1.fore = 'red'", "Text1.fontsize = 14",
+                 "Text1.bold = True", "Text1.password = True", "Text1.maxlength = 8",
+                 "Text1.locked = True", "Text1.tip = 'Your name'", "Text1.pointer = 'hand'",
+                 "_tab_order([Text2, Text1])"):
+        assert line in src, line
+    assert "Text2.back" not in src                      # defaults write nothing
+    l = p.add("Label", 0, 60)
+    assert "tab" not in l                               # labels aren't tab stops
+
+
+# ---- key, mouse and focus events ---------------------------------------------------------
+
+def test_event_procedures_are_wired_with_their_arguments():
+    p = db.Project()
+    p.add("TextBox", 0, 0)
+    p.add("Button", 0, 30)
+    p.add("GroupBox", 0, 60)
+    stubs = [db.handler_stub(n) for n in ("Text1_key_press", "Form_mouse_down", "Text1_mouse_move",
+                                          "Text1_got_focus", "Button1_click")]
+    assert stubs[0].startswith("def Text1_key_press(key):")
+    assert stubs[1].startswith("def Form_mouse_down(button, x, y):")
+    assert stubs[2].startswith("def Text1_mouse_move(x, y):")
+    assert stubs[3].startswith("def Text1_got_focus():")
+    p.code = "\n".join(stubs) + "\ndef Form_resize():\n    pass\n\ndef Group1_mouse_up(button, x, y):\n    pass\n"
+    src = p.script()
+    compile(src, "x.py", "exec")
+    for line in ("_on(Text1.widget, 'key_press', Text1_key_press)",
+                 "_on(Text1.widget, 'mouse_move', Text1_mouse_move)",
+                 "_on(Text1.widget, 'got_focus', Text1_got_focus)",
+                 "_on(Form.widget.body, 'mouse_down', Form_mouse_down)",
+                 "_on(Group1.widget, 'mouse_up', Group1_mouse_up)",
+                 "Form.widget.body.bind('<Configure>', lambda e: Form_resize(), add='+')"):
+        assert line in src, line
+    # a Button takes no key events (it never has the focus), but has mouse events
+    assert "key_press" not in db.kind_events("Button") and "mouse_down" in db.kind_events("Button")
+    assert p.events_of("Text1") == db.kind_events("TextBox")
+    assert p.events_of("Form") == db.FORM_EVENTS
+
+
+def test_renaming_renames_every_event_procedure():
+    p = db.Project()
+    t = p.add("TextBox", 0, 0)
+    p.code = "def Text1_key_press(key):\n    Text1.text = key\n\ndef Text1_double_click():\n    pass\n"
+    p.rename(t, "Name")
+    assert "def Name_key_press(key):" in p.code and "Name.text = key" in p.code
+    assert "def Name_double_click" in p.code
+
+
+# ---- more than one form ------------------------------------------------------------------
+
+def test_forms_share_names_and_keep_their_own_code():
+    p = db.example_project()
+    p.code += "\ndef Form_resize():\n    pass\n"
+    first = p.form["name"]
+    n = p.add_form()
+    assert (n, p.forms[n]["form"]["name"]) == (1, "Form1") or p.forms[n]["form"]["name"].startswith("Form")
+    p.current = n
+    f2 = p.form["name"]
+    t = p.add("TextBox", 0, 0)
+    assert t["name"] == "Text2"                         # Text1 is on the first form: one namespace
+    assert p.check_name("Text1", t)                     # ...so it can't be reused here either
+    assert p.check_name(first, t)                       # nor can the other form's name
+    assert p.find("Text1") is None                      # find() looks at the form being designed
+    p.code = "def %s_load():\n    Text2.text = 'hi'\n\ndef %s_unload():\n    return True\n" % (f2, f2)
+    p.current = 0
+    src, ranges = db.generate_all(p)
+    compile(src, "x.py", "exec")
+    assert "%s = FormWindow(" % f2 in src
+    assert "load=lambda: %s_load()" % f2 in src and "unload=lambda: %s_unload()" % f2 in src
+    assert "main=False" in src and "main=True" in src
+    assert db.form_markers(f2)[0] in src
+    # each form's code is found again, by its line in the program
+    lines = src.split("\n")
+    for i, (start, count) in enumerate(ranges):
+        assert count and lines[start].startswith("def ")
+        assert db.locate_line(ranges, start + 1) == (i, 1)
+        assert db.locate_line(ranges, start + count) == (i, count)
+    assert db.locate_line(ranges, 1) is None
+    q = db.parse_script(src)
+    assert q.state() == p.state()
+    assert q.codes() == p.codes() and len(q.forms) == 2
+    # one form keeps the shape older Builders read; two don't
+    assert set(db.example_project().state()) == {"form", "controls"}
+    assert set(p.state()) == {"forms"}
+
+
+def test_renaming_and_removing_forms():
+    p = db.Project()
+    p.add_form()
+    p.current = 1
+    old = p.form["name"]
+    p.code = "def %s_load():\n    pass\n" % old
+    p.forms[0]["code"] = "def Button1_click():\n    %s.show()\n" % old
+    p.rename_form("Settings")
+    assert "def Settings_load" in p.code and "Settings.show()" in p.forms[0]["code"]
+    assert p.events_of("Settings") == db.FORM_EVENTS
+    assert p.form_object() == "Settings" and p.form_object(0) == "Form"
+    p.remove_form(1)
+    assert len(p.forms) == 1 and p.current == 0
+    p.remove_form(0)                                    # never the last one
+    assert len(p.forms) == 1
+
+
+def test_undo_state_with_two_forms_round_trips():
+    p = db.Project()
+    p.add("Button", 0, 0)
+    p.add_form()
+    st = p.state()
+    p.forms[0]["controls"].clear()
+    p.set_state(st)
+    assert len(p.forms) == 2 and len(p.forms[0]["controls"]) == 1
+
+
+# ---- the menu bar ------------------------------------------------------------------------
+
+def menu_project():
+    p = db.example_project()
+    M = db.new_menu_item
+    items = [M("mnuFile", "File", 0), M("mnuOpen", "Open…", 1), M("mnuSep", "-", 1),
+             dict(M("mnuTick", "Wrap", 1), checkable=True, checked=True),
+             M("mnuMore", "More", 1), dict(M("mnuDeep", "Deep", 2), shortcut="Cmd+D"),
+             dict(M("mnuOff", "Off", 1), enabled=False)]
+    p.form["menu"] = db.clean_menu(items)
+    p.code += "\ndef mnuOpen_click():\n    pass\n\ndef mnuDeep_click():\n    pass\n"
+    return p
+
+
+def test_menu_levels_are_made_sane():
+    M = db.new_menu_item
+    m = db.clean_menu([M("a", "A", 3), M("b", "B", 2), M("c", "-", 0)])
+    assert [i["level"] for i in m] == [0, 1, 0]        # no deeper than one below the item before
+    assert m[2]["caption"] == "c"                      # a bar menu can't be a separator
+
+
+def test_menu_generates_and_round_trips():
+    p = menu_project()
+    src = p.script()
+    compile(src, "x.py", "exec")
+    for line in ("bar = Form.widget.menubar",
+                 "mnuFile_menu = bar.add_menu('File')",
+                 "mnuOpen = MenuItem(mnuFile_menu, mnuFile_menu.add_command('Open…', "
+                 "command=lambda: mnuOpen_click()), bar)",
+                 "mnuFile_menu.add_separator()",
+                 "mnuTick_var = tk.IntVar(f, 1)",
+                 "add_checkbutton('Wrap', variable=mnuTick_var",
+                 "mnuMore_menu = ru.RMenu('More')",
+                 "mnuMore_menu.add_command('Deep', command=lambda: mnuDeep_click(), "
+                 "accelerator='Cmd+D')",
+                 "state='disabled'",
+                 "menubar=True",
+                 "ru.get_theme().menubar_height()",
+                 "bar.bind_accelerators(Form.widget)"):
+        assert line in src, line
+    assert db.parse_script(src).form["menu"] == p.form["menu"]
+    # menu items are named things with a click event, shared with the controls
+    assert p.events_of("mnuOpen") == ("click",) and p.events_of("mnuMore") == ()
+    assert p.check_name("mnuOpen", p.find("Button1"))
+    assert p.check_name("Button1", p.form["menu"][1])
+
+
+def test_form_without_menu_has_no_bar():
+    src = db.example_project().script()
+    assert "menubar" not in src.split("def build")[1]
+
+
+# ---- the debugger ------------------------------------------------------------------------
+
+@pytest.mark.skipif(os.name != "posix", reason="the debugger needs a POSIX system")
+def test_debugger_stops_steps_and_evaluates(tmp_path):
+    script = tmp_path / "prog.py"
+    script.write_text(textwrap.dedent("""\
+        # header
+        def work(n):
+            total = 0
+            for i in range(n):
+                total += i
+            return total
+
+        print("result", work(4))
+        """))
+    harness = tmp_path / "_retroui_debug.py"
+    harness.write_text(db.DEBUGGER)
+    rfd, wfd = os.pipe()
+    cfg = dict(fd=wfd, breaks=[5], step=False, ranges=[[2, 6]])
+    proc = subprocess.Popen([sys.executable, str(harness), str(script)], stdin=subprocess.PIPE,
+                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                            pass_fds=(wfd,), env=dict(os.environ, RETROUI_DEBUG=json.dumps(cfg)))
+    os.close(wfd)
+    pipe = os.fdopen(rfd, "r")
+
+    def get():
+        return json.loads(pipe.readline())
+
+    def send(**cmd):
+        proc.stdin.write(json.dumps(cmd) + "\n")
+        proc.stdin.flush()
+    try:
+        assert get()["event"] == "started"
+        m = get()                                       # the breakpoint on line 5
+        assert (m["event"], m["line"], m["name"]) == ("paused", 5, "work")
+        assert ["n", "4"] in m["locals"] and m["stack"] == [["work", 5]]
+        send(cmd="eval", expr="n * 2")
+        assert get()["text"] == "8"
+        send(cmd="eval", expr="print('hi'); 1/0")
+        assert get()["text"] == "hi\nZeroDivisionError: division by zero"
+        send(cmd="over")
+        assert get()["event"] == "resumed"
+        m = get()
+        assert (m["event"], m["line"]) == ("paused", 4)    # back at the loop
+        send(cmd="breaks", lines=[])
+        send(cmd="continue")
+        rest = [json.loads(l)["event"] for l in pipe]
+        assert rest[-1] == "finished"
+        assert "result 6" in proc.communicate(timeout=30)[0]
+        assert proc.returncode == 0
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+        pipe.close()
+
+
+@pytest.mark.skipif(os.name != "posix", reason="the debugger needs a POSIX system")
+def test_debugger_step_into_first_line_and_traceback(tmp_path):
+    script = tmp_path / "prog.py"
+    script.write_text("# header\ndef boom():\n    x = 1\n    return x / 0\n\nboom()\n")
+    harness = tmp_path / "_retroui_debug.py"
+    harness.write_text(db.DEBUGGER)
+    rfd, wfd = os.pipe()
+    cfg = dict(fd=wfd, breaks=[], step=True, ranges=[[2, 4]])
+    proc = subprocess.Popen([sys.executable, str(harness), str(script)], stdin=subprocess.PIPE,
+                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                            pass_fds=(wfd,), env=dict(os.environ, RETROUI_DEBUG=json.dumps(cfg)))
+    os.close(wfd)
+    pipe = os.fdopen(rfd, "r")
+    try:
+        assert json.loads(pipe.readline())["event"] == "started"
+        m = json.loads(pipe.readline())                 # step: stops at the first line of code
+        assert (m["event"], m["line"]) == ("paused", 3)
+        proc.stdin.write(json.dumps(dict(cmd="continue")) + "\n")
+        proc.stdin.flush()
+        out = proc.stdout.read()                        # (stdin stays open: closing it ends the program)
+        proc.wait(timeout=30)
+        assert "Traceback" in out and "ZeroDivisionError" in out
+        assert "_retroui_debug" not in out              # the harness stays out of the traceback
+        assert proc.returncode == 1
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+        pipe.close()
+
+
+# ---- more of the generated program, on real Tk ------------------------------------------------
+
+def test_generated_program_new_controls_run(tmp_path, real_tk):
+    p = db.Project()
+    p.form.update(name="Many", title="Many")
+    g = p.add("GroupBox", 8, 8, 200, 120)
+    p.add("TextBox", 8, 8, parent=g["name"])
+    p.add("ComboBox", 8, 40, parent=g["name"])
+    p.add("Slider", 8, 72, parent=g["name"])
+    p.add("TextBox", 8, 150)
+    p.add("Timer", 0, 0)["interval"] = 50
+    p.form["menu"] = db.clean_menu([db.new_menu_item("mnuFile", "File", 0),
+                                    dict(db.new_menu_item("mnuTick", "Tick", 1), checkable=True)])
+    n = p.add_form()
+    p.current = n
+    f2 = p.form["name"]
+    p.add("Button", 8, 8)
+    p.code = "def %s_load():\n    print('loaded', %s.visible)\n" % (f2, f2)
+    p.current = 0
+    p.code = ("def Timer1_timer():\n"
+              "    Timer1.enabled = False\n"
+              "    Text1.text = 'abc'\n"
+              "    Text1.maxlength = 2\n"
+              "    Text1.password = True\n"
+              "    Text1.tip = 'x'\n"
+              "    Text1.bold = True\n"
+              "    Combo1.items = ['a', 'b', 'c']\n"
+              "    Combo1.index = 2\n"
+              "    print('combo:', Combo1.text, Combo1.index, len(Combo1.items))\n"
+              "    Slider1.value = 40\n"
+              "    print('slider:', Slider1.value)\n"
+              "    mnuTick.checked = True\n"
+              "    print('menu:', mnuTick.checked, mnuFile.caption)\n"
+              "    print('before:', %s.visible)\n"
+              "    %s.show()\n"
+              "    print('after:', %s.visible)\n"
+              "    %s.hide()\n"
+              "    Form.close()\n" % (f2, f2, f2, f2))
+    script = tmp_path / "Many.py"
+    script.write_text(p.script())
+    if not real_tk:
+        pytest.skip("needs real Tk")
+    env = {"PYTHONPATH": str(ROOT), "XDG_CONFIG_HOME": str(tmp_path), "PATH": "/usr/bin:/bin"}
+    for k in ("DISPLAY", "HOME"):
+        if k in os.environ:
+            env[k] = os.environ[k]
+    out = subprocess.run([sys.executable, str(script), "win95"], env=env, timeout=60,
+                         capture_output=True, text=True)
+    assert out.returncode == 0, out.stderr
+    for line in ("combo: c 2 3", "slider: 40", "menu: True File", "before: False",
+                 "loaded", "after: True"):
+        assert line in out.stdout, (line, out.stdout)
+
+
+def test_ide_forms_frames_menu_and_breakpoints(ide):
+    b = ide
+    g = b.new_control("GroupBox", 16, 16, 120, 80)
+    inner = b.new_control("Button", 8, 8, parent=g["name"])
+    assert inner["parent"] == g["name"] and inner["name"] in b.designer.widgets
+    assert b.designer.origin(inner)[0] > g["x"]
+    b.select(g)
+    b.delete_control()
+    assert b.project.find(inner["name"]) is None
+    b.undo()
+    assert b.project.find(inner["name"]) is not None
+    b.add_form()
+    assert len(b.project.forms) == 2 and b.project.current == 1
+    b.show_code(b.project.form_object(), "load")
+    assert "def %s_load():" % b.project.form["name"] in b.code.get()
+    b.switch_form(0)
+    assert "def Button1_click():" in b.code.get()
+    items = [db.new_menu_item("mnuFile", "File", 0), db.new_menu_item("mnuOpen", "Open", 1)]
+    b.set_menu(items, [])
+    assert [m["name"] for m in b.project.form["menu"]] == ["mnuFile", "mnuOpen"]
+    b.show_code("mnuOpen", "click")
+    assert "def mnuOpen_click():" in b.code.get()
+    b.code.toggle_breakpoint(1)
+    assert b.code.breakpoints() == [1]
+    b.undo()
+    b.undo()
+    assert b.project.form["menu"] == []
+

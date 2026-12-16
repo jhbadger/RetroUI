@@ -38,6 +38,7 @@ from .dialogs import alert, ask_string, confirm
 from .stddialogs import (BASIC_COLORS, ColorDialog, FileDialog, FontDialog, FontSpec,
                          PopupButton, about, ask_color, ask_colour, ask_directory, ask_font,
                          ask_open_filename, ask_save_filename)
+from .controls import ComboBox, ImageBox, Slider, adjust_font, tooltip
 from .shell import (FolderWindow, IconItem, IconView, Shell, ShellApp, TrashError,
                     move_to_trash, shell_style)
 from .macapp import DEFAULT_ICON, Icon, build_app, handle_app_args
