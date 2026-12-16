@@ -101,6 +101,14 @@ class RetroApp:
         self.set_icon(icon)
         self.desktop = Desktop(self) if desktop else None
         self.menubar = self.desktop.menubar if self.desktop else None
+        # bring all our windows forward together when the app is activated
+        self._inactive = False
+        self._focus_check = None
+        try:
+            self.root.bind_all("<Deactivate>", self._deactivated, add="+")
+            self.root.bind_all("<Activate>", self._activated, add="+")
+        except (tk.TclError, AttributeError):
+            pass
 
     # icon / Finder ------------------------------------------------------------
     def set_icon(self, icon=None):
@@ -140,6 +148,70 @@ class RetroApp:
             self.root.destroy()
         except tk.TclError:
             pass
+
+    # activation ----------------------------------------------------------------
+    # On macOS a click on one window of a background app brings only that
+    # window forward, so an app with several windows (palettes, tool windows)
+    # can end up half hidden behind another app's windows, such as the RetroUI
+    # desktop's full-screen one.  When the app comes back to the front, raise
+    # all its windows, keeping their order, with the clicked one on top.
+    # Tk sends <Deactivate> to a window that stops being the active (key)
+    # window and <Activate> to the next one; switching between our own
+    # windows sends both at once, leaving the app sends only <Deactivate>.
+    @staticmethod
+    def _toplevel_event(e):
+        w = e.widget
+        try:
+            return w if isinstance(w, tk.Misc) and w is w.winfo_toplevel() else None
+        except (tk.TclError, KeyError):
+            return None
+
+    def _deactivated(self, e):
+        if self._toplevel_event(e) is None or self._quitting:
+            return
+        if self._focus_check is not None:
+            self.root.after_cancel(self._focus_check)
+        try:
+            self._focus_check = self.root.after(60, self._went_inactive)
+        except tk.TclError:
+            pass
+
+    def _went_inactive(self):
+        self._focus_check = None
+        self._inactive = True
+
+    def _activated(self, e):
+        top = self._toplevel_event(e)
+        if top is None:
+            return
+        if self._focus_check is not None:          # just moving between our windows
+            self.root.after_cancel(self._focus_check)
+            self._focus_check = None
+        if self._inactive:
+            self._inactive = False
+            self.root.after_idle(lambda: self.raise_windows(top))
+
+    def raise_windows(self, front=None):
+        """Raise all the app's windows (not its desktop), bottom to top in
+        their current order, then ``front`` (default: the active window)."""
+        try:
+            order = list(self.root.tk.splitlist(self.root.tk.call("wm", "stackorder", ".")))
+        except tk.TclError:
+            return
+        desk = str(self.desktop) if self.desktop is not None else None
+        front = front if front is not None and front is not self.root else self.active
+        for path in order:
+            if path in (desk, ".", str(front)):
+                continue
+            try:
+                self.root.tk.call("raise", path)
+            except tk.TclError:
+                pass
+        if front is not None and str(front) != desk:
+            try:
+                self.root.tk.call("raise", str(front))
+            except tk.TclError:
+                pass
 
     def _enable_key_proxy(self):
         """Fallback for Aqua Tk without ``-stylemask`` (Tk 8.6): keep the root
