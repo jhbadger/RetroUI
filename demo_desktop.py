@@ -65,6 +65,7 @@ DEMOS = [
     ("Jigsaw", "demo_jigsaw.py", (".sav",)),
     ("Calculator", "demo_calculator.py", ()),
     ("About This Computer", "demo_sysinfo.py", ()),
+    ("Control Panels", "demo_settings.py", ()),
     ("Widget Tour", "demo.py", ()),
 ]
 
@@ -98,11 +99,31 @@ def watch_programs(shell, last=None, every=2000):
         pass                                    # the desktop is closing
 
 
+def check_theme(last):
+    """Switch to the shared theme if another program (Control Panels, say) has
+    saved a different one since ``last``.  Returns the saved theme name now.
+    A theme given on the command line stays until the saved one changes."""
+    now = ru.saved_theme()
+    if now and now != last and now != ru.get_theme().name:
+        ru.set_theme(now)
+    return now
+
+
+def watch_theme(app, last=None, every=1500):
+    """Follow the shared theme while the desktop is running."""
+    now = check_theme(last)
+    try:
+        app.root.after(every, lambda: watch_theme(app, now, every))
+    except Exception:
+        pass                                    # the desktop is closing
+
+
 def main(theme=None):
     app = ru.RetroApp(theme=theme or ru.saved_theme("system6"), desktop=True, icon=ICON)
     app.quit_on_last_close = False
     shell = ru.Shell(app, apps=demo_apps(), icon=ICON)
     watch_programs(shell)
+    watch_theme(app, ru.saved_theme())
     app.mainloop()
 
 

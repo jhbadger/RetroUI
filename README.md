@@ -167,6 +167,7 @@ demo_music.py               music player: search YouTube Music, YouTube, SoundCl
 demo_genome.py              GenBank genome viewer: circular map, detail strip, feature table, sequences, SVG export
 demo_teletext.py            Viewdata / Teletext client for the CEEFAX service: Mode 7 mosaics, flashing, double height
 demo_calculator.py          calculator: basic, scientific, or scientific RPN (View / Settings)
+demo_settings.py            Control Panels: theme with live preview, and the options the programs remember
 demo_sysinfo.py             About This Computer: system, memory, disk, display and versions, with live usage bars
 demo_terminal.py            terminal: a real shell on a pty, with an xterm-style emulator
 demo_writer.py              simple word processor
@@ -182,6 +183,7 @@ tests/test_stddialogs.py    the standard dialogs and their Tk-free helpers
 tests/test_shell.py         the desktop shell (trash, launching, folder windows)
 tests/test_mines.py         the Mines game logic
 tests/test_calculator.py    the calculator engine (all three modes) and its key layouts
+tests/test_settings.py      Control Panels: settings model, validation, reset
 tests/test_sysinfo.py       About This Computer: parsers, formatting and the report
 tests/test_viewer.py        Viewer: file lists, zoom and fit arithmetic, view state, status line
 tests/test_jigsaw.py        Jigsaw: grid, piece shapes, scattering, snapping, save files, picture loading
