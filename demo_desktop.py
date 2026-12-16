@@ -55,6 +55,7 @@ DEMOS = [
     ("Terminal", "demo_terminal.py", ()),
     ("Solitaire", "demo_solitaire.py", ()),
     ("Mines", "demo_mines.py", ()),
+    ("Calculator", "demo_calculator.py", ()),
     ("Widget Tour", "demo.py", ()),
 ]
 
