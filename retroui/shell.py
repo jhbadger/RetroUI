@@ -10,6 +10,7 @@ The shell's look follows the theme (see :func:`shell_style`):
 
 ``menubar``  classic Mac / Atari / GEOS / Star / Amiga: the global menu bar
              at the top, disks and folders down the right, Trash bottom right
+             (Tiger adds an Aqua Dock along the bottom: see :func:`dock_style`)
 ``taskbar``  Windows 95 / XP, BeOS, OS/2: a Start button with the apps,
              a button for each window and a clock along the bottom
 ``dock``     NeXTSTEP: a column of app tiles down the right, Recycler last
@@ -49,6 +50,10 @@ STYLES = {
     "win31": "root", "motif": "root", "openlook": "root", "plain": "root",
 }
 
+# Themes that also get a Dock.  NeXTSTEP's *is* its shell ("dock" style above);
+# Tiger keeps its menu bar and adds the Aqua Dock along the bottom.
+DOCKS = {"nextstep": "nextstep", "tiger": "tiger"}
+
 TRASH_NAMES = {"win95": "Recycle Bin", "luna": "Recycle Bin", "amiga": "Trashcan",
                "nextstep": "Recycler", "star": "Wastebasket", "geos": "Waste Basket"}
 HOME_NAMES = {"win95": "My Computer", "luna": "My Computer", "amiga": "Workbench",
@@ -59,6 +64,12 @@ def shell_style(theme=None):
     """"menubar", "taskbar", "dock" or "root" for a theme (default: current)."""
     theme = theme or get_theme()
     return getattr(theme, "shell_style", None) or STYLES.get(theme.name, "root")
+
+
+def dock_style(theme=None):
+    """"nextstep", "tiger" or None: which Dock (if any) a theme shows."""
+    theme = theme or get_theme()
+    return getattr(theme, "dock_style", None) or DOCKS.get(theme.name)
 
 
 def trash_name(theme=None):
@@ -1159,14 +1170,16 @@ class Dock:
                           ("trash_full" if self.shell.trash_full else "trash")]
                 d.art(c, x + 8, y + 8, art, icon_palette(), 3)
 
+    def tile_size(self):
+        return self.TILE, self.TILE
+
     def hit(self, xr, yr):
         """Which tile is at screen point xr, yr: ("trash", None), ... or None."""
         x, y = xr - self.top.winfo_rootx(), yr - self.top.winfo_rooty()
-        if not (0 <= x < self.TILE):
-            return None
+        tw, th = self.tile_size()
         for i, t in enumerate(self.tiles()):
-            _, ty = self.tile_rect(i)
-            if ty <= y < ty + self.TILE:
+            tx, ty = self.tile_rect(i)
+            if tx <= x < tx + tw and ty <= y < ty + th:
                 return t
         return None
 
@@ -1204,6 +1217,66 @@ class Dock:
             self.top.destroy()
         except tk.TclError:
             pass
+
+
+class TigerDock(Dock):
+    """The Mac OS X 10.4 Dock: a translucent Aqua shelf centred along the
+    bottom of the screen.  The Finder (home folder) comes first, then the
+    apps - a small triangle under each one that is running - and, after a
+    divider, the Trash."""
+
+    SLOT, ICON, PAD, GAP = 58, 48, 10, 16
+    HEIGHT, SHELF = 68, 4          # window height; the shelf starts SHELF px down
+
+    def place(self):
+        x, y, w, h = self.shell.area
+        n = len(self.tiles())
+        self.width = min(w, 2 * self.PAD + n * self.SLOT + self.GAP)
+        self.height = self.HEIGHT
+        self.top.geometry("%dx%d+%d+%d" % (self.width, self.height,
+                                           x + (w - self.width) // 2,
+                                           y + h - self.height))
+        self.redraw()
+
+    def tile_size(self):
+        return self.SLOT, self.height
+
+    def tile_rect(self, i):
+        extra = self.GAP if i == len(self.tiles()) - 1 else 0     # Trash past the divider
+        return self.PAD + i * self.SLOT + extra, 0
+
+    def redraw(self):
+        from .themes import tiger as T
+        c, col = self.canvas, get_theme().colors
+        d.clear(c)
+        bg = col["desktop"]
+        c.configure(bg=bg)
+        w, h, top = self.width, self.height, self.SHELF
+        # the glassy shelf: pale at the top, a soft shadow line at the bottom
+        T.shape(c, 0, top, w - 1, h - 1, 12, T.gel("#dfe6f2"), "#5d6f8f", bg)
+        d.hline(c, 12, w - 13, top + 1, "#ffffff")
+        n, pal = len(self.tiles()), icon_palette()
+        # divider before the Trash
+        dx = self.PAD + (n - 1) * self.SLOT + self.GAP // 2
+        d.vline(c, dx, top + 8, h - 9, "#8d9bb5")
+        d.vline(c, dx + 1, top + 8, h - 9, "#f4f7fb")
+        for i, (kind, a) in enumerate(self.tiles()):
+            x, _ = self.tile_rect(i)
+            ix, iy = x + (self.SLOT - self.ICON) // 2, top + 4
+            if kind == "app":
+                photo = a.photo(c, self.ICON)
+                if photo is not None:
+                    c.create_image(ix + self.ICON // 2, iy + self.ICON // 2, image=photo)
+                else:
+                    d.art(c, ix, iy, ART["app"], pal, 3)
+                if a.running:               # Tiger: a little triangle under running apps
+                    cx, ty = x + self.SLOT // 2, h - 10
+                    c.create_polygon(cx, ty, cx - 4, ty + 6, cx + 4, ty + 6,
+                                     fill="#1b2d5e", outline="")
+            else:
+                art = ART["disk" if kind == "home" else
+                          ("trash_full" if self.shell.trash_full else "trash")]
+                d.art(c, ix, iy, art, pal, 3)
 
 
 # --------------------------------------------------------------------------
@@ -1245,7 +1318,7 @@ class Shell:
         self.home = os.path.abspath(home or os.path.expanduser("~"))
         self.folders = []
         self.apps_window = None
-        self.taskbar = self.dock = None
+        self.taskbar = self.dock = self.dock_kind = None
         self.trash_full = trash_has_items()
         self.style = None
         desk = self.desktop = app.desktop
@@ -1282,11 +1355,13 @@ class Shell:
         elif style != "taskbar" and self.taskbar is not None:
             self.taskbar.destroy()
             self.taskbar = None
-        if style == "dock" and self.dock is None:
-            self.dock = Dock(self)
-        elif style != "dock" and self.dock is not None:
+        kind = dock_style()
+        if self.dock is not None and self.dock_kind != kind:
             self.dock.destroy()
             self.dock = None
+        if kind and self.dock is None:
+            self.dock = (TigerDock if kind == "tiger" else Dock)(self)
+            self.dock_kind = kind
         self.view.arrange = "right" if style == "menubar" else "left"
         self.view.set_items(self.desktop_items())
         if changed:
@@ -1319,7 +1394,7 @@ class Shell:
         for a in self.apps:
             if a.on_desktop:
                 items.append(IconItem(a.name, "app", app=a, image=a.photo(self.view)))
-        if self.style != "dock":
+        if self.dock is None:
             items.append(IconItem(trash_name(th), "trash_full" if self.trash_full else "trash",
                                   action=self.open_trash,
                                   pin="bottom-right" if self.style == "menubar" else None))

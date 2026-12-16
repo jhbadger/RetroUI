@@ -154,6 +154,21 @@ def test_desktop_icons_follow_the_style(shell):
     assert [k for k, _ in shell.dock.tiles()] == ["home", "app", "app", "trash"]
     ru.set_theme("system6")
     assert shell.dock is None
+    ru.set_theme("tiger")
+    assert shell.style == "menubar" and isinstance(shell.dock, sh.TigerDock)
+    assert shell.app.desktop.menubar.winfo_manager()       # menu bar and Dock
+    assert [k for k, _ in shell.dock.tiles()] == ["home", "app", "app", "trash"]
+    assert "Trash" not in [it.name for it in shell.view.items]   # it lives in the Dock
+    shell.dock.update_idletasks()
+    for i, (kind, _) in enumerate(shell.dock.tiles()):
+        x, y = shell.dock.tile_rect(i)
+        hit = shell.dock.hit(shell.dock.top.winfo_rootx() + x + 5,
+                             shell.dock.top.winfo_rooty() + y + 30)
+        assert hit is not None and hit[0] == kind
+    ru.set_theme("nextstep")
+    assert type(shell.dock) is sh.Dock
+    ru.set_theme("system6")
+    assert shell.dock is None
 
 
 def test_folder_window_lists_and_trashes(shell):
