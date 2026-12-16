@@ -159,6 +159,7 @@ retroui/themes/geos.py      GEOS for the C64 (builds on System 6)
 retroui/themes/star.py      Xerox Star (builds on System 6)
 demo.py                     widget tour with live theme switching
 demo_solitaire.py           Klondike solitaire
+demo_mines.py               Mines, a mine-sweeping puzzle
 demo_writer.py              simple word processor
 demo_spreadsheet.py         simple spreadsheet (formulas, CSV files)
 demo_paint.py               simple paint program (tool palette, PNG files)
