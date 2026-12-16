@@ -51,6 +51,7 @@ DEMOS = [
     ("Sheet", "demo_spreadsheet.py", (".csv",)),
     ("Paint", "demo_paint.py", (".png", ".gif", ".ppm")),
     ("Browser", "demo_browser.py", ()),
+    ("Builder", "demo_builder.py", ()),
     ("Solitaire", "demo_solitaire.py", ()),
     ("Mines", "demo_mines.py", ()),
     ("Widget Tour", "demo.py", ()),

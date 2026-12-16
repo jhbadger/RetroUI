@@ -75,7 +75,10 @@ def test_wrong_flag_chord_loses():
     assert f.state == "lost"
 
 
-def test_window(root):
+def test_window(root, real_tk):
+    if not real_tk:
+        import pytest
+        pytest.skip("needs real Tk")
     app = dm.ru.RetroApp(theme="win95")
     app.quit_on_last_close = False
     mw = dm.MinesWindow(app)

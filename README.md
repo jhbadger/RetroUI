@@ -164,11 +164,14 @@ demo_writer.py              simple word processor
 demo_spreadsheet.py         simple spreadsheet (formulas, CSV files)
 demo_paint.py               simple paint program (tool palette, PNG files)
 demo_browser.py             minimal web browser
+demo_builder.py             visual builder: draw a form, write its code, run it, save a .py
 demo_desktop.py             a desktop: folders, trash, and the demos as apps
 demo_files.py               old import path for the file dialogs (now in retroui)
 tests/test_smoke.py         pytest smoke tests for every theme painter and widget
 tests/test_stddialogs.py    the standard dialogs and their Tk-free helpers
 tests/test_shell.py         the desktop shell (trash, launching, folder windows)
+tests/test_mines.py         the Mines game logic
+tests/test_builder.py       Builder projects, code generation and the IDE windows
 tests/conftest.py           picks real Tk or the stub before retroui is imported
 tests/tkstub.py             permissive stand-in for tkinter (no Tk or display needed)
 tests/render_preview.py     renders approximate PNG previews of each theme via the stub + Pillow
