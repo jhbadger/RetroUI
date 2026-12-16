@@ -14,9 +14,22 @@ environments, then write the code behind it in Python:
 * the **Code** window holds the event procedures.  Double-click a control
   to jump to its main event (``Button1_click``, ``Text1_change``, ...), or
   pick an object and an event from the two menus at the top.  Procedures
-  are methods of the form, so they take ``self``, reach the controls as
-  ``self.Button1`` and get helpers such as ``self.set_text(control, text)``
-  and ``self.msgbox("Hi")``;
+  are plain functions and the controls are plain names with properties, in
+  the spirit of BASIC::
+
+      def Button1_click():
+          Text1.value += 1                # .value reads numbers as numbers
+          Label1.text = "Clicked!"
+          if Check1.checked:
+              msgbox("Hello, %s" % Text1.text)
+
+  Controls have ``text``, ``value``, ``enabled``, ``visible``, ``left``,
+  ``top``, ``width``, ``height`` and ``focus()``; check and option buttons
+  ``checked``; list boxes ``items`` (a list) and ``index``; progress bars
+  ``maximum``; timers ``enabled`` and ``interval``.  ``Form`` is the window
+  (``Form.title``, ``Form.close()``), ``msgbox()`` and ``inputbox()`` show
+  messages and ask questions, and ``Text1.widget`` is the RetroUI widget
+  itself, for everything else;
 * **Run** (Cmd+R) starts the program in its own process, and anything it
   prints shows in the Output window; **End** stops it.
 
@@ -30,6 +43,7 @@ editing.
     python3 demo_builder.py --build-app [DIR]   # macOS "RetroUI Builder.app"
 """
 
+import builtins
 import copy
 import json
 import keyword
@@ -72,8 +86,10 @@ APP_OPTIONS = dict(name="RetroUI Builder", icon=ICON,
 
 GRID = 8                       # snap grid of the form designer
 PROJECT_TAG = "# retroui-builder: "
-CODE_START = "    # ---- your code: RetroUI Builder keeps what is between these lines ----"
-CODE_END = "    # ---- end of your code ----"
+CODE_START = "# ---- your code: RetroUI Builder keeps what is between these lines ----"
+CODE_END = "# ---- end of your code ----"
+OLD_CODE_START = "    " + CODE_START           # Builder's first, method-style programs
+OLD_CODE_END = "    " + CODE_END
 
 
 # ==========================================================================
@@ -104,6 +120,19 @@ KINDS = {
                   props=dict(interval=1000, enabled=True)),
 }
 FORM_EVENTS = ("load", "unload")
+_COMMON = ("enabled", "visible", "left", "top", "focus()")
+CODE_PROPS = {             # what the Properties window suggests for the code
+    "Label": ("text", "value", "visible", "left", "top"),
+    "Button": ("text", "enabled", "visible", "focus()"),
+    "TextBox": ("text", "value") + _COMMON,
+    "TextArea": ("text", "value") + _COMMON,
+    "CheckBox": ("checked", "text") + _COMMON,
+    "RadioButton": ("checked", "text") + _COMMON,
+    "ListBox": ("items", "index", "text") + _COMMON,
+    "GroupBox": ("text", "visible"),
+    "ProgressBar": ("value", "maximum", "visible"),
+    "Timer": ("enabled", "interval"),
+}
 CHOICES = {"font": ("ui", "title", "small", "text"), "anchor": ("w", "center", "e")}
 # property shown as (label), in the Properties window
 LABELS = dict(name="(Name)", text="Text", title="Title", x="Left", y="Top", w="Width",
@@ -127,7 +156,7 @@ def defined_handlers(code):
 
 
 def handler_stub(name):
-    return "def %s(self):\n    pass\n" % name
+    return "def %s():\n    pass\n" % name
 
 
 def find_handler(code, name):
@@ -139,10 +168,18 @@ def find_handler(code, name):
 
 
 def rename_in_code(code, old, new, events):
-    """Rename a control's procedures and ``self.<old>`` references."""
+    """Rename a control's procedures and the places the code uses it."""
     for ev in events:
         code = re.sub(r"\b%s_%s\b" % (re.escape(old), ev), "%s_%s" % (new, ev), code)
-    return re.sub(r"\bself\.%s\b" % re.escape(old), "self.%s" % new, code)
+    return re.sub(r"(?<![\w.])%s\b" % re.escape(old), new, code)
+
+
+def convert_old_code(code):
+    """Code from Builder's first, method-style programs (``def X_click(self):``,
+    ``self.Text1``) in today's style."""
+    code = re.sub(r"^(\s*def\s+\w+\s*\()\s*self\s*,?\s*", r"\1", code, flags=re.M)
+    code = re.sub(r"\bself\.win\b", "Form.widget", code)
+    return re.sub(r"\bself\.", "", code)
 
 
 class Project:
@@ -152,6 +189,7 @@ class Project:
         self.form = default_form()
         self.controls = []
         self.code = ""
+        self.converted = False       # opened from an old, method-style program
 
     # ---- state (for undo and saving) ----------------------------------------
     def state(self):
@@ -207,15 +245,12 @@ class Project:
         if not new.isidentifier() or keyword.iskeyword(new):
             return "“%s” isn't a valid name.  Use letters, digits and _, starting " \
                    "with a letter." % new
-        if new.startswith("_") or new in ("Form", "self", "app", "win", "form", "Timer",
-                                          "tk", "ru"):
-            return "“%s” is reserved; please pick another name." % new
+        if new.startswith("_") or new in RESERVED:
+            return "“%s” is already used by Python or Builder; please pick another name." % new
         clash = self.find(new)
         if (clash is not None and clash is not ctrl) or (ctrl is not None and
                                                           new == self.form["name"]):
             return "There is already something called “%s”." % new
-        if ctrl is not None and hasattr(FormHelpers, new):
-            return "“%s” is the name of a form helper; please pick another." % new
         return None
 
     def rename(self, ctrl, new):
@@ -235,87 +270,285 @@ class Project:
         return generate(self)[0]
 
 
-class FormHelpers:
-    """Helper methods every generated form gets (names reserved for controls).
-    The generator copies the source of these into the script."""
+RUNTIME = '''
+# ---- RetroUI Builder runtime: the objects your code uses ------------------
 
-    def text(self): ...
-    def set_text(self): ...
-    def value(self): ...
-    def set_value(self): ...
-    def add_item(self): ...
-    def clear_items(self): ...
-    def msgbox(self): ...
-    def inputbox(self): ...
-    def close(self): ...
+def _number(s):
+    """``s`` as an int or a float when it looks like one ("" counts as 0)."""
+    t = str(s).strip()
+    if not t:
+        return 0
+    for kind in (int, float):
+        try:
+            return kind(t)
+        except ValueError:
+            pass
+    return s
 
 
-HELPERS = '''
-    # ---- helpers for your code ----------------------------------------------
-    def text(self, control):
-        """The text of a label, button, text box, check box..."""
-        if isinstance(control, ru.ScrolledText):
-            return control.text.get("1.0", "end-1c")
-        if isinstance(control, tk.Entry):
-            return control.get()
-        return control.cget("text")
+class Items:
+    """A list box's items; use it like a Python list."""
 
-    def set_text(self, control, value):
+    def __init__(self, listbox):
+        self._lb = listbox
+
+    def _all(self):
+        return list(self._lb.get(0, "end"))
+
+    def _set_all(self, items):
+        self._lb.delete(0, "end")
+        for item in items:
+            self._lb.insert("end", item)
+
+    def __len__(self):
+        return self._lb.size()
+
+    def __iter__(self):
+        return iter(self._all())
+
+    def __getitem__(self, i):
+        return self._all()[i]
+
+    def __setitem__(self, i, value):
+        items = self._all()
+        items[i] = value
+        self._set_all(items)
+
+    def __delitem__(self, i):
+        items = self._all()
+        del items[i]
+        self._set_all(items)
+
+    def __contains__(self, item):
+        return item in self._all()
+
+    def __repr__(self):
+        return repr(self._all())
+
+    def append(self, item):
+        self._lb.insert("end", item)
+
+    def insert(self, i, item):
+        self._lb.insert(i, item)
+
+    def remove(self, item):
+        self._lb.delete(self._all().index(item))
+
+    def index(self, item):
+        return self._all().index(item)
+
+    def clear(self):
+        self._lb.delete(0, "end")
+
+
+class Control:
+    """A control on the form: ``Text1.text``, ``Check1.checked``,
+    ``Progress1.value`` and so on.  ``.widget`` is the RetroUI widget itself,
+    for anything the properties don't cover."""
+
+    def __init__(self, kind, widget, left, top, width, height):
+        self.__dict__.update(kind=kind, widget=widget, _box=[left, top, width, height],
+                             _shown=True)
+        self._place()
+
+    def _place(self):
+        x, y, w, h = self._box
+        self.widget.place(x=x, y=y, width=w, height=h)
+
+    def _inner(self):
+        """The Tk widget that holds the text / takes the focus."""
+        if self.kind == "TextArea":
+            return self.widget.text
+        if self.kind == "ListBox":
+            return self.widget.listbox
+        return self.widget
+
+    def __setattr__(self, name, value):
+        if not hasattr(type(self), name):
+            raise AttributeError("%s has no property %r" % (self.kind, name))
+        object.__setattr__(self, name, value)
+
+    def __getattr__(self, name):          # anything else: ask the widget
+        return getattr(self.__dict__["widget"], name)
+
+    def __repr__(self):
+        return "<%s %r>" % (self.kind, self.text)
+
+    # ---- text and value ------------------------------------------------------
+    @property
+    def text(self):
+        """What it says (a string).  A list box: the chosen item, or ""."""
+        w = self.widget
+        if self.kind == "TextArea":
+            return w.text.get("1.0", "end-1c")
+        if self.kind == "TextBox":
+            return w.get()
+        if self.kind == "ListBox":
+            sel = w.listbox.curselection()
+            return w.listbox.get(sel[0]) if sel else ""
+        return str(w.cget("text"))
+
+    @text.setter
+    def text(self, value):
         value = str(value)
-        if isinstance(control, ru.ScrolledText):
-            control.text.delete("1.0", "end")
-            control.text.insert("1.0", value)
-        elif isinstance(control, tk.Entry):
-            control.delete(0, "end")
-            control.insert(0, value)
+        w = self.widget
+        if self.kind == "TextArea":
+            w.text.delete("1.0", "end")
+            w.text.insert("1.0", value)
+        elif self.kind == "TextBox":
+            w.delete(0, "end")
+            w.insert(0, value)
+        elif self.kind == "ListBox":
+            items = list(w.listbox.get(0, "end"))
+            self.index = items.index(value) if value in items else -1
         else:
-            control.configure(text=value)
+            w.configure(text=value)
 
-    def value(self, control):
-        """Checked state, progress, the chosen list item, or else the text."""
-        if isinstance(control, (ru.RCheckbutton, ru.RRadiobutton)):
-            return control.checked
-        if isinstance(control, ru.RProgressbar):
-            return control.cget("value")
-        if isinstance(control, ru.ScrolledListbox):
-            sel = control.listbox.curselection()
-            return control.listbox.get(sel[0]) if sel else None
-        return self.text(control)
+    @property
+    def value(self):
+        """Checked (True/False), progress, the chosen list item, or the text as
+        a number when it is one: ``Text1.value += 1`` just works."""
+        if self.kind in ("CheckBox", "RadioButton"):
+            return self.checked
+        if self.kind == "ProgressBar":
+            return self.widget.cget("value")
+        if self.kind == "ListBox":
+            return self.text
+        return _number(self.text)
 
-    def set_value(self, control, value):
-        if isinstance(control, ru.RCheckbutton):
-            control.cget("variable").set(1 if value else 0)
-        elif isinstance(control, ru.RRadiobutton):
-            if value:
-                control.cget("variable").set(control.cget("value"))
-        elif isinstance(control, ru.RProgressbar):
-            control.set(value)
-        elif isinstance(control, ru.ScrolledListbox):
-            items = control.listbox.get(0, "end")
-            control.listbox.selection_clear(0, "end")
-            if value in items:
-                control.listbox.selection_set(items.index(value))
+    @value.setter
+    def value(self, value):
+        if self.kind in ("CheckBox", "RadioButton"):
+            self.checked = value
+        elif self.kind == "ProgressBar":
+            self.widget.set(max(0, min(value, self.maximum)))
         else:
-            self.set_text(control, value)
+            self.text = value
 
-    def add_item(self, control, item):
-        control.listbox.insert("end", item)
+    @property
+    def checked(self):
+        return self.widget.checked
 
-    def clear_items(self, control):
-        control.listbox.delete(0, "end")
+    @checked.setter
+    def checked(self, on):
+        var = self.widget.cget("variable")
+        if self.kind == "CheckBox":
+            var.set(1 if on else 0)
+        elif on:
+            var.set(self.widget.cget("value"))
+        elif self.widget.checked:
+            var.set("")
 
-    def msgbox(self, message, title=""):
-        ru.alert(str(message), title=title, parent=self.win)
+    @property
+    def maximum(self):
+        return self.widget.cget("maximum")
 
-    def inputbox(self, prompt, title="", default=""):
-        """Ask for a line of text; None if cancelled."""
-        return ru.ask_string(str(prompt), title=title, initial=default, parent=self.win)
+    @maximum.setter
+    def maximum(self, value):
+        self.widget.configure(maximum=value)
+
+    # ---- list boxes -------------------------------------------------------------
+    @property
+    def items(self):
+        return Items(self.widget.listbox)
+
+    @items.setter
+    def items(self, values):
+        Items(self.widget.listbox)._set_all(list(values))
+
+    @property
+    def index(self):
+        """Position of the chosen item (-1 = none)."""
+        sel = self.widget.listbox.curselection()
+        return sel[0] if sel else -1
+
+    @index.setter
+    def index(self, i):
+        lb = self.widget.listbox
+        lb.selection_clear(0, "end")
+        if 0 <= i < lb.size():
+            lb.selection_set(i)
+            lb.see(i)
+
+    # ---- state and position ------------------------------------------------------
+    @property
+    def enabled(self):
+        return str(self._inner().cget("state")) != "disabled"
+
+    @enabled.setter
+    def enabled(self, on):
+        self._inner().configure(state="normal" if on else "disabled")
+
+    @property
+    def visible(self):
+        return self._shown
+
+    @visible.setter
+    def visible(self, on):
+        self.__dict__["_shown"] = bool(on)
+        if on:
+            self._place()
+        else:
+            self.widget.place_forget()
+
+    def _edge(i):
+        def get(self):
+            return self._box[i]
+
+        def put(self, value):
+            self._box[i] = int(value)
+            if self._shown:
+                self._place()
+        return property(get, put)
+
+    left, top, width, height = _edge(0), _edge(1), _edge(2), _edge(3)
+    del _edge
+
+    def move(self, left, top, width=None, height=None):
+        self._box[:] = [int(left), int(top), int(width if width is not None else self._box[2]),
+                        int(height if height is not None else self._box[3])]
+        if self._shown:
+            self._place()
+
+    def focus(self):
+        self._inner().focus_set()
+
+
+class FormWindow:
+    """The form (``Form``): ``Form.title``, ``Form.width``, ``Form.close()``.
+    You can keep your own values on it too, e.g. ``Form.score = 0``."""
+
+    def __init__(self, win):
+        self.__dict__["widget"] = win
+
+    @property
+    def title(self):
+        return self.widget.title()
+
+    @title.setter
+    def title(self, value):
+        self.widget.title(str(value))
+
+    @property
+    def width(self):
+        return self.widget.client_size()[0]
+
+    @width.setter
+    def width(self, value):
+        self.widget.set_client_size(int(value), self.height)
+
+    @property
+    def height(self):
+        return self.widget.client_size()[1]
+
+    @height.setter
+    def height(self, value):
+        self.widget.set_client_size(self.width, int(value))
 
     def close(self):
-        self._unload()
-'''
+        self.widget.close()
 
-TIMER_CLASS = '''
+
 class Timer:
     """Calls ``action`` every ``interval`` milliseconds while ``enabled``."""
 
@@ -340,7 +573,54 @@ class Timer:
         self._job = self.widget.after(max(1, int(self.interval)), self._fire)
         if self.action:
             self.action()
+
+
+def msgbox(message, title=""):
+    """Show a message and wait for OK."""
+    ru.alert(str(message), title=title, parent=Form.widget)
+
+
+def inputbox(prompt, title="", default=""):
+    """Ask for a line of text; None if cancelled."""
+    return ru.ask_string(str(prompt), title=title, initial=str(default), parent=Form.widget)
 '''
+
+# helpers of Builder's first, method-style programs; added to a script only
+# when its code still uses them
+LEGACY = '''
+
+# ---- older Builder helpers, still used by this program's code --------------
+def text(control):
+    return control.text
+
+
+def set_text(control, value):
+    control.text = value
+
+
+def value(control):
+    return control.value
+
+
+def set_value(control, value):
+    control.value = value
+
+
+def add_item(control, item):
+    control.items.append(item)
+
+
+def clear_items(control):
+    control.items.clear()
+
+
+def close():
+    Form.close()
+'''
+LEGACY_NAMES = ("text", "set_text", "value", "set_value", "add_item", "clear_items", "close")
+RESERVED = {"Form", "Control", "Items", "FormWindow", "Timer", "msgbox", "inputbox",
+            "build", "main", "app", "tk", "ru", "self", "f"} | set(LEGACY_NAMES) | \
+    set(dir(builtins))
 
 
 def _py(v):
@@ -348,64 +628,60 @@ def _py(v):
 
 
 def control_lines(c, handlers, groups):
-    """Python lines (in __init__) that build control ``c``."""
+    """Lines of build() that make control ``c``."""
     n, k = c["name"], c["kind"]
-    me = "self." + n
     has = lambda ev: "%s_%s" % (n, ev) in handlers  # noqa: E731
-    cmd = lambda ev: (", command=self.%s_%s" % (n, ev)) if has(ev) else ""  # noqa: E731
+    call = lambda ev: "lambda: %s_%s()" % (n, ev)  # noqa: E731
+    cmd = lambda ev: (", command=" + call(ev)) if has(ev) else ""  # noqa: E731
+    box = "%d, %d, %d, %d" % (c["x"], c["y"], c["w"], c["h"])
     out = []
+
+    def make(widget):
+        out.append("%s = Control(%s, %s, %s)" % (n, _py(k), widget, box))
+
+    def bind(target, seq, ev):
+        if has(ev):
+            out.append("%s.bind(%s, lambda e: %s_%s())" % (target, _py(seq), n, ev))
+
     if k == "Label":
-        out.append("%s = ru.RLabel(f, text=%s, font_key=%s, anchor=%s)"
-                   % (me, _py(c["text"]), _py(c["font"]), _py(c["anchor"])))
-        if has("click"):
-            out.append("%s.bind(\"<Button-1>\", lambda e: self.%s_click())" % (me, n))
+        make("ru.RLabel(f, text=%s, font_key=%s, anchor=%s)"
+             % (_py(c["text"]), _py(c["font"]), _py(c["anchor"])))
+        bind(n + ".widget", "<Button-1>", "click")
     elif k == "Button":
-        out.append("%s = ru.RButton(f, text=%s%s%s)" % (
-            me, _py(c["text"]), ", default=True" if c["default"] else "", cmd("click")))
+        make("ru.RButton(f, text=%s%s%s)" % (_py(c["text"]), ", default=True" if c["default"]
+                                             else "", cmd("click")))
     elif k == "TextBox":
-        out.append("%s = ru.REntry(f)" % me)
+        make("ru.REntry(f)")
         if c["text"]:
-            out.append("%s.insert(0, %s)" % (me, _py(c["text"])))
-        if has("change"):
-            out.append("%s.bind(\"<KeyRelease>\", lambda e: self.%s_change())" % (me, n))
-        if has("enter"):
-            out.append("%s.bind(\"<Return>\", lambda e: self.%s_enter())" % (me, n))
+            out.append("%s.text = %s" % (n, _py(c["text"])))
+        bind(n + ".widget", "<KeyRelease>", "change")
+        bind(n + ".widget", "<Return>", "enter")
     elif k == "TextArea":
-        out.append("%s = ru.ScrolledText(f, wrap=%s)" % (me, _py("word" if c["wrap"] else "none")))
+        make("ru.ScrolledText(f, wrap=%s)" % _py("word" if c["wrap"] else "none"))
         if c["text"]:
-            out.append("%s.text.insert(\"1.0\", %s)" % (me, _py(c["text"])))
-        if has("change"):
-            out.append("%s.text.bind(\"<KeyRelease>\", lambda e: self.%s_change())" % (me, n))
+            out.append("%s.text = %s" % (n, _py(c["text"])))
+        bind(n + ".widget.text", "<KeyRelease>", "change")
     elif k == "CheckBox":
-        out.append("%s = ru.RCheckbutton(f, text=%s, variable=tk.IntVar(f, %d)%s)"
-                   % (me, _py(c["text"]), 1 if c["checked"] else 0, cmd("click")))
+        make("ru.RCheckbutton(f, text=%s, variable=tk.IntVar(f, %d)%s)"
+             % (_py(c["text"]), 1 if c["checked"] else 0, cmd("click")))
     elif k == "RadioButton":
-        out.append("%s = ru.RRadiobutton(f, text=%s, variable=%s, value=%s%s)"
-                   % (me, _py(c["text"]), groups[c["group"]], _py(n), cmd("click")))
+        make("ru.RRadiobutton(f, text=%s, variable=Form.groups[%s], value=%s%s)"
+             % (_py(c["text"]), _py(c["group"]), _py(n), cmd("click")))
     elif k == "ListBox":
-        out.append("%s = ru.ScrolledListbox(f)" % me)
+        make("ru.ScrolledListbox(f)")
         items = split_items(c["items"])
         if items:
-            out.append("for item in %s:" % _py(items))
-            out.append("    %s.listbox.insert(\"end\", item)" % me)
-        if has("select"):
-            out.append("%s.listbox.bind(\"<<ListboxSelect>>\", lambda e: self.%s_select())"
-                       % (me, n))
-        if has("double_click"):
-            out.append("%s.listbox.bind(\"<Double-Button-1>\", lambda e: self.%s_double_click())"
-                       % (me, n))
+            out.append("%s.items = %s" % (n, _py(items)))
+        bind(n + ".widget.listbox", "<<ListboxSelect>>", "select")
+        bind(n + ".widget.listbox", "<Double-Button-1>", "double_click")
     elif k == "GroupBox":
-        out.append("%s = ru.RGroup(f, text=%s)" % (me, _py(c["text"])))
+        make("ru.RGroup(f, text=%s)" % _py(c["text"]))
+        out.append("tk.Misc.lower(%s.widget)            # behind the other controls" % n)
     elif k == "ProgressBar":
-        out.append("%s = ru.RProgressbar(f, value=%d, maximum=%d)"
-                   % (me, c["value"], max(1, c["maximum"])))
+        make("ru.RProgressbar(f, value=%d, maximum=%d)" % (c["value"], max(1, c["maximum"])))
     elif k == "Timer":
-        out.append("%s = Timer(self.win, %d, %s, enabled=%s)" % (
-            me, c["interval"], ("self.%s_timer" % n) if has("timer") else "None", c["enabled"]))
-        return out
-    out.append("%s.place(x=%d, y=%d, width=%d, height=%d)" % (me, c["x"], c["y"], c["w"], c["h"]))
-    if k == "GroupBox":
-        out.append("tk.Misc.lower(%s)             # behind the other controls" % me)
+        out.append("%s = Timer(Form.widget, %d, %s, enabled=%s)" % (
+            n, c["interval"], call("timer") if has("timer") else "None", c["enabled"]))
     return out
 
 
@@ -419,61 +695,65 @@ def generate(project):
     form = project.form
     code = project.code.rstrip("\n")
     handlers = defined_handlers(code)
-    cls = form["name"]
-    groups = {}
+    names = [c["name"] for c in project.controls]
+    groups = []
     for c in project.controls:
         if c["kind"] == "RadioButton" and c["group"] not in groups:
-            groups[c["group"]] = "self._group_%s" % re.sub(r"\W", "_", c["group"])
+            groups.append(c["group"])
 
     L = ["#!/usr/bin/env python3",
-         '"""%s - a RetroUI program made with RetroUI Builder.' % cls,
+         '"""%s - a RetroUI program made with RetroUI Builder.' % form["name"],
          "",
-         "Run it with:  python3 %s.py [theme]" % cls,
+         "Run it with:  python3 %s.py [theme]" % form["name"],
          '"""',
          "",
          "import tkinter as tk",
          "",
          "import retroui as ru",
          ""]
-    if any(c["kind"] == "Timer" for c in project.controls):
-        L += TIMER_CLASS.split("\n")
+    L += RUNTIME.rstrip("\n").split("\n")
+    if any(re.search(r"(?<![\w.])%s\s*\(" % n, code) for n in LEGACY_NAMES):
+        L += LEGACY.rstrip("\n").split("\n")
     L += ["",
-          "class %s:" % cls,
-          '    """The form.  Its controls are attributes (self.Button1, ...) and its',
-          '    event procedures are the methods named <control>_<event>."""',
           "",
-          "    def __init__(self, app):",
-          "        self.app = app",
-          "        self.win = ru.RWindow(app, %s, size=(%d, %d), resizable=%s," % (
+          "def build(app):",
+          '    """Make the window and its controls: the names your code uses."""',
+          "    global %s" % ", ".join(["Form"] + names),
+          "    Form = FormWindow(ru.RWindow(app, %s, size=(%d, %d), resizable=%s," % (
               _py(form["title"]), form["w"], form["h"], bool(form["resizable"])),
-          "                              on_close=self._unload)",
-          "        f = self.form = self.win.body"]
-    for g, var in groups.items():
-        checked = next((c["name"] for c in project.controls if c["kind"] == "RadioButton"
-                        and c["group"] == g and c["checked"]), "")
-        L.append("        %s = tk.StringVar(f, %s)" % (var, _py(checked)))
+          "                                 on_close=_unload))",
+          "    f = Form.widget.body"]
+    if groups:
+        L.append("    Form.groups = {")
+        for g in groups:
+            checked = next((c["name"] for c in project.controls if c["kind"] == "RadioButton"
+                            and c["group"] == g and c["checked"]), "")
+            L.append("        %s: tk.StringVar(f, %s)," % (_py(g), _py(checked)))
+        L.append("    }")
     for c in project.controls:
-        L += ["        " + line for line in control_lines(c, handlers, groups)]
-    if "Form_load" in handlers:
-        L.append("        self.Form_load()")
+        L += ["    " + line for line in control_lines(c, handlers, groups)]
     L += ["",
-          "    def _unload(self):",
-          "        if %s is False:" % ("self.Form_unload()" if "Form_unload" in handlers else "None"),
-          "            return                 # Form_unload said no",
-          "        self.win.destroy()"]
-    L += HELPERS.rstrip("\n").split("\n")
-    L += ["", CODE_START]
+          "",
+          "def _unload():"]
+    if "Form_unload" in handlers:
+        L += ["    if Form_unload() is False:      # Form_unload said no",
+              "        return"]
+    L += ["    Form.widget.destroy()",
+          "",
+          "",
+          CODE_START]
     start = len(L)
-    for line in code.split("\n") if code else []:
-        L.append(("    " + line) if line.strip() else "")
+    L += code.split("\n") if code else []
     L += [CODE_END,
           "",
           "",
           "def main(theme=None):",
           "    app = ru.RetroApp(theme=theme or %s)" % (
               _py(form["theme"]) if form["theme"] else 'ru.saved_theme("win31")'),
-          "    %s(app)" % cls,
-          "    app.mainloop()",
+          "    build(app)"]
+    if "Form_load" in handlers:
+        L.append("    Form_load()")
+    L += ["    app.mainloop()",
           "",
           "",
           'if __name__ == "__main__":',
@@ -501,10 +781,14 @@ def parse_script(text):
     p.set_state(st)
     if CODE_START in lines and CODE_END in lines:
         a, b = lines.index(CODE_START), lines.index(CODE_END)
-        p.code = "\n".join(l[4:] if l.startswith("    ") else l.lstrip()
-                           for l in lines[a + 1:b]).strip("\n")
-        if p.code:
-            p.code += "\n"
+        p.code = "\n".join(lines[a + 1:b]).strip("\n")
+    elif OLD_CODE_START in lines and OLD_CODE_END in lines:      # method-style program
+        a, b = lines.index(OLD_CODE_START), lines.index(OLD_CODE_END)
+        p.code = convert_old_code("\n".join(l[4:] if l.startswith("    ") else l.lstrip()
+                                            for l in lines[a + 1:b]).strip("\n"))
+        p.converted = True
+    if p.code:
+        p.code += "\n"
     return p
 
 
@@ -520,20 +804,20 @@ def example_project():
     p.add("CheckBox", 16, 112, 160, 22)["text"] = "Shout"
     p.add("ProgressBar", 16, 160, 272, 18)["value"] = 0
     p.code = (
-        "def Form_load(self):\n"
-        "    self.Text1.focus_set()\n"
+        "def Form_load():\n"
+        "    Text1.focus()\n"
         "\n"
-        "def Button1_click(self):\n"
-        "    name = self.text(self.Text1).strip() or \"stranger\"\n"
+        "def Button1_click():\n"
+        "    name = Text1.text.strip() or \"stranger\"\n"
         "    greeting = \"Hello, %s!\" % name\n"
-        "    if self.value(self.Check1):\n"
+        "    if Check1.checked:\n"
         "        greeting = greeting.upper()\n"
-        "    self.set_text(self.Label2, greeting)\n"
-        "    self.set_value(self.Progress1, min(100, self.value(self.Progress1) + 10))\n"
+        "    Label2.text = greeting\n"
+        "    Progress1.value += 10\n"
         "    print(greeting)\n"
         "\n"
-        "def Text1_enter(self):\n"
-        "    self.Button1_click()\n")
+        "def Text1_enter():\n"
+        "    Button1_click()\n")
     return p
 
 
@@ -1084,18 +1368,21 @@ class PropertySheet:
             f = self.ide.project.form
             props = [("name", f["name"]), ("title", f["title"]), ("w", f["w"]),
                      ("h", f["h"]), ("resizable", f["resizable"]), ("theme", f["theme"])]
-            self.hint.set("Double-click the form to write Form_load.")
+            self.hint.set("Double-click the form to write Form_load.\nIn code: Form.title, "
+                          ".width, .height, .close(); msgbox(), inputbox()")
         else:
             spec = KINDS[target["kind"]]
             props = [("name", target["name"])] + [(k, target[k]) for k in spec["props"]]
             props += [(k, target[k]) for k in ("x", "y", "w", "h")]
             if target["kind"] == "Timer":
                 props = props[:-2]
-            ev = ", ".join(spec["events"]) or "none"
-            self.hint.set("Events: %s.  Double-click the control to write its code."
-                          % ev if spec["events"] else "This control has no events.")
+            ev = ", ".join(spec["events"])
+            hint = ("Events: %s.  Double-click the control to write its code." % ev
+                    if spec["events"] else "This control has no events.")
+            hint += "\nIn code: %s.%s" % (target["name"], ", .".join(CODE_PROPS[target["kind"]]))
             if target["kind"] == "ListBox":
-                self.hint.set(self.hint.get() + "  Items are separated by commas.")
+                hint += "\nItems are separated by commas."
+            self.hint.set(hint)
         for row, (key, value) in enumerate(props):
             ru.RLabel(self.rows, text=LABELS.get(key, key), anchor="w").grid(
                 row=row, column=0, sticky="w", padx=(0, 8), pady=2)
@@ -1484,8 +1771,9 @@ class Builder:
             "RetroUI Builder", version=ru.__version__,
             text="Draw a window, write the code behind it, run it.\n\n"
                  "Pick a control in the Toolbox and drag it out on the form.  "
-                 "Double-click a control to write what it does.  Programs save as "
-                 "Python scripts that need only RetroUI.", parent=self.main))
+                 "Double-click a control to write what it does, e.g. "
+                 "Label1.text = Text1.text.  Programs save as Python scripts that "
+                 "need only RetroUI.", parent=self.main))
         f = bar.add_menu("File")
         f.add_command("New Project", accelerator="Cmd+N", command=self.new)
         f.add_command("Open…", accelerator="Cmd+O", command=self.open)
@@ -1986,6 +2274,12 @@ class Builder:
                      title="Open", icon="stop", parent=self.main)
             return
         self.load_project(project, os.path.abspath(path))
+        if project.converted:
+            self.mark_dirty()
+            ru.alert("This program was written for an older Builder, with “self.” "
+                     "everywhere.  Builder has rewritten its code in today's style "
+                     "(Text1.text, def Button1_click():); check it over, then save it.",
+                     title="Open", icon="note", parent=self.main)
 
     def write(self, path):
         self.commit_properties()

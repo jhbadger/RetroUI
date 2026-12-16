@@ -39,11 +39,11 @@ def test_first_radio_is_checked():
 def test_rename_updates_code():
     p = db.Project()
     b = p.add("Button", 0, 0)
-    p.code = "def Button1_click(self):\n    self.Button1.configure(text='x')\n    self.Button10 = 1\n"
+    p.code = "def Button1_click():\n    Button1.text = 'x'\n    Button10 = Form.Button1\n"
     p.rename(b, "Go")
-    assert "def Go_click(self):" in p.code
-    assert "self.Go.configure" in p.code
-    assert "self.Button10" in p.code             # other names untouched
+    assert "def Go_click():" in p.code
+    assert "    Go.text = 'x'" in p.code
+    assert "Button10 = Form.Button1" in p.code   # other names and attributes untouched
 
 
 def test_handlers_and_stubs():
@@ -51,7 +51,7 @@ def test_handlers_and_stubs():
     assert db.defined_handlers(code) == {"Form_load", "Button1_click"}
     assert db.find_handler(code, "Button1_click") == 5
     assert db.find_handler(code, "Nope_click") is None
-    assert db.handler_stub("A_click").startswith("def A_click(self):")
+    assert db.handler_stub("A_click").startswith("def A_click():")
 
 
 def test_state_round_trip_ignores_junk():
@@ -77,8 +77,8 @@ def every_kind_project():
     p = db.example_project()
     for k in db.KINDS:
         p.add(k, 0, 0)
-    p.code += ("\ndef Timer1_timer(self):\n    pass\n\ndef List1_select(self):\n    pass\n"
-               "\ndef Option1_click(self):\n    pass\n\ndef Form_unload(self):\n    return True\n")
+    p.code += ("\ndef Timer1_timer():\n    pass\n\ndef List1_select():\n    pass\n"
+               "\ndef Option1_click():\n    pass\n\ndef Form_unload():\n    return True\n")
     return p
 
 
@@ -86,13 +86,14 @@ def test_generate_compiles_and_wires_handlers():
     p = every_kind_project()
     src, offset = db.generate(p)
     compile(src, "Hello.py", "exec")
-    assert "command=self.Button1_click" in src
-    assert "self.Form_load()" in src
-    assert "self.Form_unload()" in src
-    assert 'self.List1.listbox.bind("<<ListboxSelect>>"' in src
-    assert "Timer(self.win, 1000, self.Timer1_timer" in src
+    assert "command=lambda: Button1_click()" in src
+    assert "    Form_load()" in src
+    assert "if Form_unload() is False" in src
+    assert "List1.widget.listbox.bind('<<ListboxSelect>>'" in src
+    assert "Timer(Form.widget, 1000, lambda: Timer1_timer()" in src
+    assert "def set_text(" not in src             # old helpers only when used
     # code line 1 is script line offset + 1
-    assert src.split("\n")[offset] == "    def Form_load(self):"
+    assert src.split("\n")[offset] == "def Form_load():"
 
 
 def test_script_round_trip():
@@ -106,6 +107,32 @@ def test_script_round_trip():
     assert '"friend"' in q2.code
 
 
+def test_old_method_style_programs_are_converted():
+    old_code = ("def Form_load(self):\n    self.Text1.focus_set()\n\n"
+                "def Button1_click(self):\n"
+                "    self.set_text(self.Label2, self.text(self.Text1))\n"
+                "    self.msgbox('hi', title=self.win.title())\n")
+    p = db.example_project()
+    lines = ["    " + l if l else "" for l in old_code.split("\n")]
+    src = "\n".join(["x = 1", db.OLD_CODE_START] + lines + [db.OLD_CODE_END,
+                     db.PROJECT_TAG + db.json.dumps(p.state())])
+    q = db.parse_script(src)
+    assert q.converted
+    assert "def Form_load():\n    Text1.focus_set()" in q.code
+    assert "set_text(Label2, text(Text1))" in q.code
+    assert "msgbox('hi', title=Form.widget.title())" in q.code
+    new = q.script()
+    compile(new, "x.py", "exec")
+    assert "def set_text(control, value):" in new   # the old helpers come along
+
+
+def test_reserved_names():
+    p = db.Project()
+    b = p.add("Button", 0, 0)
+    for bad in ("Form", "msgbox", "print", "list", "Control", "set_text"):
+        assert p.check_name(bad, b), bad
+
+
 def test_parse_rejects_other_scripts():
     with pytest.raises(ValueError):
         db.parse_script("print('hi')\n")
@@ -113,7 +140,7 @@ def test_parse_rejects_other_scripts():
 
 def test_syntax_error_line_maps_to_code():
     p = db.Project()
-    p.code = "def Form_load(self):\n    x = (\n"
+    p.code = "def Form_load():\n    x = (\n"
     src, offset = db.generate(p)
     with pytest.raises(SyntaxError) as e:
         compile(src, "x.py", "exec")
@@ -123,11 +150,33 @@ def test_syntax_error_line_maps_to_code():
 def test_generated_program_runs(tmp_path, real_tk):
     p = db.example_project()
     p.add("Timer", 0, 0)["interval"] = 50
-    p.code += ("\ndef Timer1_timer(self):\n"
-               "    self.set_text(self.Text1, 'Ada')\n"
-               "    self.Button1_click()\n"
-               "    print('label:', self.text(self.Label2))\n"
-               "    self.close()\n")
+    p.add("TextBox", 0, 0)                       # Text2
+    p.add("ListBox", 0, 0)
+    p.add("RadioButton", 0, 0)
+    p.add("RadioButton", 0, 0)
+    p.code += ("\ndef Timer1_timer():\n"
+               "    Text1.text = 'Ada'\n"
+               "    Button1_click()\n"
+               "    print('label:', Label2.text)\n"
+               "    Text2.text = '41'\n"
+               "    Text2.value += 1\n"
+               "    print('number:', Text2.value, type(Text2.value).__name__)\n"
+               "    List1.items.append('Four')\n"
+               "    List1.index = 3\n"
+               "    print('list:', len(List1.items), List1.text)\n"
+               "    Option2.checked = True\n"
+               "    print('radio:', Option1.checked, Option2.checked)\n"
+               "    Progress1.value = 500\n"
+               "    print('progress:', Progress1.value)\n"
+               "    Check1.enabled = False\n"
+               "    Label2.visible = False\n"
+               "    print('state:', Check1.enabled, Label2.visible)\n"
+               "    try:\n"
+               "        Text1.Text = 'oops'\n"
+               "    except AttributeError as e:\n"
+               "        print('typo:', e)\n"
+               "    Timer1.enabled = False\n"
+               "    Form.close()\n")
     script = tmp_path / "Hello.py"
     script.write_text(p.script())
     if not real_tk:
@@ -142,6 +191,12 @@ def test_generated_program_runs(tmp_path, real_tk):
                          capture_output=True, text=True)
     assert out.returncode == 0, out.stderr
     assert "label: Hello, Ada!" in out.stdout
+    assert "number: 42 int" in out.stdout
+    assert "list: 4 Four" in out.stdout
+    assert "radio: False True" in out.stdout
+    assert "progress: 100" in out.stdout
+    assert "state: False False" in out.stdout
+    assert "typo: TextBox has no property 'Text'" in out.stdout
 
 
 # ---- the environment ---------------------------------------------------------------
@@ -172,18 +227,18 @@ def test_ide_edit_cycle(ide):
     assert b.set_property(c, "items", "Red, Green")
     assert b.designer.widgets[c["name"]].listbox.get(0, "end") == ("Red", "Green")
     b.show_code(c["name"], "select")
-    assert "def List1_select(self):" in b.code.get()
+    assert "def List1_select():" in b.code.get()
     assert b.set_property(c, "name", "Colours")
-    assert "def Colours_select(self):" in b.code.get()
+    assert "def Colours_select():" in b.code.get()
     assert "Colours" in b.designer.widgets
     b.designer.surface.focus_force()
     b.designer.surface.update()
     b.undo()                                                   # undo the rename
     assert b.project.find("List1") is not None
-    assert "def List1_select(self):" in b.code.get()
+    assert "def List1_select():" in b.code.get()
     b.redo()
     assert b.project.find("Colours") is not None
-    assert "def Colours_select(self):" in b.code.get()
+    assert "def Colours_select():" in b.code.get()
     b.undo()
     b.select(b.project.find("List1"))
     b.duplicate()
@@ -203,7 +258,7 @@ def test_ide_save_and_open(ide, tmp_path):
     assert b.project.controls == []
     b.open(str(path))
     assert b.project.form["name"] == "Hello"
-    assert "def Button1_click(self):" in b.code.get()
+    assert "def Button1_click():" in b.code.get()
 
 
 def test_designer_drag_moves_control(ide):
