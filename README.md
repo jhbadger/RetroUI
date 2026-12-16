@@ -160,6 +160,7 @@ retroui/themes/star.py      Xerox Star (builds on System 6)
 demo.py                     widget tour with live theme switching
 demo_solitaire.py           Klondike solitaire
 demo_mines.py               Mines, a mine-sweeping puzzle
+demo_terminal.py            terminal: a real shell on a pty, with an xterm-style emulator
 demo_writer.py              simple word processor
 demo_spreadsheet.py         simple spreadsheet (formulas, CSV files)
 demo_paint.py               simple paint program (tool palette, PNG files)
@@ -171,6 +172,7 @@ tests/test_smoke.py         pytest smoke tests for every theme painter and widge
 tests/test_stddialogs.py    the standard dialogs and their Tk-free helpers
 tests/test_shell.py         the desktop shell (trash, launching, folder windows)
 tests/test_mines.py         the Mines game logic
+tests/test_terminal.py      Terminal: escape-sequence emulator, key mapping, pty sessions, drawing
 tests/test_builder.py       Builder projects, code generation and the IDE windows
 tests/conftest.py           picks real Tk or the stub before retroui is imported
 tests/tkstub.py             permissive stand-in for tkinter (no Tk or display needed)
