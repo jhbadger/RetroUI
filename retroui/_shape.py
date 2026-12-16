@@ -94,6 +94,22 @@ def _nswindow(win):
     return None
 
 
+def hide_system_chrome(hide=True):
+    """While this app is active, hide macOS's menu bar and Dock (they come back
+    when another app is in front).  Returns True on success."""
+    rt = _runtime()
+    if not rt:
+        return False
+    try:
+        app = rt.send(rt.cls("NSApplication"), "sharedApplication")
+        # NSApplicationPresentationHideDock (2) | HideMenuBar (8)
+        rt.send(app, "setPresentationOptions:", 10 if hide else 0,
+                argtypes=[ctypes.c_ulong])
+        return True
+    except Exception:
+        return False
+
+
 def set_level(win, level):
     """Set toplevel ``win``'s window level (0 is a normal window, negative sits
     behind every normal window of every application).  Returns True on success."""

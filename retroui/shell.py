@@ -1311,7 +1311,7 @@ class Shell:
     with icons, folder windows, a trash and a theme-appropriate launcher."""
 
     def __init__(self, app, apps=(), home=None, name="RetroUI Desktop", icon=None,
-                 area=None):
+                 area=None, fullscreen=True):
         if app.desktop is None:
             raise ValueError("Shell needs RetroApp(desktop=True)")
         self.app, self.apps, self.name, self.icon = app, list(apps), name, icon
@@ -1322,7 +1322,7 @@ class Shell:
         self.trash_full = trash_has_items()
         self.style = None
         desk = self.desktop = app.desktop
-        self.area = area or work_area(desk)
+        self.area = area or self.screen_area(desk, fullscreen)
         desk.set_area(*self.area)
         desk.canvas.destroy()
         self.view = desk.canvas = IconView(desk, backdrop="desktop", movable=True,
@@ -1334,6 +1334,16 @@ class Shell:
         self.restyle()
 
     # ---- style -------------------------------------------------------------------
+    @staticmethod
+    def screen_area(desk, fullscreen):
+        """The desktop's area.  On macOS with ``fullscreen`` the system menu bar
+        and Dock are hidden while the desktop is the active app, and the desktop
+        covers the whole screen; otherwise it stays clear of them."""
+        if fullscreen and sys.platform == "darwin":
+            from . import _shape
+            if _shape.hide_system_chrome(True):
+                return 0, 0, desk.winfo_screenwidth(), desk.winfo_screenheight()
+        return work_area(desk)
     def restyle(self):
         desk = self.app.desktop
         try:
