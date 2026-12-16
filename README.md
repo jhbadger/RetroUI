@@ -162,6 +162,7 @@ demo.py                     widget tour with live theme switching
 demo_solitaire.py           Klondike solitaire
 demo_mines.py               Mines, a mine-sweeping puzzle
 demo_calculator.py          calculator: basic, scientific, or scientific RPN (View / Settings)
+demo_sysinfo.py             About This Computer: system, memory, disk, display and versions, with live usage bars
 demo_terminal.py            terminal: a real shell on a pty, with an xterm-style emulator
 demo_writer.py              simple word processor
 demo_spreadsheet.py         simple spreadsheet (formulas, CSV files)
@@ -175,6 +176,7 @@ tests/test_stddialogs.py    the standard dialogs and their Tk-free helpers
 tests/test_shell.py         the desktop shell (trash, launching, folder windows)
 tests/test_mines.py         the Mines game logic
 tests/test_calculator.py    the calculator engine (all three modes) and its key layouts
+tests/test_sysinfo.py       About This Computer: parsers, formatting and the report
 tests/test_terminal.py      Terminal: escape-sequence emulator, key mapping, pty sessions, drawing
 tests/test_builder.py       Builder projects, code generation, the debugger and the IDE windows
 tests/conftest.py           picks real Tk or the stub before retroui is imported
