@@ -57,6 +57,7 @@ DEMOS = [
     ("Music", "demo_music.py", (".mp3", ".m4a", ".aac", ".flac", ".ogg", ".opus", ".wav",
                                 ".aiff", ".m3u", ".m3u8", ".pls")),
     ("Genome", "demo_genome.py", (".gb", ".gbk", ".gbff", ".genbank")),
+    ("Teletext", "demo_teletext.py", ()),
     ("Builder", "demo_builder.py", ()),
     ("Terminal", "demo_terminal.py", ()),
     ("Solitaire", "demo_solitaire.py", ()),

@@ -165,6 +165,7 @@ demo_jigsaw.py              jigsaw puzzle with knob-and-slot pieces from any pic
 demo_reader.py              EPUB reader: typeset maths, images, links, search, remembered place, light/sepia/dark pages
 demo_music.py               music player: search YouTube Music, YouTube, SoundCloud, Bandcamp, Internet Archive and radio; queue, favourites, cover art (needs mpv)
 demo_genome.py              GenBank genome viewer: circular map, detail strip, feature table, sequences, SVG export
+demo_teletext.py            Viewdata / Teletext client for the CEEFAX service: Mode 7 mosaics, flashing, double height
 demo_calculator.py          calculator: basic, scientific, or scientific RPN (View / Settings)
 demo_sysinfo.py             About This Computer: system, memory, disk, display and versions, with live usage bars
 demo_terminal.py            terminal: a real shell on a pty, with an xterm-style emulator
@@ -187,6 +188,7 @@ tests/test_jigsaw.py        Jigsaw: grid, piece shapes, scattering, snapping, sa
 tests/test_reader.py        Reader: EPUB structure, HTML extraction, maths, saved places
 tests/test_music.py         Music: query parsing, field matching, list formatting, queue and settings
 tests/test_genome.py        Genome: GenBank parsing, translation, filter syntax, table helpers, go-to
+tests/test_teletext.py      Teletext: the Viewdata stream interpreter, Mode 7 row decoder, helpers
 tests/test_terminal.py      Terminal: escape-sequence emulator, key mapping, pty sessions, drawing
 tests/test_builder.py       Builder projects, code generation, the debugger and the IDE windows
 tests/conftest.py           picks real Tk or the stub before retroui is imported
