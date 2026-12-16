@@ -161,6 +161,10 @@ retroui/themes/star.py      Xerox Star (builds on System 6)
 demo.py                     widget tour with live theme switching
 demo_solitaire.py           Klondike solitaire
 demo_mines.py               Mines, a mine-sweeping puzzle
+demo_jigsaw.py              jigsaw puzzle with knob-and-slot pieces from any picture or PDF page; pieces page, hint, save games
+demo_reader.py              EPUB reader: typeset maths, images, links, search, remembered place, light/sepia/dark pages
+demo_music.py               music player: search YouTube Music, YouTube, SoundCloud, Bandcamp, Internet Archive and radio; queue, favourites, cover art (needs mpv)
+demo_genome.py              GenBank genome viewer: circular map, detail strip, feature table, sequences, SVG export
 demo_calculator.py          calculator: basic, scientific, or scientific RPN (View / Settings)
 demo_sysinfo.py             About This Computer: system, memory, disk, display and versions, with live usage bars
 demo_terminal.py            terminal: a real shell on a pty, with an xterm-style emulator
@@ -179,6 +183,10 @@ tests/test_mines.py         the Mines game logic
 tests/test_calculator.py    the calculator engine (all three modes) and its key layouts
 tests/test_sysinfo.py       About This Computer: parsers, formatting and the report
 tests/test_viewer.py        Viewer: file lists, zoom and fit arithmetic, view state, status line
+tests/test_jigsaw.py        Jigsaw: grid, piece shapes, scattering, snapping, save files, picture loading
+tests/test_reader.py        Reader: EPUB structure, HTML extraction, maths, saved places
+tests/test_music.py         Music: query parsing, field matching, list formatting, queue and settings
+tests/test_genome.py        Genome: GenBank parsing, translation, filter syntax, table helpers, go-to
 tests/test_terminal.py      Terminal: escape-sequence emulator, key mapping, pty sessions, drawing
 tests/test_builder.py       Builder projects, code generation, the debugger and the IDE windows
 tests/conftest.py           picks real Tk or the stub before retroui is imported
