@@ -39,10 +39,16 @@ form description in a comment at the end of the script and reads your code
 back from between the marked lines, so a saved script opens again for
 editing.
 
+Every program has an **icon**: RetroUI's default one until you pick a picture
+in the form's Properties (Icon > Change...).  **File > Add to Desktop** saves the
+program and puts its icon on the RetroUI desktop (``demo_desktop.py``), where
+double-clicking it starts the program.
+
     python3 demo_builder.py [theme] [program.py]
     python3 demo_builder.py --build-app [DIR]   # macOS "RetroUI Builder.app"
 """
 
+import base64
 import builtins
 import copy
 import json
@@ -85,7 +91,9 @@ APP_OPTIONS = dict(name="RetroUI Builder", icon=ICON,
                    documents=[("RetroUI Builder program", ["py"])])
 
 GRID = 8                       # snap grid of the form designer
-PROJECT_TAG = "# retroui-builder: "
+PROJECT_TAG = ru.apps.PROJECT_TAG   # shared with the desktop, which reads the icon from it
+ICON_SIZE = 64                      # custom program icons are stored as 64x64 PNGs
+ICON_TYPES = [("Icon images", ".png .gif .icns .jpg .jpeg")]
 CODE_START = "# ---- your code: RetroUI Builder keeps what is between these lines ----"
 CODE_END = "# ---- end of your code ----"
 OLD_CODE_START = "    " + CODE_START           # Builder's first, method-style programs
@@ -139,11 +147,12 @@ LABELS = dict(name="(Name)", text="Text", title="Title", x="Left", y="Top", w="W
               h="Height", font="Font", anchor="Alignment", default="Default",
               checked="Checked", group="Group", items="Items", value="Value",
               maximum="Maximum", interval="Interval (ms)", enabled="Enabled",
-              wrap="Word Wrap", resizable="Resizable", theme="Theme")
+              wrap="Word Wrap", resizable="Resizable", theme="Theme", icon="Icon")
 
 
 def default_form():
-    return dict(name="Form1", title="Form1", w=320, h=232, resizable=False, theme="")
+    # icon: "" is RetroUI's default program icon, else base64 PNG data
+    return dict(name="Form1", title="Form1", w=320, h=232, resizable=False, theme="", icon="")
 
 
 def snap(v):
@@ -689,6 +698,24 @@ def split_items(s):
     return [p.strip() for p in s.split(",") if p.strip()]
 
 
+def icon_data(path):
+    """Base64 PNG data (64x64) for the image file at ``path``, for a program's
+    icon; raises OSError/ValueError/RuntimeError if it can't be read."""
+    png = ru.Icon(path).png(ICON_SIZE)
+    return base64.b64encode(png).decode("ascii")
+
+
+def icon_lines(form):
+    """The script lines that define ``ICON``: the default RetroUI program icon,
+    or the form's own picture."""
+    data = form.get("icon") or ""
+    if not data:
+        return ["ICON = ru.DEFAULT_ICON               # change it in Builder: Properties > Icon"]
+    chunks = [data[i:i + 72] for i in range(0, len(data), 72)]
+    return (["ICON_PNG = ("] + ["    %s" % _py(c) for c in chunks] + [")",
+             "ICON = ru.Icon(base64.b64decode(ICON_PNG))"])
+
+
 def generate(project):
     """(source, line) - the program, and the script line where the user's code
     starts (line 1 of the code is script line ``line + 1``)."""
@@ -711,6 +738,8 @@ def generate(project):
          "",
          "import retroui as ru",
          ""]
+    if form.get("icon"):
+        L.insert(L.index("import tkinter as tk"), "import base64")
     L += RUNTIME.rstrip("\n").split("\n")
     if any(re.search(r"(?<![\w.])%s\s*\(" % n, code) for n in LEGACY_NAMES):
         L += LEGACY.rstrip("\n").split("\n")
@@ -746,9 +775,12 @@ def generate(project):
     L += code.split("\n") if code else []
     L += [CODE_END,
           "",
+          ""]
+    L += icon_lines(form)
+    L += ["",
           "",
           "def main(theme=None):",
-          "    app = ru.RetroApp(theme=theme or %s)" % (
+          "    app = ru.RetroApp(theme=theme or %s, icon=ICON)" % (
               _py(form["theme"]) if form["theme"] else 'ru.saved_theme("win31")'),
           "    build(app)"]
     if "Form_load" in handlers:
@@ -1367,9 +1399,12 @@ class PropertySheet:
         if target is None:
             f = self.ide.project.form
             props = [("name", f["name"]), ("title", f["title"]), ("w", f["w"]),
-                     ("h", f["h"]), ("resizable", f["resizable"]), ("theme", f["theme"])]
+                     ("h", f["h"]), ("resizable", f["resizable"]), ("theme", f["theme"]),
+                     ("icon", f["icon"])]
             self.hint.set("Double-click the form to write Form_load.\nIn code: Form.title, "
-                          ".width, .height, .close(); msgbox(), inputbox()")
+                          ".width, .height, .close(); msgbox(), inputbox()\n"
+                          "The icon is the program's picture on the RetroUI desktop "
+                          "(File > Add to Desktop).")
         else:
             spec = KINDS[target["kind"]]
             props = [("name", target["name"])] + [(k, target[k]) for k in spec["props"]]
@@ -1389,6 +1424,20 @@ class PropertySheet:
             self.editors[key] = self._editor(row, key, value)
 
     def _editor(self, row, key, value):
+        if key == "icon":
+            fr = ru.RFrame(self.rows)
+            fr.grid(row=row, column=1, sticky="w", pady=2)
+            try:
+                png = ru.apps.icon_png(self.ide.project.form)
+                fr.photo = (ru.Icon(png) if png else ru.DEFAULT_ICON).photo(fr, 32)
+                tk.Label(fr, image=fr.photo, bd=0, highlightthickness=0,
+                         bg=fr.cget("bg")).pack(side="left", padx=(0, 6))
+            except Exception:
+                pass
+            ru.RButton(fr, text="Change…", command=self.ide.choose_icon).pack(side="left")
+            ru.RButton(fr, text="Default", command=self.ide.reset_icon,
+                       state="normal" if value else "disabled").pack(side="left", padx=(4, 0))
+            return ("custom", fr, None)
         if key == "theme":
             names = [""] + [n for n, _ in ru.available_themes()]
             titles = ["(the saved default)"] + [t for _, t in ru.available_themes()]
@@ -1781,6 +1830,9 @@ class Builder:
         f.add_command("Save", accelerator="Cmd+S", command=self.save)
         f.add_command("Save As…", accelerator="Cmd+Shift+S", command=self.save_as)
         f.add_separator()
+        f.add_command("Add to Desktop", command=self.add_to_desktop)
+        f.add_command("Remove from Desktop", command=self.remove_from_desktop)
+        f.add_separator()
         f.add_command("Quit", accelerator="Cmd+Q", command=self.quit)
         e = bar.add_menu("Edit")
         e.add_command("Undo", accelerator="Cmd+Z", command=self.undo)
@@ -2023,6 +2075,47 @@ class Builder:
         self.changed(before)
         self.update_titles()
         return True
+
+    # ---- icon and desktop ----------------------------------------------------------------
+    def choose_icon(self):
+        """Pick a picture (PNG, GIF, ICNS, JPEG) as the program's icon."""
+        self.commit_properties()
+        path = ru.ask_open_filename(self.props.win, "Choose Icon", filetypes=ICON_TYPES)
+        if not path:
+            return
+        try:
+            data = icon_data(path)
+        except Exception as e:
+            ru.alert("Couldn't use “%s” as an icon.\n\n%s" % (os.path.basename(path), e),
+                     title="Icon", icon="stop", parent=self.props.win)
+            return
+        self._set_icon(data)
+
+    def reset_icon(self):
+        self._set_icon("")
+
+    def _set_icon(self, data):
+        if data != self.project.form["icon"]:
+            self.set_property(None, "icon", data)
+        self.select(None)
+        self.props.show(None)
+
+    def add_to_desktop(self):
+        """Save the program and list it for the RetroUI desktop."""
+        if not self.save():
+            return
+        if ru.apps.register_app(self.path):
+            ru.alert("“%s” is on the RetroUI desktop now.\n\nStart demo_desktop.py (or "
+                     "leave it running: it notices) and look for its icon, in the "
+                     "Applications folder or the Start menu." % self.project.form["name"],
+                     title="Add to Desktop", icon="note", parent=self.main)
+        else:
+            ru.alert("Couldn't write the desktop's list of programs.", title="Add to Desktop",
+                     icon="stop", parent=self.main)
+
+    def remove_from_desktop(self):
+        if self.path:
+            ru.apps.unregister_app(self.path)
 
     # ---- undo / clipboard ------------------------------------------------------------------
     def _focus_text(self):

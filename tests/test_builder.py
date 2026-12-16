@@ -138,6 +138,44 @@ def test_parse_rejects_other_scripts():
         db.parse_script("print('hi')\n")
 
 
+def test_default_icon_in_script():
+    src = db.example_project().script()
+    compile(src, "x.py", "exec")
+    assert "ICON = ru.DEFAULT_ICON" in src and "icon=ICON" in src
+    assert "import base64" not in src
+
+
+def test_custom_icon_round_trips_and_reaches_the_desktop(tmp_path, monkeypatch):
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "cfg"))
+    p = db.example_project()
+    png = db.ru.DEFAULT_ICON.png(db.ICON_SIZE)
+    p.form["icon"] = db.base64.b64encode(png).decode()
+    src = p.script()
+    compile(src, "x.py", "exec")
+    assert "ICON = ru.Icon(base64.b64decode(ICON_PNG))" in src
+    assert db.parse_script(src).form["icon"] == p.form["icon"]
+    # the desktop finds the program, with its icon, from the saved script
+    path = tmp_path / "Hello.py"
+    path.write_text(src)
+    assert db.ru.apps.register_app(str(path))
+    assert db.ru.apps.register_app(str(path))            # twice is once
+    apps = db.ru.apps.shell_apps()
+    assert [a.name for a in apps] == ["Hello"] and apps[0].on_desktop
+    assert apps[0].icon.source == png
+    assert apps[0].env["PYTHONPATH"] == str(ROOT)
+    path.unlink()
+    assert db.ru.apps.shell_apps() == []                  # gone files are skipped
+    db.ru.apps.unregister_app(str(path))
+    assert db.ru.apps.registered_paths() == []
+
+
+def test_program_form_ignores_other_scripts(tmp_path):
+    other = tmp_path / "x.py"
+    other.write_text("print('hi')\n")
+    assert db.ru.apps.program_form(str(other)) is None
+    assert db.ru.apps.program_form(str(tmp_path / "missing.py")) is None
+
+
 def test_syntax_error_line_maps_to_code():
     p = db.Project()
     p.code = "def Form_load():\n    x = (\n"

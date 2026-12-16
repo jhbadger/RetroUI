@@ -72,13 +72,26 @@ def demo_apps():
         path = os.path.join(HERE, script)
         if os.path.exists(path):
             apps.append(ru.ShellApp(name, script=path, icon=demo_icon(script), opens=opens))
-    return apps
+    return apps + ru.apps.shell_apps()          # + programs made with Builder
+
+
+def watch_programs(shell, last=None, every=2000):
+    """Keep the desktop's programs current: when Builder adds, removes or
+    re-saves a program (File > Add to Desktop), show the change."""
+    stamp = ru.apps.registry_stamp()
+    if last is not None and stamp != last:
+        shell.set_apps(demo_apps())
+    try:
+        shell.app.root.after(every, lambda: watch_programs(shell, stamp, every))
+    except Exception:
+        pass                                    # the desktop is closing
 
 
 def main(theme=None):
     app = ru.RetroApp(theme=theme or ru.saved_theme("system6"), desktop=True, icon=ICON)
     app.quit_on_last_close = False
-    ru.Shell(app, apps=demo_apps(), icon=ICON)
+    shell = ru.Shell(app, apps=demo_apps(), icon=ICON)
+    watch_programs(shell)
     app.mainloop()
 
 

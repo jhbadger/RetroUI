@@ -81,6 +81,19 @@ def test_shell_app():
     a = ru.ShellApp("Ed", command=["ed"], opens=(".TXT",))
     assert a.argv(["f.txt"]) == ["ed", "f.txt"] and a.opens == (".txt",)
     assert not a.running
+    assert not a.on_desktop and a.env is None
+
+
+def test_set_apps_puts_program_icons_on_the_desktop(shell):
+    before = [it.name for it in shell.view.items]
+    prog = ru.ShellApp("Mine", command=["true"], icon=ru.DEFAULT_ICON, on_desktop=True)
+    shell.set_apps(shell.apps + [prog])
+    names = [it.name for it in shell.view.items]
+    assert "Mine" in names and set(before) <= set(names)
+    item = next(it for it in shell.view.items if it.name == "Mine")
+    assert item.app is prog and item.image is not None
+    shell.set_apps([a for a in shell.apps if a is not prog])
+    assert "Mine" not in [it.name for it in shell.view.items]
 
 
 def test_describe_size():

@@ -41,6 +41,6 @@ from .stddialogs import (BASIC_COLORS, ColorDialog, FileDialog, FontDialog, Font
 from .shell import (FolderWindow, IconItem, IconView, Shell, ShellApp, TrashError,
                     move_to_trash, shell_style)
 from .macapp import DEFAULT_ICON, Icon, build_app, handle_app_args
-from . import draw
+from . import apps, draw
 
 __version__ = "0.1.0"

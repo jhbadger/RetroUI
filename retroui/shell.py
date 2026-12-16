@@ -388,11 +388,15 @@ def activate_process(pid):
 class ShellApp:
     """An app the shell can start: ``script`` (a Python file) or
     ``command`` (an argv list).  ``icon`` is a ``retroui.Icon``; ``opens``
-    lists the file extensions it opens (".html", ...)."""
+    lists the file extensions it opens (".html", ...).  ``env`` is a dict of
+    environment variables added for the program (e.g. ``PYTHONPATH``)."""
 
-    def __init__(self, name, script=None, command=None, icon=None, opens=()):
+    def __init__(self, name, script=None, command=None, icon=None, opens=(), env=None,
+                 on_desktop=False):
         self.name, self.script, self.command, self.icon = name, script, command, icon
+        self.on_desktop = on_desktop       # also put its icon on the desktop itself
         self.opens = tuple(e.lower() for e in opens)
+        self.env = dict(env) if env else None
         self.procs = []
         self._photos = {}
 
@@ -406,7 +410,14 @@ class ShellApp:
 
     def launch(self, *paths):
         cwd = os.path.dirname(os.path.abspath(self.script)) if self.script else None
-        p = subprocess.Popen(self.argv(paths), cwd=cwd, stdin=subprocess.DEVNULL)
+        env = None
+        if self.env:
+            env = dict(os.environ)
+            for k, v in self.env.items():
+                if k == "PYTHONPATH" and env.get(k):
+                    v = v + os.pathsep + env[k]
+                env[k] = v
+        p = subprocess.Popen(self.argv(paths), cwd=cwd, env=env, stdin=subprocess.DEVNULL)
         self.procs.append(p)
         return p
 
@@ -1285,12 +1296,29 @@ class Shell:
         for f in list(self.folders):
             f.win.title(f.title())
 
+    def set_apps(self, apps):
+        """Replace the list of apps and redraw everything that shows it."""
+        self.apps = list(apps)
+        if self.apps_window is not None:
+            self.apps_window.close()
+            self.open_apps()
+        if self.taskbar is not None:
+            self.taskbar.destroy()
+            self.taskbar = None
+        if self.dock is not None:
+            self.dock.destroy()
+            self.dock = None
+        self.restyle()
+
     def desktop_items(self):
         th = get_theme()
         items = [IconItem(HOME_NAMES.get(th.name, os.path.basename(self.home) or "Home"),
                           "disk", self.home)]
         if self.style in ("menubar", "root") and self.apps:
             items.append(IconItem("Applications", "apps", action=self.open_apps))
+        for a in self.apps:
+            if a.on_desktop:
+                items.append(IconItem(a.name, "app", app=a, image=a.photo(self.view)))
         if self.style != "dock":
             items.append(IconItem(trash_name(th), "trash_full" if self.trash_full else "trash",
                                   action=self.open_trash,
@@ -1395,7 +1423,13 @@ class Shell:
 
     # ---- opening things ---------------------------------------------------------------
     def open_desktop_item(self, it):
-        if it.path and os.path.isdir(it.path):
+        if it.app is not None:
+            try:
+                it.app.launch()
+            except OSError as e:
+                alert("Can't start “%s”.\n\n%s" % (it.name, e.strerror or e),
+                      title="Open", icon="stop")
+        elif it.path and os.path.isdir(it.path):
             self.open_folder(it.path)
 
     def open_folder(self, path):
