@@ -60,6 +60,7 @@ DEMOS = [
     ("Genome", "demo_genome.py", (".gb", ".gbk", ".gbff", ".genbank")),
     ("Teletext", "demo_teletext.py", ()),
     ("Builder", "demo_builder.py", ()),
+    ("MagicDeck", "demo_magicdeck.py", (".deck",)),
     ("Terminal", "demo_terminal.py", ()),
     ("Solitaire", "demo_solitaire.py", ()),
     ("Mines", "demo_mines.py", ()),

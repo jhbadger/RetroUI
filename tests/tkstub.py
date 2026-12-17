@@ -96,6 +96,10 @@ def install_stub():
     class PhotoImage:
         def __init__(self, **kw): self.tk = types.SimpleNamespace(call=lambda *a: None)
         def put(self, *a, **k): pass
+        def width(self): return 24
+        def height(self): return 16
+        def zoom(self, *a): return self
+        def subsample(self, *a): return self
 
     for n in ("Tk", "Toplevel", "Canvas", "Frame", "Label", "Entry", "Text", "Listbox"):
         setattr(tk, n, type(n, (Widget,), {}))

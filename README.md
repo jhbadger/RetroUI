@@ -205,6 +205,7 @@ demo_paint.py               simple paint program (tool palette, PNG files)
 demo_viewer.py              image and PDF viewer: zoom, fit, rotate, pan, folder and page browsing, PDF search
 demo_browser.py             minimal web browser
 demo_builder.py             visual builder: forms, controls, menus, code, run and debug, save a .py
+demo_magicdeck.py          MagicDeck: HyperCard-style stacks of cards; drag buttons (invisible ones too), fields and graphics onto them, paint on card and background layers, styled text and button icons, card sorter with copy/paste between stacks, visual effects, align menu, find and replace, a script debugger, script in Python, save a .deck
 demo_desktop.py             a desktop: folders, trash, and the demos as apps
 demo_files.py               old import path for the file dialogs (now in retroui)
 tests/test_smoke.py         pytest smoke tests for every theme painter and widget
@@ -212,6 +213,7 @@ tests/test_mainmenu.py      the NeXTSTEP-style floating Main Menu panel (Tk-free
 tests/test_stddialogs.py    the standard dialogs and their Tk-free helpers
 tests/test_shell.py         the desktop shell (trash, launching, folder windows)
 tests/test_mines.py         the Mines game logic
+tests/test_magicdeck.py     MagicDeck: stack model, script engine and message passing, paint layers and PNG codec, card ordering and copy/paste, sorter geometry, styled-text runs and layout, icons, search and replace, the debugger, pointer and typing messages, visual-effect geometry, alignment, painting every object, files
 tests/test_buddy.py         Desktop Buddy: pixel drawing, both characters' frames, behaviour, reminder parsing, Pomodoro, nudges
 tests/test_calculator.py    the calculator engine (all three modes) and its key layouts
 tests/test_settings.py      Control Panels: settings model, validation, reset, panels
