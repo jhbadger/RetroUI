@@ -185,6 +185,7 @@ demo.py                     widget tour with live theme switching
 demo_solitaire.py           Klondike solitaire
 demo_mines.py               Mines, a mine-sweeping puzzle
 demo_jigsaw.py              jigsaw puzzle with knob-and-slot pieces from any picture or PDF page; pieces page, hint, save games
+demo_buddy.py               Desktop Buddy: a pixel-art kitten or anime girl that wanders your desktop; pet it, drag it, set reminders, Pomodoro, break nudges
 demo_reader.py              EPUB reader: typeset maths, images, links, search, remembered place, light/sepia/dark pages
 demo_music.py               music player: search YouTube Music, YouTube, SoundCloud, Bandcamp, Internet Archive and radio; queue, favourites, cover art (needs mpv)
 demo_genome.py              GenBank genome viewer: circular map, detail strip, feature table, sequences, SVG export
@@ -210,6 +211,7 @@ tests/test_mainmenu.py      the NeXTSTEP-style floating Main Menu panel (Tk-free
 tests/test_stddialogs.py    the standard dialogs and their Tk-free helpers
 tests/test_shell.py         the desktop shell (trash, launching, folder windows)
 tests/test_mines.py         the Mines game logic
+tests/test_buddy.py         Desktop Buddy: pixel drawing, both characters' frames, behaviour, reminder parsing, Pomodoro, nudges
 tests/test_calculator.py    the calculator engine (all three modes) and its key layouts
 tests/test_settings.py      Control Panels: settings model, validation, reset, panels
 tests/test_appearance.py    desktop pattern / colour and font settings
