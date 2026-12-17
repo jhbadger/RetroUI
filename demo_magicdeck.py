@@ -92,6 +92,10 @@ Browse the stack with the Browse tool; change it with the others:
   stack closes) and ``store`` (a dict saved with the stack).  ``random``,
   ``math`` and ``time`` are already imported.
 * the **Message box** (Cmd+M) runs a line of Python as if from the card script;
+* **sounds** live inside the stack: File > Sounds… imports WAV files (up to 3 MB each),
+  and a script plays one with ``play("chime")`` (``stop_sound()`` stops it; ``sounds()``
+  lists the names).  They are played by the system's own player, or the bell if it has
+  none;
 * **Find** (Edit > Find, Cmd+F) searches every card of the stack: the text of fields,
   buttons and text objects, all scripts (with line numbers) and names, optionally by
   whole word, case or regular expression.  Double-click a result to go there, and
@@ -117,15 +121,20 @@ import base64
 import copy
 import hashlib
 import inspect
+import io
 import json
 import keyword
 import math
 import os
 import random
 import re
+import shutil
 import struct
+import subprocess
 import sys
+import tempfile
 import time
+import wave
 import zlib
 import traceback
 import tkinter as tk
@@ -226,7 +235,7 @@ HANDLER_ARGS = dict(mouse_up="x, y", mouse_down="x, y", mouse_double_click="x, y
                     mouse_within="x, y", mouse_move="x, y", mouse_drag="x, y", key_down="key")
 
 SHARED_NAMES = ("new_card", "delete_card")     # both a message and a command: the command wins
-RESERVED = {"me", "target", "card", "bg", "stack", "cards", "store", "g", "go", "next_card", "prev_card",
+RESERVED = {"me", "target", "play", "stop_sound", "sounds", "card", "bg", "stack", "cards", "store", "g", "go", "next_card", "prev_card",
             "first_card", "last_card", "back", "new_card", "delete_card", "add_button",
             "add_field", "answer", "ask", "beep", "print", "after", "every", "cancel",
             "pass_message", "send", "random", "math", "time", "__builtins__"}
@@ -652,6 +661,131 @@ def load_layer(dd):
 
 
 # ==========================================================================
+# Sounds (WAV files kept inside the stack)
+# ==========================================================================
+SOUND_LIMIT = 3 * 1024 * 1024          # bytes of one sound: they are saved inside the stack
+SOUND_TYPES = [("WAV sounds", ".wav")]
+
+
+def wav_info(raw):
+    """Facts about WAV file contents (``channels``, ``width``, ``rate``, ``frames``, ``ms``);
+    ValueError if it isn't a WAV file the system's players can be expected to play."""
+    try:
+        with wave.open(io.BytesIO(raw), "rb") as w:
+            channels, width, rate, frames = (w.getnchannels(), w.getsampwidth(),
+                                             w.getframerate(), w.getnframes())
+            plain = w.getcomptype() == "NONE"
+    except (wave.Error, EOFError, struct.error, ValueError):
+        raise ValueError("that isn't a WAV sound file")
+    if not plain or rate <= 0 or frames <= 0 or channels <= 0:
+        raise ValueError("that WAV file is empty or compressed (use plain PCM)")
+    return dict(channels=channels, width=width, rate=rate, frames=frames,
+                ms=int(frames * 1000.0 / rate))
+
+
+def check_sound(raw):
+    """ValueError unless ``raw`` is a WAV file small enough to keep in a stack."""
+    if len(raw) > SOUND_LIMIT:
+        raise ValueError("that sound is %d KB; the limit is %d KB because sounds are saved "
+                         "inside the stack" % (len(raw) // 1024, SOUND_LIMIT // 1024))
+    return wav_info(raw)
+
+
+def synth_wav(notes, rate=22050):
+    """WAV file contents for ``notes`` = ``[(frequency in Hz, milliseconds)]`` played one
+    after another, each starting sharply and fading out."""
+    samples = []
+    for freq, ms in notes:
+        n = max(1, int(rate * ms / 1000.0))
+        attack = max(1, int(rate * 0.004))
+        for i in range(n):
+            env = (1.0 - i / float(n)) ** 2 * min(1.0, i / float(attack))
+            samples.append(int(12000 * env * math.sin(2 * math.pi * freq * i / rate)))
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(rate)
+        w.writeframes(struct.pack("<%dh" % len(samples), *samples))
+    return buf.getvalue()
+
+
+def player_command(platform, path, which=shutil.which):
+    """The command that plays the file ``path`` on this system, or None."""
+    if platform == "darwin":
+        return ["afplay", path] if which("afplay") else None
+    if platform.startswith("linux"):
+        for exe, args in (("paplay", []), ("aplay", ["-q"]), ("play", ["-q"]),
+                          ("ffplay", ["-nodisp", "-autoexit", "-loglevel", "quiet"])):
+            if which(exe):
+                return [exe] + args + [path]
+    return None
+
+
+class SoundPlayer:
+    """Plays WAV data with the system's own player (afplay, paplay / aplay, winsound)."""
+
+    def __init__(self, platform=sys.platform, which=shutil.which):
+        self.platform, self.which = platform, which
+        self.proc = None
+        self.dir = None
+
+    def path_for(self, data):
+        """A temporary file holding ``data`` (made once per distinct sound)."""
+        if self.dir is None:
+            self.dir = tempfile.mkdtemp(prefix="magicdeck-sounds-")
+        path = os.path.join(self.dir, hashlib.sha1(data).hexdigest()[:16] + ".wav")
+        if not os.path.exists(path):
+            with open(path, "wb") as f:
+                f.write(data)
+        return path
+
+    def play(self, data):
+        """Start the sound (ending any still playing); True if something is playing."""
+        self.stop()
+        path = self.path_for(data)
+        if self.platform == "win32":
+            try:
+                import winsound
+                winsound.PlaySound(path, winsound.SND_FILENAME | winsound.SND_ASYNC)
+                self.proc = "winsound"
+                return True
+            except Exception:
+                return False
+        cmd = player_command(self.platform, path, self.which)
+        if cmd is None:
+            return False
+        try:
+            self.proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                         stderr=subprocess.DEVNULL)
+        except OSError:
+            self.proc = None
+            return False
+        return True
+
+    def stop(self):
+        proc, self.proc = self.proc, None
+        if proc == "winsound":
+            try:
+                import winsound
+                winsound.PlaySound(None, winsound.SND_PURGE)
+            except Exception:
+                pass
+        elif proc is not None and proc.poll() is None:
+            try:
+                proc.terminate()
+            except OSError:
+                pass
+
+    def cleanup(self):
+        """Stop, and delete the temporary files."""
+        self.stop()
+        if self.dir:
+            shutil.rmtree(self.dir, ignore_errors=True)
+            self.dir = None
+
+
+# ==========================================================================
 # The stack: parts, cards, backgrounds
 # ==========================================================================
 def default_props(kind):
@@ -817,6 +951,7 @@ class Stack:
         self.w, self.h = size
         self.script = ""
         self.store = {}
+        self.sounds = {}                  # name -> base64 WAV file contents
         self.next_id = 1
         bg = Background(self.new_id())
         self.backgrounds = [bg]
@@ -979,6 +1114,40 @@ class Stack:
                 return self.find_card(int(w))
         return None
 
+    # ---- sounds ------------------------------------------------------------
+    def add_sound(self, name, raw):
+        """Keep WAV file contents ``raw`` as the sound ``name`` (replacing one of that name)."""
+        name = (name or "").strip()
+        if not name:
+            raise ValueError("a sound needs a name")
+        info = check_sound(raw)
+        self.sounds[name] = base64.b64encode(raw).decode("ascii")
+        return info
+
+    def sound_bytes(self, name):
+        return base64.b64decode(self.sounds[name])
+
+    def sound_info(self, name):
+        info = wav_info(self.sound_bytes(name))
+        info["bytes"] = len(self.sound_bytes(name))
+        return info
+
+    def rename_sound(self, old, new):
+        new = (new or "").strip()
+        if not new:
+            raise ValueError("a sound needs a name")
+        if new != old and new in self.sounds:
+            raise ValueError("there is already a sound called “%s”" % new)
+        self.sounds = {(new if k == old else k): v for k, v in self.sounds.items()}
+
+    def unique_sound_name(self, base):
+        base = (base or "Sound").strip() or "Sound"
+        name, i = base, 2
+        while name in self.sounds:
+            name = "%s %d" % (base, i)
+            i += 1
+        return name
+
     def find_owner(self, oid):
         """The stack, background, card or part with id ``oid`` (None if there isn't one)."""
         if oid == 0:
@@ -1032,10 +1201,13 @@ class Stack:
     def to_dict(self, undo=False):
         """The stack as plain data.  ``undo=True`` makes a quick in-memory snapshot (paint
         layers kept compressed rather than as PNG); only ``save`` needs the default."""
-        return dict(magicdeck=FORMAT, uid=self.uid, name=self.name, w=self.w, h=self.h,
-                    script=self.script, store=copy.deepcopy(self.store), next_id=self.next_id,
-                    backgrounds=[b.to_dict(undo) for b in self.backgrounds],
-                    cards=[c.to_dict(undo) for c in self.cards])
+        dd = dict(magicdeck=FORMAT, uid=self.uid, name=self.name, w=self.w, h=self.h,
+                  script=self.script, store=copy.deepcopy(self.store), next_id=self.next_id,
+                  backgrounds=[b.to_dict(undo) for b in self.backgrounds],
+                  cards=[c.to_dict(undo) for c in self.cards])
+        if self.sounds:
+            dd["sounds"] = dict(self.sounds)
+        return dd
 
     @classmethod
     def from_dict(cls, dd):
@@ -1050,6 +1222,13 @@ class Stack:
         st.w, st.h = int(dd.get("w", 640)), int(dd.get("h", 400))
         st.script = dd.get("script", "")
         st.store = dd.get("store", {})
+        st.sounds = {}
+        for name, data in (dd.get("sounds") or {}).items():
+            try:
+                wav_info(base64.b64decode(data))
+            except (ValueError, TypeError) as ex:
+                raise ValueError("the sound “%s” is damaged (%s)" % (name, ex))
+            st.sounds[str(name)] = data
         st.backgrounds = [Background.from_dict(b) for b in dd["backgrounds"]]
         by_id = {b.id: b for b in st.backgrounds}
         st.cards = []
@@ -1129,6 +1308,8 @@ class Host:
     def cancel(self, handle): pass
     def focus(self, part): pass
     def debug_pause(self, info): return "continue"
+    def play_sound(self, name, data): pass
+    def stop_sound(self): pass
 
 
 class Scope:
@@ -1487,6 +1668,7 @@ class Engine:
             new_card=e.api_new_card, delete_card=e.api_delete_card, add_button=e.add_button,
             add_field=e.add_field, answer=e.answer, ask=e.ask, beep=lambda: e.host.beep(),
             print=e.print, after=e.after, every=e.every, cancel=e.cancel,
+            play=e.play, stop_sound=lambda: e.host.stop_sound(), sounds=lambda: sorted(e.stack.sounds),
             pass_message=e.pass_message, send=e.send_to, random=random, math=math, time=time)
 
     @property
@@ -1838,6 +2020,15 @@ class Engine:
 
     def ask(self, prompt, default=""):
         return self.host.ask(str(prompt), str(default))
+
+    def play(self, name):
+        """Play one of the stack's sounds (File > Sounds… adds them)."""
+        if name not in self.stack.sounds:
+            have = sorted(self.stack.sounds)
+            raise ValueError("there is no sound called %r (%s)" % (
+                name, "the stack has: " + ", ".join(have) if have
+                else "the stack has no sounds: add some with File > Sounds…"))
+        self.host.play_sound(name, self.stack.sound_bytes(name))
 
     def print(self, *args, sep=" ", end="\n", **_):
         self.host.log(sep.join(str(a) for a in args) + end)
@@ -2488,6 +2679,7 @@ def mouse_up():
 
 COUNTER_BUTTON = '''\
 def mouse_up():
+    play("click")
     Count.value += 1
     if Count.value == 10:
         answer("Ten already!  Time for a break?", "Not yet", "Go home")
@@ -2498,6 +2690,7 @@ def mouse_up():
 MOON_SCRIPT = '''\
 def mouse_up():
     # an invisible button laid over the moon: the picture is the click target
+    play("chime")
     n = Moon.value + 1
     Moon.value = n
     Note.text = "You poked the moon %d time%s." % (n, "" if n == 1 else "s")
@@ -2525,6 +2718,8 @@ def demo_icon(kind):
 def demo_stack():
     """A small stack that shows buttons, fields, graphics and scripts."""
     st = Stack("Welcome", (640, 400))
+    st.add_sound("click", synth_wav([(1000, 35)]))
+    st.add_sound("chime", synth_wav([(880, 150), (1320, 320)]))
     bg = st.backgrounds[0]
     bg.name, bg.color = "Plain", "#f4f0e0"
     home = st.cards[0]
@@ -5308,6 +5503,116 @@ class DebugWindow:
         self.refresh_vars()
 
 
+class SoundManager:
+    """File > Sounds…: the WAV sounds stored in the stack, for scripts to ``play("name")``."""
+
+    def __init__(self, deck, pos):
+        self.deck = deck
+        self.names = []
+        self.win = ru.RWindow(deck.app, "Sounds", size=(460, 330), pos=pos,
+                              on_close=lambda: self.win.withdraw())
+        body = self.win.body
+        self.status = tk.StringVar()
+        ru.RLabel(body, textvariable=self.status, font_key="small", anchor="w").pack(
+            side="bottom", fill="x", padx=8, pady=3)
+        row = ru.RFrame(body)
+        row.pack(side="bottom", fill="x", padx=6, pady=(4, 0))
+        for label, cmd in (("Import…", self.import_sound), ("Play", self.play), ("Stop", self.stop),
+                           ("Rename…", self.rename), ("Delete", self.delete)):
+            ru.RButton(row, text=label, command=cmd).pack(side="left", padx=(0, 4))
+        self.results = ru.ScrolledListbox(body)
+        self.results.pack(fill="both", expand=True, padx=4, pady=4)
+        self.results.listbox.bind("<Double-Button-1>", lambda e: self.play())
+
+    def redraw(self):
+        st = self.deck.stack
+        lb = self.results.listbox
+        keep = self.selected()
+        lb.delete(0, "end")
+        self.names = sorted(st.sounds, key=str.lower)
+        for name in self.names:
+            info = st.sound_info(name)
+            lb.insert("end", "%s    %.1f s, %s, %s kHz, %d KB" % (
+                name, info["ms"] / 1000.0, "stereo" if info["channels"] == 2 else "mono",
+                ("%.1f" % (info["rate"] / 1000.0)).rstrip("0").rstrip("."),
+                max(1, info["bytes"] // 1024)))
+        if keep in self.names:
+            lb.selection_set(self.names.index(keep))
+        self.status.set("%d sound%s.  In a script: play(\"name\")" % (
+            len(self.names), "" if len(self.names) == 1 else "s") if self.names else
+            "No sounds yet.  Import a WAV file, then use play(\"name\") in a script.")
+
+    def selected(self):
+        sel = self.results.listbox.curselection()
+        return self.names[int(sel[0])] if sel and int(sel[0]) < len(self.names) else None
+
+    def _need(self):
+        name = self.selected()
+        if name is None:
+            self.status.set("Pick a sound in the list first.")
+        return name
+
+    def import_sound(self):
+        deck, st = self.deck, self.deck.stack
+        path = ru.ask_open_filename(self.win, "Import Sound", filetypes=SOUND_TYPES)
+        if not path:
+            return
+        try:
+            with open(path, "rb") as fh:
+                raw = fh.read()
+            check_sound(raw)
+        except (OSError, ValueError) as ex:
+            ru.alert("Can't use that sound:\n%s" % ex, title="Sounds", icon="caution",
+                     parent=self.win)
+            return
+        stem = os.path.splitext(os.path.basename(path))[0]
+        name = ru.ask_string("Name for this sound:", title="Sounds",
+                             initial=st.unique_sound_name(stem), parent=self.win)
+        if name is None or not name.strip():
+            return
+        name = name.strip()
+        if name in st.sounds and not ru.confirm("Replace the sound “%s”?" % name, title="Sounds",
+                                                yes="Replace", parent=self.win):
+            return
+        deck.checkpoint()
+        st.add_sound(name, raw)
+        self.redraw()
+        self.results.listbox.selection_set(self.names.index(name))
+
+    def play(self):
+        name = self._need()
+        if name:
+            self.deck.play_sound(name, self.deck.stack.sound_bytes(name))
+
+    def stop(self):
+        self.deck.stop_sound()
+
+    def rename(self):
+        name = self._need()
+        if not name:
+            return
+        new = ru.ask_string("New name for “%s”:" % name, title="Sounds", initial=name,
+                            parent=self.win)
+        if new is None or new.strip() == name:
+            return
+        self.deck.checkpoint()
+        try:
+            self.deck.stack.rename_sound(name, new)
+        except ValueError as ex:
+            self.deck.history.pop()
+            ru.alert(str(ex), title="Sounds", icon="caution", parent=self.win)
+            return
+        self.redraw()
+
+    def delete(self):
+        name = self._need()
+        if name and ru.confirm("Delete the sound “%s”?  Scripts that play it will stop working."
+                               % name, title="Sounds", yes="Delete", parent=self.win):
+            self.deck.checkpoint()
+            del self.deck.stack.sounds[name]
+            self.redraw()
+
+
 # ==========================================================================
 # The program
 # ==========================================================================
@@ -5400,6 +5705,9 @@ class Deck:
         self.sorter.win.withdraw()
         self.finder = FindWindow(self, (220, top + 80))
         self.finder.win.withdraw()
+        self.player = SoundPlayer()
+        self.sound_win = SoundManager(self, (240, top + 100))
+        self.sound_win.win.withdraw()
         self.debug_win = None
         self.last_editor = None
         self.tool_var = tk.StringVar(value="browse")
@@ -5445,6 +5753,8 @@ class Deck:
         self.view.paint()
         self.sorter.picked = []
         self.cards_changed()
+        self.player.stop()
+        self.sounds_changed()
 
     def fit_window(self):
         st = self.stack
@@ -5499,6 +5809,22 @@ class Deck:
 
     def beep(self):
         self.win.bell()
+
+    def play_sound(self, name, data):
+        if not self.player.play(data):             # no player on this system: ring the bell
+            self.win.bell()
+
+    def stop_sound(self):
+        self.player.stop()
+
+    def sounds_changed(self):
+        if self.sound_win.win.winfo_viewable():
+            self.sound_win.redraw()
+
+    def show_sounds(self):
+        self.sound_win.win.deiconify()
+        self.sound_win.win.activate()
+        self.sound_win.redraw()
 
     def log(self, text):
         self.messages.write(text)
@@ -5694,6 +6020,7 @@ class Deck:
         self.update_title()
         self.view.paint()
         self.cards_changed()
+        self.sounds_changed()
 
     def undo(self):
         if self.view.edit:
@@ -6364,6 +6691,7 @@ class Deck:
         if not self.ask_save_changes():
             return
         self.engine.close_stack()
+        self.player.cleanup()
         self.app.quit()
 
     def toggle_scripts(self):
@@ -6399,6 +6727,7 @@ class Deck:
         f.add_command("Save As…", accelerator="Cmd+Shift+S", command=self.save_as)
         f.add_separator()
         f.add_command("Stack Info…", command=self.stack_info)
+        f.add_command("Sounds…", command=self.show_sounds)
         f.add_separator()
         f.add_command("Quit", accelerator="Cmd+Q", command=self.quit)
         e = bar.add_menu("Edit")

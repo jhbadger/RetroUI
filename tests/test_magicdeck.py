@@ -18,12 +18,18 @@ class FakeHost(md.Host):
         self.errors, self.logs, self.asked = [], [], []
         self.answers, self.refreshes, self.changes = [], 0, 0
         self.timers, self.moves, self.effects = {}, 0, []
-        self.stops, self.actions = [], []
+        self.stops, self.actions, self.played = [], [], []
         self._next = 0
 
     def debug_pause(self, info):
         self.stops.append((info.func, info.line, info.post_mortem, [f[0] for f in info.stack]))
         return self.actions.pop(0) if self.actions else "continue"
+
+    def play_sound(self, name, data):
+        self.played.append((name, len(data)))
+
+    def stop_sound(self):
+        self.played.append("stop")
 
     def refresh(self): self.refreshes += 1
     def card_changed(self, old=None, effect=None):
@@ -792,6 +798,10 @@ def test_window_editing_session(root, real_tk):
     assert deck.debug_win is not None and not deck.debug_win.waiting
     deck.clear_breakpoints()
     ed.close()
+    deck.show_sounds()
+    deck.sound_win.redraw()
+    deck.play_sound("click", deck.stack.sound_bytes("click"))
+    deck.stop_sound()
     deck.toggle_background()
     deck.set_tool("p_brush")                       # paint, then play every visual effect
     deck.view.on_press(ev(30, 30))
@@ -2348,3 +2358,160 @@ def test_find_owner_by_id():
     assert st.find_owner(0) is st and st.find_owner(card.id) is card and st.find_owner(part.id) is part
     assert st.find_owner(card.bg.id) is card.bg and st.find_owner(card.bg.parts[0].id) is card.bg.parts[0]
     assert st.find_owner(99999) is None and md.script_id("<script 12>") == 12 and md.script_id("x.py") is None
+
+
+# ---- sounds ------------------------------------------------------------------------------------------------
+def wav(ms=100, rate=8000, channels=1):
+    import io
+    import wave
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as w:
+        w.setnchannels(channels)
+        w.setsampwidth(2)
+        w.setframerate(rate)
+        w.writeframes(b"\x10\x00" * channels * int(rate * ms / 1000.0))
+    return buf.getvalue()
+
+
+def test_wav_info_and_synthesis():
+    info = md.wav_info(wav(250, 8000))
+    assert (info["channels"], info["rate"], info["width"]) == (1, 8000, 2) and info["ms"] == 250
+    assert md.wav_info(wav(100, 22050, 2))["channels"] == 2
+    tone = md.synth_wav([(440, 100), (880, 50)])
+    t = md.wav_info(tone)
+    assert t["rate"] == 22050 and 148 <= t["ms"] <= 150
+    assert max(abs(v) for v in __import__("struct").unpack("<%dh" % t["frames"], tone[44:])) <= 12000
+    for bad in (b"", b"junk" * 50, wav()[:30], b"RIFF" + b"\0" * 40):
+        with pytest.raises(ValueError):
+            md.wav_info(bad)
+    import io
+    import wave
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as w:                      # no samples at all
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(8000)
+    with pytest.raises(ValueError):
+        md.wav_info(buf.getvalue())
+
+
+def test_stack_keeps_named_sounds():
+    st = md.Stack("S")
+    info = st.add_sound("  beep ", wav(120))
+    assert info["ms"] == 120 and list(st.sounds) == ["beep"]
+    assert st.sound_bytes("beep") == wav(120) and st.sound_info("beep")["bytes"] == len(wav(120))
+    st.add_sound("beep", wav(50))                          # the same name replaces
+    assert st.sound_info("beep")["ms"] == 50 and len(st.sounds) == 1
+    assert st.unique_sound_name("beep") == "beep 2" and st.unique_sound_name("new") == "new"
+    assert st.unique_sound_name("  ") == "Sound"
+    st.add_sound("other", wav(10))
+    st.rename_sound("beep", "boop")
+    assert sorted(st.sounds) == ["boop", "other"]
+    with pytest.raises(ValueError):
+        st.rename_sound("boop", "other")
+    with pytest.raises(ValueError):
+        st.rename_sound("boop", " ")
+    st.rename_sound("boop", "boop")                         # to itself is fine
+    for name, raw in (("", wav()), ("bad", b"nope")):
+        with pytest.raises(ValueError):
+            st.add_sound(name, raw)
+    big = wav(100) + b"\0" * md.SOUND_LIMIT
+    with pytest.raises(ValueError) as e:
+        st.add_sound("big", big)
+    assert "KB" in str(e.value) and "big" not in st.sounds
+
+
+def test_sounds_are_saved_and_undone_with_the_stack(tmp_path):
+    st = md.Stack("S")
+    assert "sounds" not in st.to_dict()
+    st.add_sound("a", wav(30))
+    path = str(tmp_path / "s.deck")
+    st.save(path)
+    back = md.Stack.load(path)
+    assert back.sounds == st.sounds and back.sound_info("a")["ms"] == 30
+    snap = st.to_dict(True)
+    st.add_sound("b", wav(10))
+    assert sorted(md.Stack.from_dict(snap).sounds) == ["a"]                  # a snapshot is a copy
+    dd = st.to_dict()
+    dd["sounds"]["a"] = __import__("base64").b64encode(b"not a wav").decode()
+    with pytest.raises(ValueError) as e:
+        md.Stack.from_dict(dd)
+    assert "“a”" in str(e.value)
+    dd["sounds"]["a"] = 5
+    with pytest.raises(ValueError):
+        md.Stack.from_dict(dd)
+
+
+def test_scripts_play_the_stacks_sounds():
+    st, eng, host, (home, *_r) = make()
+    st.add_sound("ding", wav(40))
+    b = button(st, home, "B", "def mouse_up():\n    play('ding')\n    print(sounds())\n    stop_sound()\n")
+    eng.send(b, "mouse_up")
+    assert host.played == [("ding", len(wav(40))), "stop"] and host.logs == ["['ding']\n"]
+    assert host.errors == []
+    kind, out = eng.run_snippet("play('nope')")
+    assert kind == "error" and "no sound called 'nope'" in out and "ding" in out
+    st.sounds.clear()
+    kind, out = eng.run_snippet("play('nope')")
+    assert "no sounds" in out and "File > Sounds" in out
+
+
+def test_the_sample_stack_has_sounds_that_play():
+    st = md.demo_stack()
+    assert sorted(st.sounds) == ["chime", "click"]
+    assert abs(st.sound_info("click")["ms"] - 35) <= 1 and abs(st.sound_info("chime")["ms"] - 470) <= 1
+    host = FakeHost()
+    eng = md.Engine(st, host)
+    eng.open_stack()
+    eng.go("Counter")
+    eng.click_part(eng.card, eng.card.find("Up"))
+    eng.go("Moon")
+    eng.click_part(eng.card, eng.card.find("Moon"))
+    assert [p[0] for p in host.played] == ["click", "chime"] and host.errors == []
+
+
+def test_player_command_per_system():
+    only = lambda *names: (lambda exe: "/usr/bin/" + exe if exe in names else None)  # noqa: E731
+    assert md.player_command("darwin", "/t/a.wav", only("afplay")) == ["afplay", "/t/a.wav"]
+    assert md.player_command("darwin", "/t/a.wav", only()) is None
+    assert md.player_command("linux", "/t/a.wav", only("aplay")) == ["aplay", "-q", "/t/a.wav"]
+    assert md.player_command("linux", "/t/a.wav", only("paplay", "aplay")) == ["paplay", "/t/a.wav"]
+    assert md.player_command("linux", "/t/a.wav", only()) is None
+    assert md.player_command("freebsd", "/t/a.wav", only("aplay")) is None
+
+
+def test_sound_player_runs_and_stops_the_system_player(monkeypatch):
+    import os
+    started = []
+
+    class Proc:
+        def __init__(self, cmd, **kw):
+            self.cmd, self.ended, started_ = cmd, False, started.append(self)
+
+        def poll(self):
+            return 0 if self.ended else None
+
+        def terminate(self):
+            self.ended = True
+    monkeypatch.setattr(md.subprocess, "Popen", Proc)
+    p = md.SoundPlayer("linux", lambda exe: "/usr/bin/" + exe if exe == "aplay" else None)
+    assert p.play(wav(20))
+    assert started[0].cmd[:2] == ["aplay", "-q"] and open(started[0].cmd[2], "rb").read() == wav(20)
+    first = started[0]
+    assert p.play(wav(20))                                  # playing again ends the first
+    assert first.ended and started[1].cmd[2] == first.cmd[2]           # and reuses the same file
+    assert p.play(wav(30)) and started[2].cmd[2] != first.cmd[2]
+    folder = p.dir
+    p.stop()
+    assert started[2].ended and p.proc is None
+    p.stop()                                                 # stopping twice is harmless
+    p.cleanup()
+    assert not os.path.exists(folder) and p.dir is None
+    silent = md.SoundPlayer("linux", lambda exe: None)
+    assert silent.play(wav(20)) is False                     # no player: the caller rings the bell
+    silent.cleanup()
+
+    def broken(cmd, **kw):
+        raise OSError("no such program")
+    monkeypatch.setattr(md.subprocess, "Popen", broken)
+    p2 = md.SoundPlayer("darwin", lambda exe: "/usr/bin/" + exe)
+    assert p2.play(wav(20)) is False and p2.proc is None
+    p2.cleanup()
