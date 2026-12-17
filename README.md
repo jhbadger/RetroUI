@@ -37,7 +37,7 @@ Requires Python 3.8+ with Tkinter (Tk 8.6). No other dependencies.
 | `geos`    | GEOS 2.0 (Commodore 64): a "geos" menu, dividers between menu titles and under every menu entry, striped title bars with a close box at the right, shadowed capitalised system buttons, shadowed dialogs, C64-grey desktop |
 | `openlook`| OPEN LOOK: oval buttons, menu buttons instead of a menu bar, elevator scrollbars, exclusive-setting boxes, overflowing check marks, gauges, resize corners |
 | `system6` | Macintosh System 6: 1-bit look, pinstriped title bars, rounded buttons, dithered scrollbars, inverted menu selection |
-| `nextstep`| NeXTSTEP: four-level greyscale, black title bars, bottom resize bar, menus of raised cells, return-key default buttons, dimpled knobs, scroller arrows grouped at one end |
+| `nextstep`| NeXTSTEP: four-level greyscale, black title bars, bottom resize bar, no menu bar (right-click or Control-click a window for its Main Menu), menus of raised cells, return-key default buttons, dimpled knobs, scroller arrows grouped at one end |
 | `amiga`   | Amiga Workbench 2.x/3.x: four-colour grey/black/white/blue, 1-pixel bevels, blue active borders, ghosted disabled text |
 | `motif`   | Motif/mwm: blue-grey 2-pixel bevels, bold Helvetica, diamond radio buttons, frame resize notches |
 | `turbovision` | Borland Turbo Vision (text mode): blue windows with double-line frames, [■] close and [↑] zoom boxes, character-cell shadows, green buttons, "[X]" / "(•)" toggles, grey menu bar with green selection, monospaced font throughout |
@@ -123,7 +123,7 @@ and `title`, decorate with `@register_theme`, and override what you like:
 | palette / fonts | `colors`, `fonts` (family fallbacks, pixel size, weight) |
 | stock Tk widgets | `native_options(kind)` |
 | window frame | `window_metrics`, `paint_window` (returns hit regions), `paint_grow`, `paint_desktop` |
-| menus | `menubar_height/layout`, `paint_menubar`, `menu_layout`, `paint_menu`, `format_accel` |
+| menus | `menubar_height/layout`, `paint_menubar`, `menu_layout`, `paint_menu`, `format_accel`; set `popup_menus = True` for a theme with no menu bar (windows hide theirs and a right-click pops up all their menus as one Main Menu) |
 | controls | `button_size/paint_button` (set `button_pulse` to animate the default button; `paint_button` then also gets `phase=`), `toggle_size/paint_toggle`, `scrollbar_layout/paint_scrollbar`, `paint_progress`, `paint_group`, `paint_separator`, `paint_icon` |
 
 Painters draw on a canvas with `retroui.draw` helpers (`fill`, `frame`, `art`
@@ -191,6 +191,7 @@ demo_genome.py              GenBank genome viewer: circular map, detail strip, f
 demo_teletext.py            Viewdata / Teletext client for the CEEFAX service: Mode 7 mosaics, flashing, double height
 demo_calculator.py          calculator: basic, scientific, or scientific RPN (View / Settings)
 demo_settings.py            Control Panels: theme with live preview, desktop pattern and colour, fonts, and the options the programs remember
+demo_taskmgr.py             Task Manager: processes with CPU and memory, sortable and searchable, End Task, live graphs
 demo_sysinfo.py             About This Computer: system, memory, disk, display and versions, with live usage bars
 demo_terminal.py            terminal: a real shell on a pty, with an xterm-style emulator
 demo_writer.py              simple word processor
@@ -208,6 +209,7 @@ tests/test_mines.py         the Mines game logic
 tests/test_calculator.py    the calculator engine (all three modes) and its key layouts
 tests/test_settings.py      Control Panels: settings model, validation, reset, panels
 tests/test_appearance.py    desktop pattern / colour and font settings
+tests/test_taskmgr.py       Task Manager: ps / tasklist parsing, CPU from time deltas, sorting, ending tasks
 tests/test_sysinfo.py       About This Computer: parsers, formatting and the report
 tests/test_viewer.py        Viewer: file lists, zoom and fit arithmetic, view state, status line
 tests/test_jigsaw.py        Jigsaw: grid, piece shapes, scattering, snapping, save files, picture loading

@@ -65,6 +65,7 @@ DEMOS = [
     ("Jigsaw", "demo_jigsaw.py", (".sav",)),
     ("Calculator", "demo_calculator.py", ()),
     ("About This Computer", "demo_sysinfo.py", ()),
+    ("Task Manager", "demo_taskmgr.py", ()),
     ("Control Panels", "demo_settings.py", ()),
     ("Widget Tour", "demo.py", ()),
 ]
