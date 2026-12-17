@@ -7,7 +7,7 @@ dances and now and then says something.  Pet it with a click, pick it up and
 put it down somewhere else (it walks along whatever line you drop it on, a
 window's title bar for instance), or right-click / Control-click it for the menu.
 
-Four characters to start with: a striped kitten; Kana, an anime girl in a blouse,
+Four characters to start with: Stripes, a striped kitten; Kana, an anime girl in a blouse,
 plaid skirt and Mary Janes; Toasty, a slice of toast with a face; and Germy, a
 friendly Gram-negative rod.  All are drawn from code, pixel by pixel, so there
 are no image files.
@@ -16,7 +16,7 @@ It can be useful too: it tells the time, sets reminders ("10 stand up",
 "1h30 call mum", "15:30 stand-up meeting"), runs a Pomodoro timer, nudges you to
 rest your eyes and drink water, and can announce the hour.
 
-    python3 demo_buddy.py [kitten|kana|toast|germ] [theme] [--solid]
+    python3 demo_buddy.py [stripes|kana|toast|germ] [theme] [--solid]
     python3 demo_buddy.py --build-app [DIR]     # macOS "Desktop Buddy.app"
 
 The window is see-through on macOS and Windows.  On other systems, or with
@@ -1276,7 +1276,7 @@ GERM_LINES = {
 }
 
 CHARACTERS = {
-    "kitten": Character("kitten", "Kitten", (56, 42), 3, _kitten_render, KITTEN_ANIMS,
+    "kitten": Character("kitten", "Stripes", (56, 42), 3, _kitten_render, KITTEN_ANIMS,
                         KITTEN_LINES, flips=True, glyph_at=(46, 3), play="chase"),
     "girl": Character("girl", "Kana", (48, 80), 2, _girl_render, GIRL_ANIMS,
                       GIRL_LINES, flips=False, glyph_at=(40, 2), play="dance"),
@@ -2367,6 +2367,6 @@ if __name__ == "__main__":
     if ru.handle_app_args(sys.argv[1:], __file__, **APP_OPTIONS):
         sys.exit()
     SOLID = "--solid" in sys.argv[1:]
-    given = ["girl" if a == "kana" else a for a in sys.argv[1:] if not a.startswith("-")]
+    given = [{"kana": "girl", "stripes": "kitten"}.get(a, a) for a in sys.argv[1:] if not a.startswith("-")]
     main(next((a for a in given if a not in CHARACTERS), None),
          next((a for a in given if a in CHARACTERS), None))

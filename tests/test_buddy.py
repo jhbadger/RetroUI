@@ -157,7 +157,7 @@ def test_germy_binary_fission_and_endospore():
 
 def test_the_girl_is_called_kana():
     assert db.CHARACTERS["girl"].title == "Kana"
-    assert [c.title for c in db.CHARACTERS.values()] == ["Kitten", "Kana", "Toasty", "Germy"]
+    assert [c.title for c in db.CHARACTERS.values()] == ["Stripes", "Kana", "Toasty", "Germy"]
 
 
 # --- behaviour -----------------------------------------------------------------------
