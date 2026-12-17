@@ -98,6 +98,53 @@ def test_menu(theme, canvas):
     theme.paint_menu(canvas, lay, MENU_ENTRIES, 0)
 
 
+def _sample_bar_menus():
+    from retroui.menus import RMenu
+    system, file_, edit, empty = RMenu(ru.APPLE), RMenu("File"), RMenu("Edit"), RMenu("Empty")
+    system.add_command("About")
+    file_.add_command("New", accelerator="Cmd+N")
+    file_.add_separator()
+    edit.add_command("Copy")
+    return system, file_, edit, empty
+
+
+def test_main_menu_gathers_the_bar_menus():
+    from retroui.menus import main_menu
+    system, file_, edit, empty = _sample_bar_menus()
+    top = main_menu([system, file_, empty, edit])
+    assert [e["label"] for e in top.entries] == ["Info", "File", "Edit"]
+    assert all(e["type"] == "cascade" for e in top.entries)
+    assert top.entries[1]["menu"] is file_                 # the live menu, not a copy
+    assert main_menu([empty]) is None and main_menu([]) is None
+
+
+def test_main_menu_paints(theme, canvas):
+    from retroui.menus import main_menu
+    top = main_menu(list(_sample_bar_menus()))
+    entries = top.rendered()
+    lay = theme.menu_layout(entries)
+    assert len(lay["rows"]) == len(entries)
+    theme.paint_menu(canvas, lay, entries, 1)
+
+
+def test_only_nextstep_pops_its_menus_up():
+    assert [n for n in THEMES if ru.set_theme(n).popup_menus] == ["nextstep"]
+
+
+def test_popup_menus_hide_the_window_menu_bar(root, real_tk):
+    if not real_tk:
+        pytest.skip("needs real Tk to build a window")
+    app = ru.RetroApp(theme="win95")
+    w = ru.RWindow(app, "T", size=(300, 200), menubar=True)
+    w.menubar.add_menu("File").add_command("New", command=lambda: None)
+    assert w.menubar.winfo_manager()
+    app.set_theme("nextstep")
+    assert not w.menubar.winfo_manager()                   # no bar: right-click instead
+    app.set_theme("win95")
+    assert w.menubar.winfo_manager()
+    assert w._client.pack_slaves()[0] is w.menubar          # back above the body
+
+
 @pytest.mark.parametrize("pressed,disabled,default", [(0, 0, 1), (1, 0, 0), (0, 1, 0)])
 def test_button(theme, canvas, pressed, disabled, default):
     bw, bh = theme.button_size("OK", 60)

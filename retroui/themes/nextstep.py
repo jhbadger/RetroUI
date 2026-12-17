@@ -6,7 +6,9 @@ and a close box on the right, a raised resize bar along the bottom of each
 window, menus built from stacks of raised cells that turn white when chosen
 (key equivalents shown as bare letters), default buttons marked with the
 return-key glyph, raised check switches, dimpled radio buttons and scroller
-knobs, and scroller arrows grouped together at one end.
+knobs, and scroller arrows grouped together at one end.  There is no menu bar: right-click
+(or Control-click) in a window and its menus pop up as one vertical Main Menu
+whose titles open their submenus to the right.
 """
 
 from .. import draw as d
@@ -61,6 +63,7 @@ class NeXTSTEP(BevelTheme):
     sunken_rings = (("#555555", "#ffffff"), ("#000000", "#aaaaaa"))
     emboss_disabled = False
     grow_size = None                         # the bottom resize bar does the job
+    popup_menus = True                       # no menu bar: the main menu pops up on a right-click
     btn_minw, btn_minh, btn_margin = 64, 24, 0
     menu_gutter, menu_right, menu_accel_gap = 8, 10, 20
     menu_row_min, menu_row_pad = 21, 7

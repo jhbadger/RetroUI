@@ -53,6 +53,8 @@ class Theme:
     scroll_overlap = 0
     scroll_minthumb = 12
     menu_shadow = 0
+    popup_menus = False   # no menu bar in windows: the window's menus gather into one
+                          # "main menu" that pops up at the pointer on a right-click
     grow_size = (16, 16)
     icon_size = (32, 32)
     button_pulse = 0      # ms per frame of an animated default button (0 = static);

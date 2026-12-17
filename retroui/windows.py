@@ -5,7 +5,7 @@ import tkinter as tk
 
 from . import theme as _theme
 from .appearance import paint_desktop
-from .theme import attach, detach, get_theme, set_theme
+from .theme import attach, detach, get_theme, on_theme_change, set_theme
 from .widgets import RFrame
 from .menus import RMenuBar
 
@@ -106,6 +106,9 @@ class RetroApp:
         # bring all our windows forward together when the app is activated
         self._inactive = False
         self._focus_check = None
+        self.main_panel = None            # the persistent Main Menu (themes with popup_menus)
+        self._menu_window = None          # whose menus it shows: the last window with a menu bar
+        on_theme_change(lambda th: self._sync_main_menu())
         try:
             self.root.bind_all("<Deactivate>", self._deactivated, add="+")
             self.root.bind_all("<Activate>", self._activated, add="+")
@@ -181,6 +184,7 @@ class RetroApp:
     def _went_inactive(self):
         self._focus_check = None
         self._inactive = True
+        self._sync_main_menu()
 
     def _activated(self, e):
         top = self._toplevel_event(e)
@@ -191,6 +195,7 @@ class RetroApp:
             self._focus_check = None
         if self._inactive:
             self._inactive = False
+            self._sync_main_menu()
             self.root.after_idle(lambda: self.raise_windows(top))
 
     def raise_windows(self, front=None):
@@ -254,6 +259,9 @@ class RetroApp:
     def _unregister(self, win):
         if win in self.windows:
             self.windows.remove(win)
+        if self._menu_window is win:
+            self._menu_window = None
+            self._main_menu_soon()
         if self._quitting:
             return
         if self.active is win:
@@ -276,6 +284,42 @@ class RetroApp:
         self.active = win
         for w in list(self.windows):
             w.set_active(w is win)
+        if win is not None and win.menubar is not None and win.kind != "dialog":
+            self._menu_window = win
+        self._sync_main_menu()
+
+    # the persistent Main Menu ---------------------------------------------------------
+    def _main_menu_soon(self):
+        """Refresh the Main Menu once the caller has finished building menus."""
+        try:
+            self.root.after_idle(self._sync_main_menu)
+        except tk.TclError:
+            pass
+
+    def _sync_main_menu(self):
+        """Show the Main Menu panel for the key window's menus when the theme
+        has ``popup_menus``; hide or remove it otherwise (and while another
+        application is active)."""
+        try:
+            if not get_theme().popup_menus:
+                if self.main_panel is not None:
+                    self.main_panel.destroy()
+                    self.main_panel = None
+                return
+            win = self._menu_window
+            ok = (win is not None and win.menubar is not None and win.winfo_exists()
+                  and not self._inactive and not self._quitting)
+            if self.main_panel is None:
+                if not ok:
+                    return
+                from .menus import MainMenuPanel
+                self.main_panel = MainMenuPanel(self)
+            if ok:
+                self.main_panel.show(win.menubar.menus, self.root.title())
+            else:
+                self.main_panel.hide()
+        except tk.TclError:
+            pass
 
 
 class Desktop(tk.Toplevel):
@@ -421,10 +465,17 @@ class RWindow(tk.Toplevel):
             self.chrome.bind("<Double-Button-1>", self._chrome_double)
         self._client = RFrame(self)
         self.menubar = RMenuBar(self._client) if menubar else None
-        if self.menubar:
-            self.menubar.pack(side="top", fill="x")
+        if self.menubar is not None:
+            self.menubar.on_change = self.app._main_menu_soon
         self.body = RFrame(self._client)
         self.body.pack(side="top", fill="both", expand=True)
+        self._sync_menubar()
+        if self.menubar is not None:        # right-click: the main menu, where a theme has no bar
+            seqs = ["<ButtonPress-3>", "<Control-ButtonPress-1>"]
+            if sys.platform == "darwin":
+                seqs.append("<ButtonPress-2>")     # Aqua's right button
+            for seq in seqs:
+                self.bind(seq, self._popup_main_menu, add="+")
         self.grow = None
         if not native and resizable and kind != "plain":
             self.grow = _GrowBox(self)
@@ -450,6 +501,32 @@ class RWindow(tk.Toplevel):
                 except tk.TclError:
                     pass
             self.after(10, self._grab_modal)
+
+    def _sync_menubar(self):
+        """Show the menu bar, or hide it under a theme whose menus pop up instead."""
+        bar = self.menubar
+        if bar is None:
+            return
+        hide = get_theme().popup_menus
+        try:
+            if hide and bar.winfo_manager():
+                bar.pack_forget()
+            elif not hide and not bar.winfo_manager():
+                bar.pack(side="top", fill="x", before=self.body)
+        except tk.TclError:
+            pass
+
+    def _popup_main_menu(self, e):
+        """Right-click: pop up the window's menus as one Main Menu (themes
+        with ``popup_menus``).  Widgets that handle the click themselves, such
+        as an icon view's context menu, return "break" and get there first."""
+        if not get_theme().popup_menus or self.menubar is None:
+            return None
+        menu = self.menubar.main_menu()
+        if menu is None:
+            return None
+        menu.popup(self, e)
+        return "break"
 
     def _grab_modal(self):
         try:
@@ -704,6 +781,7 @@ class RWindow(tk.Toplevel):
             self.destroy()
 
     def apply_theme(self, theme):
+        self._sync_menubar()
         if self.native:
             return
         cw, ch = self.client_size()

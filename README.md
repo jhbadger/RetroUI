@@ -37,7 +37,7 @@ Requires Python 3.8+ with Tkinter (Tk 8.6). No other dependencies.
 | `geos`    | GEOS 2.0 (Commodore 64): a "geos" menu, dividers between menu titles and under every menu entry, striped title bars with a close box at the right, shadowed capitalised system buttons, shadowed dialogs, C64-grey desktop |
 | `openlook`| OPEN LOOK: oval buttons, menu buttons instead of a menu bar, elevator scrollbars, exclusive-setting boxes, overflowing check marks, gauges, resize corners |
 | `system6` | Macintosh System 6: 1-bit look, pinstriped title bars, rounded buttons, dithered scrollbars, inverted menu selection |
-| `nextstep`| NeXTSTEP: four-level greyscale, black title bars, bottom resize bar, no menu bar (right-click or Control-click a window for its Main Menu), menus of raised cells, return-key default buttons, dimpled knobs, scroller arrows grouped at one end |
+| `nextstep`| NeXTSTEP: four-level greyscale, black title bars, bottom resize bar, no menu bar (a floating, draggable Main Menu panel lists the key window's menus, opening each to the right; right-click or Control-click a window to pop the same menu up at the pointer), menus of raised cells, return-key default buttons, dimpled knobs, scroller arrows grouped at one end |
 | `amiga`   | Amiga Workbench 2.x/3.x: four-colour grey/black/white/blue, 1-pixel bevels, blue active borders, ghosted disabled text |
 | `motif`   | Motif/mwm: blue-grey 2-pixel bevels, bold Helvetica, diamond radio buttons, frame resize notches |
 | `turbovision` | Borland Turbo Vision (text mode): blue windows with double-line frames, [■] close and [↑] zoom boxes, character-cell shadows, green buttons, "[X]" / "(•)" toggles, grey menu bar with green selection, monospaced font throughout |
@@ -123,7 +123,7 @@ and `title`, decorate with `@register_theme`, and override what you like:
 | palette / fonts | `colors`, `fonts` (family fallbacks, pixel size, weight) |
 | stock Tk widgets | `native_options(kind)` |
 | window frame | `window_metrics`, `paint_window` (returns hit regions), `paint_grow`, `paint_desktop` |
-| menus | `menubar_height/layout`, `paint_menubar`, `menu_layout`, `paint_menu`, `format_accel`; set `popup_menus = True` for a theme with no menu bar (windows hide theirs and a right-click pops up all their menus as one Main Menu) |
+| menus | `menubar_height/layout`, `paint_menubar`, `menu_layout`, `paint_menu`, `format_accel`; set `popup_menus = True` for a theme with no menu bar (windows hide theirs; a floating Main Menu panel lists the key window's menus and a right-click pops them up as one menu) |
 | controls | `button_size/paint_button` (set `button_pulse` to animate the default button; `paint_button` then also gets `phase=`), `toggle_size/paint_toggle`, `scrollbar_layout/paint_scrollbar`, `paint_progress`, `paint_group`, `paint_separator`, `paint_icon` |
 
 Painters draw on a canvas with `retroui.draw` helpers (`fill`, `frame`, `art`
@@ -203,6 +203,7 @@ demo_builder.py             visual builder: forms, controls, menus, code, run an
 demo_desktop.py             a desktop: folders, trash, and the demos as apps
 demo_files.py               old import path for the file dialogs (now in retroui)
 tests/test_smoke.py         pytest smoke tests for every theme painter and widget
+tests/test_mainmenu.py      the NeXTSTEP-style floating Main Menu panel (Tk-free)
 tests/test_stddialogs.py    the standard dialogs and their Tk-free helpers
 tests/test_shell.py         the desktop shell (trash, launching, folder windows)
 tests/test_mines.py         the Mines game logic

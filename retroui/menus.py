@@ -11,7 +11,8 @@ import sys
 import time
 import tkinter as tk
 
-from .theme import APPLE, get_theme
+from . import draw as d
+from .theme import APPLE, attach, detach, get_theme
 from .widgets import _Painted
 
 _MAC = sys.platform == "darwin"
@@ -135,6 +136,18 @@ class RMenu:
             x, y = widget.winfo_pointerx(), widget.winfo_pointery()
         MenuSession(widget, self, x, y)
 
+
+def main_menu(menus):
+    """One menu holding each of ``menus`` (a menu bar's titled menus) as a
+    submenu: the vertical "Main Menu" of themes without a menu bar.  The
+    system (Apple) slot is called "Info".  Menus with no entries are left
+    out; returns None when nothing is left.
+    """
+    top = RMenu("Main Menu")
+    for m in menus:
+        if m.entries:
+            top.add_cascade("Info" if m.label == APPLE else m.label, m)
+    return top if top.entries else None
 
 # --------------------------------------------------------------------------
 # One popup window
@@ -396,6 +409,7 @@ class MenuSession:
 class RMenuBar(_Painted):
     """Pack it at the top of a window/desktop with ``fill='x'``."""
     _custom = ()
+    on_change = None            # called after a menu is added (RWindow uses it)
 
     def __init__(self, master=None, **kw):
         self._opts = {}
@@ -413,11 +427,17 @@ class RMenuBar(_Painted):
         menu.label = label
         self.menus.append(menu)
         self.redraw_soon()
+        if self.on_change:
+            self.on_change()
         return menu
 
     def bind_accelerators(self, widget):
         for m in self.menus:
             m.bind_accelerators(widget)
+
+    def main_menu(self):
+        """This bar's menus as one pop-up menu (see :func:`main_menu`), or None."""
+        return main_menu(self.menus)
 
     def remeasure(self):
         tk.Canvas.configure(self, height=get_theme().menubar_height())
@@ -455,3 +475,166 @@ class RMenuBar(_Painted):
         menu, x, y = self.open_at(i)
         self.set_active(i)
         self.session = MenuSession(self, menu, x, y, bar=self, index=i)
+
+
+# --------------------------------------------------------------------------
+# The persistent Main Menu (themes with ``popup_menus``, i.e. NeXTSTEP)
+# --------------------------------------------------------------------------
+class MainMenuPanel:
+    """A small floating panel standing in for the menu bar: a draggable title
+    strip with the application's name above a vertical stack of the key
+    window's menu titles.  Press a title and its menu opens to the right;
+    slide down the stack to switch menus.  (A right-click in a window pops
+    the same menu up at the pointer, see ``RWindow``.)
+
+    It quacks like a menu bar (``title_at`` / ``open_at`` / ``set_active`` /
+    ``session``), so :class:`MenuSession` drives it exactly as it does an
+    :class:`RMenuBar`.
+    """
+
+    HEADER = 20
+
+    def __init__(self, app):
+        from .windows import make_borderless
+        self.app = app
+        self.menus, self.title = [], ""
+        self.top = self.lay = None
+        self.active = None
+        self.session = None
+        self.pos = None                  # where the user last left it
+        self.visible = self._ticking = False
+        self._sig = self._drag = None
+        self.win = tk.Toplevel(app.root)
+        self.win.withdraw()
+        make_borderless(self.win)
+        try:
+            self.win.attributes("-topmost", True)
+        except tk.TclError:
+            pass
+        self.head = tk.Canvas(self.win, height=self.HEADER, highlightthickness=0, bd=0)
+        self.body = tk.Canvas(self.win, highlightthickness=0, bd=0)
+        self.head.pack(side="top", fill="x")
+        self.body.pack(side="top")
+        self.body.bind("<ButtonPress-1>", self._press)
+        self.head.bind("<ButtonPress-1>", self._drag_start)
+        self.head.bind("<B1-Motion>", self._drag_move)
+        attach(self)
+
+    # content ---------------------------------------------------------------------
+    def show(self, menus, title):
+        """Show the panel for ``menus`` (a menu bar's list), headed ``title``."""
+        self.menus, self.title = menus, title
+        self.refresh()
+        if self.top is None:
+            self.hide()
+            return
+        if not self.visible:
+            self.visible = True
+            if self.pos is None:
+                self.pos = (16, self.app.top_margin() + 40)
+            self.win.geometry("+%d+%d" % self.pos)
+            self.win.deiconify()
+            self.win.lift()
+        if not self._ticking:
+            self._ticking = True
+            self._tick()
+
+    def hide(self):
+        if self.session is not None:
+            self.session.finish(None)
+        if self.visible:
+            self.visible = False
+            self.win.withdraw()
+
+    def refresh(self, force=False):
+        """Rebuild if the menu titles, the app name or the theme changed."""
+        th = get_theme()
+        top = main_menu(self.menus)
+        labels = tuple(e["label"] for e in top.entries) if top else ()
+        sig = (th.name, self.title, labels)
+        if sig == self._sig and not force:
+            return
+        self._sig, self.top, self.lay = sig, top, None
+        if top is None:
+            return
+        self.lay = th.menu_layout(top.rendered())
+        # never narrower than the app name
+        self.lay["width"] = max(self.lay["width"], th.font("title").measure(self.title) + 16)
+        self.body.configure(width=self.lay["width"], height=self.lay["height"])
+        self.head.configure(width=self.lay["width"])
+        self.paint()
+
+    def apply_theme(self, theme):
+        self.refresh(force=True)
+
+    def paint(self):
+        if self.lay is None:
+            return
+        th = get_theme()
+        col, w = th.colors, self.lay["width"]
+        d.clear(self.head)
+        d.fill(self.head, 0, 0, w, self.HEADER, col["accent"])
+        f = th.font("title")
+        d.text(self.head, w // 2, self.HEADER // 2, d.ellipsize(self.title, f, w - 12), f,
+               col["accent_fg"], "center")
+        th.paint_menu(self.body, self.lay, self.top.rendered(), self.active)
+
+    def _tick(self):
+        try:
+            if not self.visible or not self.win.winfo_exists():
+                self._ticking = False
+                return
+            self.refresh()                 # picks up menus added later
+            self.win.after(1000, self._tick)
+        except tk.TclError:
+            self._ticking = False
+
+    # the menu-bar protocol MenuSession relies on ---------------------------------------
+    def title_at(self, xr, yr):
+        if self.lay is None:
+            return None
+        x, y = xr - self.body.winfo_rootx(), yr - self.body.winfo_rooty()
+        if not 0 <= x < self.lay["width"]:
+            return None
+        for i, (y1, y2) in enumerate(self.lay["rows"]):
+            if y1 <= y <= y2:
+                return i
+        return None
+
+    def open_at(self, i):
+        """(menu, x, y): the submenu for title ``i``, to the right of its row."""
+        menu = self.top.entries[i]["menu"]
+        return (menu, self.body.winfo_rootx() + self.lay["width"] - 3,
+                self.body.winfo_rooty() + self.lay["rows"][i][0] - 3)
+
+    def set_active(self, i):
+        self.active = i
+        self.paint()
+
+    def _press(self, e):
+        if self.session is not None:
+            return
+        i = self.title_at(e.x_root, e.y_root)
+        if i is None:
+            return
+        menu, x, y = self.open_at(i)
+        self.set_active(i)
+        self.session = MenuSession(self.body, menu, x, y, bar=self, index=i)
+
+    # moving it ----------------------------------------------------------------------------
+    def _drag_start(self, e):
+        self._drag = (e.x_root - self.win.winfo_x(), e.y_root - self.win.winfo_y())
+
+    def _drag_move(self, e):
+        if self._drag is None:
+            return
+        self.pos = (e.x_root - self._drag[0], max(0, e.y_root - self._drag[1]))
+        self.win.geometry("+%d+%d" % self.pos)
+
+    def destroy(self):
+        self.visible = False
+        detach(self)
+        try:
+            self.win.destroy()
+        except tk.TclError:
+            pass
