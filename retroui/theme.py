@@ -74,6 +74,8 @@ class Theme:
             fams, px, weight = self.fonts[key]
             if isinstance(fams, str):
                 fams = (fams,)
+            from .appearance import adjust_font       # the user's size / family settings
+            fams, px = adjust_font(key, fams, px)
             avail = {n.lower(): n for n in tkfont.families()}
             name = next((avail[n.lower()] for n in fams if n.lower() in avail), fams[-1])
             f = tkfont.Font(family=name, size=-px, weight=weight)

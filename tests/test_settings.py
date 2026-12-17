@@ -111,8 +111,31 @@ def test_desktop_follows_a_newly_saved_theme():
     ru.set_theme("plain")
 
 
+def test_desktop_follows_appearance_changes():
+    import demo_desktop as dd
+    ru.set_theme("plain")
+    ru.appearance.reload()
+    last = dd.check_appearance(None)                  # first look: nothing to compare yet
+    assert last == ru.appearance.snapshot()
+    assert dd.check_appearance(last) == last          # unchanged: nothing happens
+    ru.save_config(desktop_pattern="bricks", font_scale=1.2)    # Control Panels saved these
+    now = dd.check_appearance(last)
+    assert now != last and now[0] == ("bricks", None) and now[1][0] == 1.2
+    assert ru.appearance.current_fonts()["scale"] == 1.2         # reloaded from the file
+    ru.appearance.reload()
+
+
+def test_control_panels_is_a_desktop_icon_with_the_settings_role():
+    import demo_desktop as dd
+    apps = {a.name: a for a in dd.demo_apps()}
+    cp = apps["Control Panels"]
+    assert cp.on_desktop and cp.role == "settings"
+    assert not apps["Calculator"].on_desktop and apps["Calculator"].role is None
+
+
 def test_titles_and_blurbs():
     assert dset.window_title("platinum") == "Control Panels"
+    assert dset.window_title("tiger") == "System Preferences"
     assert dset.window_title("luna") == "Control Panel"
     assert dset.window_title("motif") == "Settings"
     names = [n for n, _ in dset.theme_choices()]
@@ -123,6 +146,32 @@ def test_titles_and_blurbs():
 def test_every_theme_has_a_blurb():
     missing = [n for n, _ in dset.theme_choices() if n not in dset.BLURBS]
     assert missing == [], missing
+
+
+def test_every_panel_builds_and_applies(root, real_tk):
+    """Builds each panel (the stub is lenient enough) and uses the controls."""
+    app = ru.RetroApp(theme="win95")
+    app.quit_on_last_close = False
+    cp = dset.ControlPanels(app)
+    for key, _ in dset.PANELS:
+        cp.show(key)
+    assert set(cp.frames) == {k for k, _ in dset.PANELS}
+    cp.show("desktop")
+    cp.desk_pattern = "bricks"
+    cp.use_desktop()
+    assert ru.load_config()["desktop_pattern"] == "bricks"
+    cp.theme_color()
+    assert ru.load_config()["desktop_color"] is None
+    cp.show("fonts")
+    cp.scale_var.set("1.2")
+    cp.scale_picked()
+    assert ru.load_config()["font_scale"] == 1.2
+    cp.use_fonts()
+    assert ru.load_config()["font_ui"] is None and ru.load_config()["font_text"] is None
+    cp.show("general")
+    ru.appearance.set_fonts(scale=1.0)
+    if real_tk:
+        cp.win.destroy()
 
 
 def test_every_theme_previews(root, real_tk):

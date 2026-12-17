@@ -70,6 +70,11 @@ DEMOS = [
 ]
 
 
+# programs that also get an icon on the desktop itself, and the shell role of some
+ON_DESKTOP = {"Control Panels"}
+ROLES = {"Control Panels": "settings"}
+
+
 def demo_icon(script):
     """The demo's own ICON, if its module imports here (else None)."""
     try:
@@ -83,7 +88,8 @@ def demo_apps():
     for name, script, opens in DEMOS:
         path = os.path.join(HERE, script)
         if os.path.exists(path):
-            apps.append(ru.ShellApp(name, script=path, icon=demo_icon(script), opens=opens))
+            apps.append(ru.ShellApp(name, script=path, icon=demo_icon(script), opens=opens,
+                                    on_desktop=name in ON_DESKTOP, role=ROLES.get(name)))
     return apps + ru.apps.shell_apps()          # + programs made with Builder
 
 
@@ -109,11 +115,24 @@ def check_theme(last):
     return now
 
 
-def watch_theme(app, last=None, every=1500):
-    """Follow the shared theme while the desktop is running."""
+def check_appearance(last):
+    """Restyle the desktop if another program (Control Panels) has changed the
+    desktop pattern / colour or the font settings since ``last`` (a value from
+    ``ru.appearance.snapshot()``; None means "nothing to compare yet").
+    Returns the settings as they are now."""
+    now = ru.appearance.snapshot()
+    if last is not None and now != last:
+        ru.appearance.reload()
+        ru.appearance.apply()
+    return now
+
+
+def watch_theme(app, last=None, every=1500, look=None):
+    """Follow the shared theme and appearance settings while the desktop runs."""
     now = check_theme(last)
+    look = check_appearance(look)
     try:
-        app.root.after(every, lambda: watch_theme(app, now, every))
+        app.root.after(every, lambda: watch_theme(app, now, every, look))
     except Exception:
         pass                                    # the desktop is closing
 
@@ -123,7 +142,7 @@ def main(theme=None):
     app.quit_on_last_close = False
     shell = ru.Shell(app, apps=demo_apps(), icon=ICON)
     watch_programs(shell)
-    watch_theme(app, ru.saved_theme())
+    watch_theme(app, ru.saved_theme(), look=ru.appearance.snapshot())
     app.mainloop()
 
 

@@ -88,7 +88,19 @@ back to the nearest installed font otherwise.
   delete: `move_to_trash(path)`) and a launcher that suits the theme: the
   menu bar on classic Macs, a Start button and taskbar on Windows 95 / XP,
   BeOS and OS/2, the dock on NeXTSTEP, a right-click workspace menu on
-  Windows 3.1, Motif and OPEN LOOK (`shell_style()`).
+  Windows 3.1, Motif and OPEN LOOK (`shell_style()`).  `ShellApp(...,
+  on_desktop=True)` also puts an app's icon on the desktop; `role="settings"`
+  marks the settings program, which the shell shows under the theme's own
+  name (`settings_name()`: "Control Panels", "System Preferences", "Control
+  Panel", "Prefs"...) on the desktop and in the Apple, Start and workspace
+  menus.
+* Appearance settings (`retroui.appearance`): a desktop pattern and colour
+  and the text size and fonts, kept in the shared settings file on top of
+  whatever theme is active: `set_desktop("bricks", "#336699")`,
+  `set_fonts(scale=1.2, ui="Verdana", text="Menlo")`.  Nothing set means the
+  theme looks exactly as it does without them; window title bars and menus
+  always keep the theme's own fonts.  The Control Panels demo is the user
+  interface for these and for the theme.
 * Theme API: `set_theme(name_or_class_or_instance, save=False)`, `get_theme()`,
   `available_themes()`, `register_theme(cls)`, `on_theme_change(fn)`.
   `RetroApp(theme=None)` starts with the shared saved theme;
@@ -138,6 +150,7 @@ retroui/widgets.py          themable widgets
 retroui/controls.py         ComboBox, Slider, ImageBox, DrawBox, tooltip(), adjust_font()
 retroui/menus.py            RMenu, RMenuBar, popup/cascade handling
 retroui/windows.py          RetroApp, Desktop, RWindow (themed window chrome)
+retroui/appearance.py       user desktop pattern / colour and font settings over any theme
 retroui/dialogs.py          alert / confirm / ask_string
 retroui/stddialogs.py       Open / Save / folder, colour, font and About dialogs
 retroui/shell.py            desktop shell: icons, folder windows, trash, taskbar / dock
@@ -167,7 +180,7 @@ demo_music.py               music player: search YouTube Music, YouTube, SoundCl
 demo_genome.py              GenBank genome viewer: circular map, detail strip, feature table, sequences, SVG export
 demo_teletext.py            Viewdata / Teletext client for the CEEFAX service: Mode 7 mosaics, flashing, double height
 demo_calculator.py          calculator: basic, scientific, or scientific RPN (View / Settings)
-demo_settings.py            Control Panels: theme with live preview, and the options the programs remember
+demo_settings.py            Control Panels: theme with live preview, desktop pattern and colour, fonts, and the options the programs remember
 demo_sysinfo.py             About This Computer: system, memory, disk, display and versions, with live usage bars
 demo_terminal.py            terminal: a real shell on a pty, with an xterm-style emulator
 demo_writer.py              simple word processor
@@ -183,7 +196,8 @@ tests/test_stddialogs.py    the standard dialogs and their Tk-free helpers
 tests/test_shell.py         the desktop shell (trash, launching, folder windows)
 tests/test_mines.py         the Mines game logic
 tests/test_calculator.py    the calculator engine (all three modes) and its key layouts
-tests/test_settings.py      Control Panels: settings model, validation, reset
+tests/test_settings.py      Control Panels: settings model, validation, reset, panels
+tests/test_appearance.py    desktop pattern / colour and font settings
 tests/test_sysinfo.py       About This Computer: parsers, formatting and the report
 tests/test_viewer.py        Viewer: file lists, zoom and fit arithmetic, view state, status line
 tests/test_jigsaw.py        Jigsaw: grid, piece shapes, scattering, snapping, save files, picture loading

@@ -32,6 +32,7 @@ import tkinter as tk
 import urllib.parse
 
 from . import draw as d
+from .appearance import paint_desktop
 from .dialogs import alert, ask_string
 from .menus import MenuSession, RMenu
 from .stddialogs import about, list_folder
@@ -58,6 +59,20 @@ TRASH_NAMES = {"win95": "Recycle Bin", "luna": "Recycle Bin", "amiga": "Trashcan
                "nextstep": "Recycler", "star": "Wastebasket", "geos": "Waste Basket"}
 HOME_NAMES = {"win95": "My Computer", "luna": "My Computer", "amiga": "Workbench",
               "win31": "File Manager", "warp4": "OS/2 System", "beos": "Home"}
+
+
+# What each system called its settings.  A ShellApp with role="settings" is
+# shown under this name, on the desktop and in the Apple / Start / workspace menu.
+SETTINGS_NAMES = {"system6": "Control Panels", "platinum": "Control Panels",
+                  "tiger": "System Preferences", "win31": "Control Panel",
+                  "win95": "Control Panel", "luna": "Control Panel", "gem": "Control Panel",
+                  "amiga": "Prefs", "beos": "Preferences", "nextstep": "Preferences",
+                  "warp4": "System Setup", "geos": "Preferences", "star": "Desktop Settings"}
+
+
+def settings_name(theme=None):
+    """The theme's name for its settings program ("Control Panels", ...)."""
+    return SETTINGS_NAMES.get((theme or get_theme()).name, "Settings")
 
 
 def shell_style(theme=None):
@@ -439,12 +454,16 @@ class ShellApp:
     """An app the shell can start: ``script`` (a Python file) or
     ``command`` (an argv list).  ``icon`` is a ``retroui.Icon``; ``opens``
     lists the file extensions it opens (".html", ...).  ``env`` is a dict of
-    environment variables added for the program (e.g. ``PYTHONPATH``)."""
+    environment variables added for the program (e.g. ``PYTHONPATH``).
+    ``role="settings"`` marks the settings program: the shell shows it under
+    the theme's own name for settings (see ``settings_name``) and adds it to
+    the Apple, Start and workspace menus."""
 
     def __init__(self, name, script=None, command=None, icon=None, opens=(), env=None,
-                 on_desktop=False):
+                 on_desktop=False, role=None):
         self.name, self.script, self.command, self.icon = name, script, command, icon
         self.on_desktop = on_desktop       # also put its icon on the desktop itself
+        self.role = role                   # "settings": the theme's Control Panels / Preferences
         self.opens = tuple(e.lower() for e in opens)
         self.env = dict(env) if env else None
         self.procs = []
@@ -601,7 +620,7 @@ class IconView(tk.Canvas):
         d.clear(self)
         w, h = self.winfo_width(), self.winfo_height()
         if self.backdrop == "desktop":
-            th.paint_desktop(self, w, h)
+            paint_desktop(self, w, h, th)
             label_bg, label_fg = c["field"], c["field_fg"]
         else:
             bg = c["field"] if self.backdrop == "field" else c["window"]
@@ -1436,12 +1455,20 @@ class Shell:
             items.append(IconItem("Applications", "apps", action=self.open_apps))
         for a in self.apps:
             if a.on_desktop:
-                items.append(IconItem(a.name, "app", app=a, image=a.photo(self.view)))
+                items.append(IconItem(self.label_for(a), "app", app=a, image=a.photo(self.view)))
         if self.dock is None:
             items.append(IconItem(trash_name(th), "trash_full" if self.trash_full else "trash",
                                   action=self.open_trash,
                                   pin="bottom-right" if self.style == "menubar" else None))
         return items
+
+    def settings_app(self):
+        """The app marked role="settings", if there is one."""
+        return next((a for a in self.apps if a.role == "settings"), None)
+
+    def label_for(self, a):
+        """What to call an app: the theme's own word for the settings program."""
+        return settings_name() if a.role == "settings" else a.name
 
     def set_trash_full(self, full):
         if full != self.trash_full:
@@ -1473,6 +1500,10 @@ class Shell:
         if os.path.isdir(docs):
             m.add_command("Documents", command=lambda: self.open_folder(docs))
         m.add_command(trash_name(), command=self.open_trash)
+        sa = self.settings_app()
+        if sa is not None:
+            m.add_separator()
+            m.add_command(settings_name(), command=sa.launch)
         m.add_separator()
         m.add_cascade("Theme", self.themes_menu())
         m.add_command("About…", command=self.about)
@@ -1485,10 +1516,14 @@ class Shell:
         bar.menus = []
         apple = bar.add_menu(APPLE)
         apple.add_command("About %s…" % self.name, command=self.about)
+        sa = self.settings_app()
+        if sa is not None:
+            apple.add_command(settings_name() + "…", command=sa.launch)
         if self.apps:
             apple.add_separator()
             for a in self.apps:
-                apple.add_command(a.name, command=a.launch)
+                if a.role != "settings":              # it has its own entry above
+                    apple.add_command(a.name, command=a.launch)
         f = bar.add_menu("File")
         f.add_command("New Folder", command=lambda: self._on_folder("new_folder"))
         f.add_command("Open", command=lambda: self._on_folder("open_selected"))

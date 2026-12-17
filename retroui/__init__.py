@@ -40,8 +40,8 @@ from .stddialogs import (BASIC_COLORS, ColorDialog, FileDialog, FontDialog, Font
                          ask_open_filename, ask_save_filename)
 from .controls import ComboBox, DrawBox, ImageBox, Slider, adjust_font, tooltip
 from .shell import (FolderWindow, IconItem, IconView, Shell, ShellApp, TrashError,
-                    move_to_trash, shell_style)
+                    move_to_trash, settings_name, shell_style)
 from .macapp import DEFAULT_ICON, Icon, build_app, handle_app_args
-from . import apps, draw
+from . import appearance, apps, draw
 
 __version__ = "0.1.0"

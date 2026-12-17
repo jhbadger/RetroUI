@@ -4,6 +4,7 @@ import sys
 import tkinter as tk
 
 from . import theme as _theme
+from .appearance import paint_desktop
 from .theme import attach, detach, get_theme, set_theme
 from .widgets import RFrame
 from .menus import RMenuBar
@@ -335,7 +336,7 @@ class Desktop(tk.Toplevel):
         if hasattr(self.canvas, "redraw"):        # e.g. a shell's IconView
             self.canvas.redraw()
             return
-        get_theme().paint_desktop(self.canvas, self.canvas.winfo_width(), self.canvas.winfo_height())
+        paint_desktop(self.canvas, self.canvas.winfo_width(), self.canvas.winfo_height())
 
     def apply_theme(self, theme):
         self.redraw()
