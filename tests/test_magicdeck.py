@@ -83,6 +83,8 @@ def test_names_and_numbers():
     assert md.is_name("Count") and md.is_name("_x1")
     assert not md.is_name("1x") and not md.is_name("a b") and not md.is_name("")
     assert not md.is_name("go") and not md.is_name("class") and not md.is_name("me")
+    for cmd in md.Engine(md.Stack(), md.Host()).api:                 # every command is off limits
+        assert not md.is_name(cmd), cmd
     assert md.alias("My Button!") == "My_Button_" and md.alias("3d") == "_3d"
     assert md.to_number("12") == 12 and md.to_number(" 2.5 ") == 2.5 and md.to_number("x") == "x"
     assert md.to_number("") == "" and md.fmt_number(3.0) == "3" and md.fmt_number(2.5) == "2.5"
@@ -2515,3 +2517,25 @@ def test_sound_player_runs_and_stops_the_system_player(monkeypatch):
     p2 = md.SoundPlayer("darwin", lambda exe: "/usr/bin/" + exe)
     assert p2.play(wav(20)) is False and p2.proc is None
     p2.cleanup()
+
+
+def test_helpers_see_the_objects_of_the_card_that_is_showing():
+    st, eng, host, (home, two, three) = make()
+    st.make_part("field", home, name="Banner", text="")
+    st.make_part("field", two, name="Banner", text="")
+    st.make_part("field", home, background=True, name="Shared", text="")
+    home.script = "def shout(text):\n    Banner.text = text.upper() + '!'\n"
+    home.bg.script = "def tell(text):\n    Shared.text = text\n"
+    st.script = "def both(text):\n    Banner.text = text\n    Shared.text = text\n"
+    b = button(st, home, "B", "def mouse_up():\n    shout('hello')\n    tell('bg')\n")
+    eng.click_part(home, b)
+    assert host.errors == [] and home.get(home.find("Banner"), "text") == "HELLO!"
+    assert home.get(home.find("Shared"), "text") == "bg"
+    b.script = "def mouse_up():\n    both('stack')\n"
+    eng.click_part(home, b)
+    assert host.errors == [] and home.get(home.find("Banner"), "text") == "stack"
+    eng.go("Two")                                          # a stack helper follows you to the next card
+    c = button(st, two, "C", "def mouse_up():\n    both('again')\n")
+    eng.click_part(two, c)
+    assert host.errors == [] and two.get(two.find("Banner"), "text") == "again"
+    assert home.get(home.find("Banner"), "text") == "stack"                  # and left the first alone

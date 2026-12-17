@@ -235,7 +235,7 @@ HANDLER_ARGS = dict(mouse_up="x, y", mouse_down="x, y", mouse_double_click="x, y
                     mouse_within="x, y", mouse_move="x, y", mouse_drag="x, y", key_down="key")
 
 SHARED_NAMES = ("new_card", "delete_card")     # both a message and a command: the command wins
-RESERVED = {"me", "target", "play", "stop_sound", "sounds", "card", "bg", "stack", "cards", "store", "g", "go", "next_card", "prev_card",
+RESERVED = {"me", "target", "play", "stop_sound", "sounds", "effect", "card", "bg", "stack", "cards", "store", "g", "go", "next_card", "prev_card",
             "first_card", "last_card", "back", "new_card", "delete_card", "add_button",
             "add_field", "answer", "ask", "beep", "print", "after", "every", "cancel",
             "pass_message", "send", "random", "math", "time", "__builtins__"}
@@ -1755,6 +1755,13 @@ class Engine:
         return self._stack_ref
 
     def _refresh(self, owner, sc):
+        """Bring the names in ``owner``'s script up to date, and those of the scripts above it
+        (their helper functions are called from here, and look up objects in their own names)."""
+        for o in reversed(self._owners_chain(owner)[1:]):
+            self._refresh_one(o, self.scope(o))
+        self._refresh_one(owner, sc)
+
+    def _refresh_one(self, owner, sc):
         ns = sc.ns
         for k, v in self.api.items():
             if k not in sc.defined:
