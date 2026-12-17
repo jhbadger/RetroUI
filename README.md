@@ -97,8 +97,8 @@ back to the nearest installed font otherwise.
   on_desktop=True)` also puts an app's icon on the desktop; `role="settings"`
   marks the settings program, which the shell shows under the theme's own
   name (`settings_name()`: "Control Panels", "System Preferences", "Control
-  Panel", "Prefs"...) on the desktop and in the Apple, Start and workspace
-  menus.
+  Panel", "Prefs"...) in the Apple, Start and workspace menus (and on the
+  desktop too, if it is also `on_desktop`).
 * Appearance settings (`retroui.appearance`): a desktop pattern and colour
   and the text size and fonts, kept in the shared settings file on top of
   whatever theme is active: `set_desktop("bricks", "#336699")`,
@@ -191,6 +191,7 @@ demo_genome.py              GenBank genome viewer: circular map, detail strip, f
 demo_teletext.py            Viewdata / Teletext client for the CEEFAX service: Mode 7 mosaics, flashing, double height
 demo_calculator.py          calculator: basic, scientific, or scientific RPN (View / Settings)
 demo_settings.py            Control Panels: theme with live preview, desktop pattern and colour, fonts, and the options the programs remember
+demo_iconedit.py            Icon Editor: draw 16/24/32-pixel icons, preview on the plate, edit an ICON in a program's source
 demo_taskmgr.py             Task Manager: processes with CPU and memory, sortable and searchable, End Task, live graphs
 demo_sysinfo.py             About This Computer: system, memory, disk, display and versions, with live usage bars
 demo_terminal.py            terminal: a real shell on a pty, with an xterm-style emulator
@@ -210,6 +211,7 @@ tests/test_mines.py         the Mines game logic
 tests/test_calculator.py    the calculator engine (all three modes) and its key layouts
 tests/test_settings.py      Control Panels: settings model, validation, reset, panels
 tests/test_appearance.py    desktop pattern / colour and font settings
+tests/test_iconedit.py       Icon Editor: drawing algorithms, document, pixel_art code in and out
 tests/test_taskmgr.py       Task Manager: ps / tasklist parsing, CPU from time deltas, sorting, ending tasks
 tests/test_sysinfo.py       About This Computer: parsers, formatting and the report
 tests/test_viewer.py        Viewer: file lists, zoom and fit arithmetic, view state, status line

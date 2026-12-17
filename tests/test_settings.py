@@ -125,12 +125,36 @@ def test_desktop_follows_appearance_changes():
     ru.appearance.reload()
 
 
-def test_control_panels_is_a_desktop_icon_with_the_settings_role():
+def test_control_panels_has_the_settings_role_but_no_desktop_icon():
     import demo_desktop as dd
     apps = {a.name: a for a in dd.demo_apps()}
     cp = apps["Control Panels"]
-    assert cp.on_desktop and cp.role == "settings"
-    assert not apps["Calculator"].on_desktop and apps["Calculator"].role is None
+    assert cp.role == "settings" and not cp.on_desktop       # reached from the menus instead
+    assert apps["Calculator"].role is None
+
+
+def test_settings_is_in_each_launcher_menu():
+    """The Start menu and workspace menu (the same menu) list the settings
+    program under the theme's own name; with no settings app there is no entry."""
+    import types
+    cp = ru.ShellApp("Control Panels", script="x.py", role="settings")
+    calc = ru.ShellApp("Calculator", script="y.py")
+
+    def fake(apps):
+        return types.SimpleNamespace(
+            apps=apps, home="/nonexistent", open_folder=lambda p: None, open_trash=lambda: None,
+            themes_menu=lambda: ru.RMenu(), about=lambda: None, quit=lambda: None,
+            settings_app=lambda: next((a for a in apps if a.role == "settings"), None))
+
+    for theme, want in (("win95", "Control Panel"), ("tiger", "System Preferences"),
+                        ("motif", "Settings"), ("platinum", "Control Panels")):
+        ru.set_theme(theme)
+        for start in (True, False):
+            labels = [e["label"] for e in ru.Shell.programs_menu(fake([calc, cp]), start=start).entries]
+            assert want in labels, (theme, start, labels)
+    labels = [e["label"] for e in ru.Shell.programs_menu(fake([calc]), start=True).entries]
+    assert "Settings" not in labels and "Control Panel" not in labels
+    ru.set_theme("plain")
 
 
 def test_titles_and_blurbs():

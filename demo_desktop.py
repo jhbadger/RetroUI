@@ -50,6 +50,7 @@ DEMOS = [
     ("Writer", "demo_writer.py", (".html", ".htm", ".txt")),
     ("Sheet", "demo_spreadsheet.py", (".csv",)),
     ("Paint", "demo_paint.py", (".png", ".gif", ".ppm")),
+    ("Icon Editor", "demo_iconedit.py", ()),
     ("Viewer", "demo_viewer.py", (".png", ".gif", ".jpg", ".jpeg", ".webp", ".bmp", ".tif",
                                   ".tiff", ".pdf")),
     ("Browser", "demo_browser.py", ()),
@@ -71,8 +72,8 @@ DEMOS = [
 ]
 
 
-# programs that also get an icon on the desktop itself, and the shell role of some
-ON_DESKTOP = {"Control Panels"}
+# the shell role of some programs: the settings program is reached from each theme's
+# own menus (Apple menu, Start menu, workspace menu, Dock), not by a desktop icon
 ROLES = {"Control Panels": "settings"}
 
 
@@ -90,7 +91,7 @@ def demo_apps():
         path = os.path.join(HERE, script)
         if os.path.exists(path):
             apps.append(ru.ShellApp(name, script=path, icon=demo_icon(script), opens=opens,
-                                    on_desktop=name in ON_DESKTOP, role=ROLES.get(name)))
+                                    role=ROLES.get(name)))
     return apps + ru.apps.shell_apps()          # + programs made with Builder
 
 
