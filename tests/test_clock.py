@@ -54,6 +54,23 @@ def test_display_hour_and_digits():
     assert ck.clock_digits(D(2026, 1, 1, 22, 45, 31), False, True) == ["1", "0", "4", "5", "3", "1"]
 
 
+def test_the_colon_never_blinks_and_seconds_start_off(root):
+    for sec in range(0, 60, 7):
+        assert ck.Ctx(D(2026, 1, 1, 10, 8, sec)).colon is True
+        assert ck.Ctx(D(2026, 1, 1, 10, 8, sec), ringing=True).colon is True
+    w = make_window()
+    assert w.seconds is False and ck.ru.load_config().get("clock_seconds") is None
+    pal = ck.PALETTES["led"]
+
+    def lit(seconds):
+        c = Rec()
+        ck.STYLE_BY_KEY["led"].draw(c, ck.Ctx(D(2026, 1, 1, 10, 8, 42), h24=False, seconds=seconds))
+        return len([k for kind, a, k in c.ops if k.get("fill") == pal["on"]])
+
+    assert lit(False) == 2 + 6 + 6 + 7 + 2            # "1" "0" "0" "8" and the steady colon dots
+    assert lit(True) == lit(False) + 4 + 5 + 2        # "4" "2" and the seconds colon, only if asked
+
+
 def test_date_text():
     assert ck.date_text(D(2026, 12, 17)) == "Thursday, December 17, 2026"
     assert ck.date_text(D(2026, 3, 5)) == "Thursday, March 5, 2026"

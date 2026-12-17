@@ -9,7 +9,7 @@ A desk clock in eleven styles, with alarms.
             pendulum, a Swiss railway clock, a Roman-numeral wall clock and a
             modern minimal one.
 
-Choose the style from the Clock menu; 12 or 24 hour time, seconds and the date
+Choose the style from the Clock menu; 12 or 24 hour time, seconds (off to begin with) and the date
 are options too, and your choices are remembered.
 
 Alarms (Alarm menu): as many as you like, each with a label, the days it rings
@@ -601,7 +601,8 @@ class Ctx:
 
     @property
     def colon(self):
-        return True if self.ringing else self.now.second % 2 == 0
+        """The colon between hours and minutes stays lit (it doesn't blink)."""
+        return True
 
 
 def ring_border(c, ctx, w, h):
@@ -1428,7 +1429,7 @@ class ClockWindow:
         key = cfg.get("clock_style")
         self.style_key = key if key in STYLE_BY_KEY else DEFAULT_STYLE
         self.h24 = bool(cfg.get("clock_24h", False))
-        self.seconds = bool(cfg.get("clock_seconds", True))
+        self.seconds = bool(cfg.get("clock_seconds", False))      # just hours and minutes, unless asked
         self.date = bool(cfg.get("clock_date", True))
         self.chime = bool(cfg.get("clock_chime", False))
         self.alarms = alarms or AlarmManager(ru.data_path("clock-alarms.json")).load()
@@ -1580,7 +1581,10 @@ class ClockWindow:
                 self.flip.update_face(ctx)
                 fast = self.flip.animating()
             else:
-                sig = (now.second, ctx.colon, ctx.flash, ctx.any_alarm, ctx.next_alarm, ctx.ringing)
+                # digital faces change once a minute (once a second if they show seconds)
+                tick_part = now.second if (self.seconds or self.style.group == "analog") else None
+                sig = (now.hour, now.minute, tick_part, ctx.flash, ctx.any_alarm, ctx.next_alarm,
+                       ctx.ringing)
                 if self.style.group == "analog":
                     sig += (now.microsecond // 100000, int(ctx.t * (25 if ctx.ringing else 10)))
                 if sig != self.last_sig:
