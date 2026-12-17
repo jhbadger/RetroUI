@@ -549,6 +549,8 @@ class IconView(tk.Canvas):
         self.bind("<ButtonRelease-1>", self._on_release)
         self.bind("<Double-Button-1>", self._on_double)
         self.bind("<KeyPress>", self._on_key)
+        for seq in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
+            self.bind(seq, self._wheel)
         for seq in ("<ButtonPress-3>", "<Control-ButtonPress-1>"):
             self.bind(seq, self._on_context)
         self.apply_theme(get_theme())
@@ -757,6 +759,25 @@ class IconView(tk.Canvas):
         top, h = self.canvasy(0), self.winfo_height()
         if it.pos[1] < top or it.pos[1] + self.CELL_H > top + h:
             self.yview_moveto(max(0, it.pos[1] - 6) / total)
+
+    def _wheel(self, e):
+        """Scroll with the mouse wheel / trackpad (windows of icons only; the
+        desktop doesn't scroll)."""
+        if self.arrange != "rows":
+            return None
+        if getattr(e, "num", None) == 4:
+            n = -1
+        elif getattr(e, "num", None) == 5:
+            n = 1
+        else:
+            d = e.delta
+            if not d:
+                return None
+            # Windows reports multiples of 120; macOS reports small steps.
+            mag = max(1, abs(d) // 120) if abs(d) >= 120 else abs(d)
+            n = -mag if d > 0 else mag
+        self.yview_scroll(n, "units")
+        return "break"
 
     def _configured(self, e):
         if (e.width, e.height) != self._size:
@@ -1008,9 +1029,14 @@ class AppsWindow:
     def __init__(self, shell):
         self.shell = shell
         self.win = RWindow(shell.app, "Applications", size=(380, 190), on_close=self.close)
-        self.view = IconView(self.win.body, arrange="rows", backdrop="field",
+        frame = RFrame(self.win.body)
+        frame.pack(fill="both", expand=True)
+        self.view = IconView(frame, arrange="rows", backdrop="field",
                              on_open=lambda it: it.app.launch())
-        self.view.pack(fill="both", expand=True)
+        sb = RScrollbar(frame, "vertical", command=self.view.yview, borders="")
+        self.view.configure(yscrollcommand=sb.set)
+        sb.pack(side="right", fill="y")
+        self.view.pack(side="left", fill="both", expand=True)
         self.view.set_items([IconItem(a.name, "app", app=a, image=a.photo(self.view))
                              for a in shell.apps])
 
