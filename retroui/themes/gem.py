@@ -57,6 +57,7 @@ _SYS = ("Atari ST 8x16 System Font", "Atari ST 8x8 System Font", "Monaco", "Menl
 @register_theme
 class GEM(System6):
     name = "gem"
+    year = 1985
     title = "Atari GEM"
 
     colors = dict(System6.colors, desktop=GREEN, trough=GRAY)

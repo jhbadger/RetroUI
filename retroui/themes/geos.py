@@ -36,6 +36,7 @@ _BSW = ("BSW", "Geneva", "Helvetica Neue", "Helvetica", "Arial", "DejaVu Sans")
 @register_theme
 class GEOS(System6):
     name = "geos"
+    year = 1988
     title = "GEOS (C64)"
 
     colors = dict(System6.colors, desktop=C64_LGREY, disabled=C64_GREY, shade=C64_GREY)

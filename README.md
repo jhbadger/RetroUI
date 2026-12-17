@@ -29,23 +29,28 @@ Requires Python 3.8+ with Tkinter (Tk 8.6). No other dependencies.
 
 ## Themes included
 
-| name      | description |
+| name      | description (listed oldest first; the year is the era of the look) |
 |-----------|-------------|
-| `system6` | Macintosh System 6: 1-bit look, pinstriped title bars, rounded buttons, dithered scrollbars, inverted menu selection |
-| `win31`   | Windows 3.1: white windows and menus, black-outlined silver buttons, navy title bars, thick sizing borders, X check boxes |
-| `win95`   | Windows 95: silver 3-D bevels, navy title bars, dithered scrollbar troughs, teal desktop |
-| `motif`   | Motif/mwm: blue-grey 2-pixel bevels, bold Helvetica, diamond radio buttons, frame resize notches |
-| `nextstep`| NeXTSTEP: four-level greyscale, black title bars, bottom resize bar, menus of raised cells, return-key default buttons, dimpled knobs, scroller arrows grouped at one end |
-| `openlook`| OPEN LOOK: oval buttons, menu buttons instead of a menu bar, elevator scrollbars, exclusive-setting boxes, overflowing check marks, gauges, resize corners |
-| `amiga`   | Amiga Workbench 2.x/3.x: four-colour grey/black/white/blue, 1-pixel bevels, blue active borders, ghosted disabled text |
-| `tiger`   | Mac OS X 10.4 Tiger (Aqua): glossy gel pill buttons with a pulsing blue default, red/yellow/green traffic-light window buttons, gradient title and menu bars, blue gel scrollbar thumbs with the arrows together, striped progress bars, Lucida Grande |
-| `platinum`| Mac OS 8/9 Platinum: light-grey bevels, pinstriped title bars with close, zoom and collapse boxes, rounded buttons with a ringed default, check marks, lavender ridged scrollbar thumbs, the rainbow Apple, Charcoal |
-| `luna`    | Windows XP Luna (blue): rounded glossy blue title bars, red close button, beige dialogs, soft rounded buttons with a blue default ring, green check marks, pale blue scrollbars, segmented green progress bars, rolling-hills desktop, Tahoma |
-| `beos`    | BeOS R5: yellow title tabs with close and zoom boxes, light grey bevelled panels, a dark well round the default button, blue focus underlines, blue X check boxes, blue status bars, the Be logo, Swis721 |
-| `warp4`   | OS/2 Warp 4 (Workplace Shell): bevelled sizing borders, system-menu icon, centred titles on teal, hide and maximise buttons, black-ringed default buttons, check marks, WarpSans |
-| `gem`     | Atari ST GEM (TOS 1.x): black-and-white windows on the green desktop, a "Desk" menu, dithered title bars, close and diamond full boxes, dashed menu separators, square buttons with a thick default border |
-| `geos`    | GEOS 2.0 (Commodore 64): a "geos" menu, dividers between menu titles and under every menu entry, striped title bars with a close box at the right, shadowed capitalised system buttons, shadowed dialogs, C64-grey desktop |
 | `star`    | Xerox Star 8010: black window headers with white titles and "?"/"Close" command buttons, rounded command buttons, check-mark booleans and filled choice boxes, a stippled grey desktop, serif document text |
+| `gem`     | Atari ST GEM (TOS 1.x): black-and-white windows on the green desktop, a "Desk" menu, dithered title bars, close and diamond full boxes, dashed menu separators, square buttons with a thick default border |
+| `sunview` | SunView: strictly 1-bit, grey-weave root, stippled frame borders, black title stripe with the name in reversed type, lightly rounded buttons, deep menu shadows, cable-and-bubble scrollbars |
+| `geos`    | GEOS 2.0 (Commodore 64): a "geos" menu, dividers between menu titles and under every menu entry, striped title bars with a close box at the right, shadowed capitalised system buttons, shadowed dialogs, C64-grey desktop |
+| `openlook`| OPEN LOOK: oval buttons, menu buttons instead of a menu bar, elevator scrollbars, exclusive-setting boxes, overflowing check marks, gauges, resize corners |
+| `system6` | Macintosh System 6: 1-bit look, pinstriped title bars, rounded buttons, dithered scrollbars, inverted menu selection |
+| `nextstep`| NeXTSTEP: four-level greyscale, black title bars, bottom resize bar, menus of raised cells, return-key default buttons, dimpled knobs, scroller arrows grouped at one end |
+| `amiga`   | Amiga Workbench 2.x/3.x: four-colour grey/black/white/blue, 1-pixel bevels, blue active borders, ghosted disabled text |
+| `motif`   | Motif/mwm: blue-grey 2-pixel bevels, bold Helvetica, diamond radio buttons, frame resize notches |
+| `turbovision` | Borland Turbo Vision (text mode): blue windows with double-line frames, [■] close and [↑] zoom boxes, character-cell shadows, green buttons, "[X]" / "(•)" toggles, grey menu bar with green selection, monospaced font throughout |
+| `riscos`  | Acorn RISC OS 3 (Wimp): black-outlined windows with yellow active title bars, back / close / toggle-size icons, adjust-size corner, light-blue menu selection, crossed check boxes, Homerton |
+| `win31`   | Windows 3.1: white windows and menus, black-outlined silver buttons, navy title bars, thick sizing borders, X check boxes |
+| `cde`     | CDE (dtwm): lilac-grey 2-pixel bevels, window-menu button and minimise / maximise buttons, raised-cell menus, sunken ring round the default button, diamond radios, Lucida |
+| `win95`   | Windows 95: silver 3-D bevels, navy title bars, dithered scrollbar troughs, teal desktop |
+| `warp4`   | OS/2 Warp 4 (Workplace Shell): bevelled sizing borders, system-menu icon, centred titles on teal, hide and maximise buttons, black-ringed default buttons, check marks, WarpSans |
+| `platinum`| Mac OS 8/9 Platinum: light-grey bevels, pinstriped title bars with close, zoom and collapse boxes, rounded buttons with a ringed default, check marks, lavender ridged scrollbar thumbs, the rainbow Apple, Charcoal |
+| `palmos`  | Palm OS 3: green-grey LCD, near-black title strip with reversed form name, rounded tap-able buttons, rounded alert dialogs, 10-pixel check boxes, thin scrollbars with a solid thumb |
+| `beos`    | BeOS R5: yellow title tabs with close and zoom boxes, light grey bevelled panels, a dark well round the default button, blue focus underlines, blue X check boxes, blue status bars, the Be logo, Swis721 |
+| `luna`    | Windows XP Luna (blue): rounded glossy blue title bars, red close button, beige dialogs, soft rounded buttons with a blue default ring, green check marks, pale blue scrollbars, segmented green progress bars, rolling-hills desktop, Tahoma |
+| `tiger`   | Mac OS X 10.4 Tiger (Aqua): glossy gel pill buttons with a pulsing blue default, red/yellow/green traffic-light window buttons, gradient title and menu bars, blue gel scrollbar thumbs with the arrows together, striped progress bars, Lucida Grande |
 | `plain`   | Simple flat grey theme; also the base class and a template for new themes |
 
 For the most authentic System 6 look install a Chicago-style font (e.g.
@@ -171,6 +176,11 @@ retroui/themes/warp4.py     OS/2 Warp 4 (BevelTheme)
 retroui/themes/gem.py       Atari GEM (builds on System 6)
 retroui/themes/geos.py      GEOS for the C64 (builds on System 6)
 retroui/themes/star.py      Xerox Star (builds on System 6)
+retroui/themes/cde.py       CDE (BevelTheme)
+retroui/themes/sunview.py   SunView (builds on System 6)
+retroui/themes/riscos.py    Acorn RISC OS (BevelTheme)
+retroui/themes/palmos.py    Palm OS 3 (Theme)
+retroui/themes/turbovision.py  Borland Turbo Vision (Theme)
 demo.py                     widget tour with live theme switching
 demo_solitaire.py           Klondike solitaire
 demo_mines.py               Mines, a mine-sweeping puzzle

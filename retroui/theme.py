@@ -30,6 +30,7 @@ WinMetrics = namedtuple("WinMetrics", "left top right bottom min_w min_h")
 class Theme:
     name = "plain"
     title = "Plain"
+    year = None           # the look's year of release; orders and labels the theme lists
 
     colors = dict(
         window="#d9d9d9", fg="#000000", field="#ffffff", field_fg="#000000",
@@ -405,8 +406,14 @@ def register_theme(cls):
 
 
 def available_themes():
-    """List of (name, title) for every registered theme."""
-    return [(n, c.title) for n, c in _registry.items()]
+    """List of (name, title) for every registered theme, oldest look first.
+
+    The title carries the theme's ``year`` in parentheses; themes without a
+    year (such as "plain") come last.
+    """
+    ordered = sorted(_registry.items(),
+                     key=lambda kv: (kv[1].year is None, kv[1].year or 0, kv[0]))
+    return [(n, "%s (%d)" % (c.title, c.year) if c.year else c.title) for n, c in ordered]
 
 
 def get_theme():

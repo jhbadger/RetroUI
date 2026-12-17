@@ -96,6 +96,7 @@ def vgrad(c, x1, y1, x2, y2, fn):
 @register_theme
 class Luna(Theme):
     name = "luna"
+    year = 2001
     title = "Windows XP"
 
     colors = dict(

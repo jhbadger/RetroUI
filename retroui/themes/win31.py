@@ -36,6 +36,7 @@ _SYS = ("MS Sans Serif", "Microsoft Sans Serif", "Arial", "Helvetica", "DejaVu S
 @register_theme
 class Windows31(BevelTheme):
     name = "win31"
+    year = 1992
     title = "Windows 3.1"
 
     colors = dict(

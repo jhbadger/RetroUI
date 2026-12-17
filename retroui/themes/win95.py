@@ -32,6 +32,7 @@ _UI = ("Tahoma", "MS Sans Serif", "Microsoft Sans Serif", "Helvetica Neue",
 @register_theme
 class Windows95(BevelTheme):
     name = "win95"
+    year = 1995
     title = "Windows 95"
 
     colors = dict(

@@ -52,6 +52,7 @@ _GENEVA = ("Geneva", "Helvetica Neue", "Helvetica", "Arial", "DejaVu Sans")
 @register_theme
 class Platinum(BevelTheme):
     name = "platinum"
+    year = 1997
     title = "Mac OS 8/9 Platinum"
 
     colors = dict(

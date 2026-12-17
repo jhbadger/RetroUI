@@ -72,6 +72,11 @@ BLURBS = {
     "gem": "Atari ST GEM: black-and-white windows on the green desktop.",
     "geos": "GEOS 2.0 (Commodore 64): shadowed dialogs, a \"geos\" menu.",
     "star": "Xerox Star: black window headers, a stippled grey desktop.",
+    "cde": "CDE (dtwm): lilac-grey bevels, window-menu and min/max buttons.",
+    "sunview": "SunView: 1-bit, stippled borders, black title stripes, cable scrollbars.",
+    "riscos": "Acorn RISC OS 3: yellow title bars, back and close icons, flat grey.",
+    "palmos": "Palm OS 3: green-grey LCD, black title strip, rounded tap buttons.",
+    "turbovision": "Turbo Vision: text-mode blue windows, double-line frames, green buttons.",
     "plain": "Plain: a simple flat grey theme.",
 }
 

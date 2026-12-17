@@ -60,6 +60,7 @@ _TOPAZ = ("Topaz a600a1200a400", "Topaz", "Topaz New", "Amiga Topaz", "Topaz Plu
 @register_theme
 class AmigaWorkbench(BevelTheme):
     name = "amiga"
+    year = 1990
     title = "Amiga Workbench"
 
     colors = dict(

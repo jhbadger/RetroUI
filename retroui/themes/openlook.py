@@ -63,6 +63,7 @@ def _lit_shape(c, ox, oy, rows, fill, light, dark):
 @register_theme
 class OpenLook(BevelTheme):
     name = "openlook"
+    year = 1988
     title = "OPEN LOOK"
 
     colors = dict(

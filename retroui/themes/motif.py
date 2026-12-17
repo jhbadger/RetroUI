@@ -16,6 +16,7 @@ LIGHT, SHADE, FACE = "#e5e6ed", "#5d6173", "#aeb2c3"
 @register_theme
 class Motif(BevelTheme):
     name = "motif"
+    year = 1990
     title = "Motif"
 
     colors = dict(

@@ -51,6 +51,7 @@ DITHER = ("#.", ".#")
 @register_theme
 class System6(Theme):
     name = "system6"
+    year = 1988
     title = "Macintosh System 6"
 
     colors = dict(

@@ -57,6 +57,7 @@ _WARP = ("WarpSans", "Warp Sans", "Helvetica Neue", "Helvetica", "Arial", "DejaV
 @register_theme
 class Warp4(BevelTheme):
     name = "warp4"
+    year = 1996
     title = "OS/2 Warp 4"
 
     colors = dict(

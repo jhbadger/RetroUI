@@ -15,7 +15,8 @@ from retroui import draw
 
 BUILTIN_THEMES = {"plain", "system6", "win31", "win95", "motif", "nextstep", "openlook", "amiga", "tiger",
                   "platinum", "luna", "beos", "warp4",
-                  "gem", "geos", "star"}
+                  "gem", "geos", "star",
+                  "cde", "sunview", "riscos", "palmos", "turbovision"}
 THEMES = sorted(n for n, _ in ru.available_themes())
 
 MENU_ENTRIES = [

@@ -15,7 +15,8 @@ The shell's look follows the theme (see :func:`shell_style`):
              a button for each window and a clock along the bottom
 ``dock``     NeXTSTEP: a column of app tiles down the right, Recycler last
 ``root``     Windows 3.1, Motif, OPEN LOOK: click the desktop with the
-             right button for a workspace menu
+             right button for a workspace menu (CDE adds its Front Panel
+             centred along the bottom: see :func:`dock_style`)
 
 Deleting is always safe: "Move to Trash" uses the real system Trash
 (``send2trash`` if installed, macOS's own trash call, or the freedesktop
@@ -53,12 +54,13 @@ STYLES = {
 
 # Themes that also get a Dock.  NeXTSTEP's *is* its shell ("dock" style above);
 # Tiger keeps its menu bar and adds the Aqua Dock along the bottom.
-DOCKS = {"nextstep": "nextstep", "tiger": "tiger"}
+DOCKS = {"nextstep": "nextstep", "tiger": "tiger", "cde": "cde"}
 
 TRASH_NAMES = {"win95": "Recycle Bin", "luna": "Recycle Bin", "amiga": "Trashcan",
                "nextstep": "Recycler", "star": "Wastebasket", "geos": "Waste Basket"}
 HOME_NAMES = {"win95": "My Computer", "luna": "My Computer", "amiga": "Workbench",
-              "win31": "File Manager", "warp4": "OS/2 System", "beos": "Home"}
+              "win31": "File Manager", "warp4": "OS/2 System", "beos": "Home",
+              "cde": "File Manager", "riscos": "!Filer"}
 
 
 # What each system called its settings.  A ShellApp with role="settings" is
@@ -67,7 +69,9 @@ SETTINGS_NAMES = {"system6": "Control Panels", "platinum": "Control Panels",
                   "tiger": "System Preferences", "win31": "Control Panel",
                   "win95": "Control Panel", "luna": "Control Panel", "gem": "Control Panel",
                   "amiga": "Prefs", "beos": "Preferences", "nextstep": "Preferences",
-                  "warp4": "System Setup", "geos": "Preferences", "star": "Desktop Settings"}
+                  "warp4": "System Setup", "geos": "Preferences", "star": "Desktop Settings",
+                  "cde": "Style Manager", "sunview": "Defaults",
+                  "riscos": "Configure", "palmos": "Prefs", "turbovision": "Options"}
 
 
 def settings_name(theme=None):
@@ -82,7 +86,7 @@ def shell_style(theme=None):
 
 
 def dock_style(theme=None):
-    """"nextstep", "tiger" or None: which Dock (if any) a theme shows."""
+    """"nextstep", "tiger", "cde" or None: which Dock (if any) a theme shows."""
     theme = theme or get_theme()
     return getattr(theme, "dock_style", None) or DOCKS.get(theme.name)
 
@@ -1331,6 +1335,100 @@ class TigerDock(Dock):
                 d.art(c, ix, iy, art, pal, 3)
 
 
+class CDEPanel(Dock):
+    """The CDE Front Panel: a raised bevelled strip centred along the bottom
+    of the screen.  Launcher buttons (the home folder, then the apps) run to
+    the left of the workspace switch, the rest to its right, and the Trash
+    sits at the far end.  The switch is cosmetic: it highlights a workspace
+    but there is only the one desktop."""
+
+    SLOT, ICON, PAD, GAP = 58, 48, 8, 14
+    HEIGHT, HANDLE = 78, 8         # window height; the handle strip along the top
+    SWITCH_W = 112
+    NAMES = ("One", "Two", "Three", "Four")
+    workspace = 0
+
+    def _split(self):
+        return len(self.tiles()) // 2            # tiles left of the workspace switch
+
+    def place(self):
+        x, y, w, h = self.shell.area
+        n = len(self.tiles())
+        self.width = min(w, 2 * self.PAD + n * self.SLOT + self.SWITCH_W + self.GAP)
+        self.height = self.HEIGHT
+        self.top.geometry("%dx%d+%d+%d" % (self.width, self.height,
+                                           x + (w - self.width) // 2,
+                                           y + h - self.height))
+        self.redraw()
+
+    def tile_size(self):
+        return self.SLOT, self.height
+
+    def tile_rect(self, i):
+        x = self.PAD + i * self.SLOT
+        if i >= self._split():
+            x += self.SWITCH_W
+        if i == len(self.tiles()) - 1:           # the Trash stands apart
+            x += self.GAP
+        return x, 0
+
+    def switch_rect(self):
+        x = self.PAD + self._split() * self.SLOT
+        return x, self.HANDLE + 4, x + self.SWITCH_W - 1, self.height - 7
+
+    def redraw(self):
+        c, th = self.canvas, get_theme()
+        col = th.colors
+        d.clear(c)
+        c.configure(bg=col["desktop"])
+        w, h, top = self.width, self.height, self.HANDLE
+        th.raised(c, 0, 0, w - 1, h - 1)
+        # the handle strip: a raised bar either side of a sunken centre
+        th.sunken(c, 6, 4, w - 7, top, fill="shade")
+        pal = icon_palette()
+        for i, (kind, a) in enumerate(self.tiles()):
+            x, _ = self.tile_rect(i)
+            th.raised(c, x, top + 4, x + self.SLOT - 3, h - 7, fill="face")
+            ix, iy = x + (self.SLOT - 2 - self.ICON) // 2, top + 7
+            if kind == "app":
+                photo = a.photo(c, self.ICON)
+                if photo is not None:
+                    c.create_image(ix + self.ICON // 2, iy + self.ICON // 2, image=photo)
+                else:
+                    d.art(c, ix, iy, ART["app"], pal, 3)
+                if a.running:               # CDE: a green bar when the client is up
+                    d.fill(c, x + 12, h - 12, x + self.SLOT - 15, h - 10, "#2f8f4f")
+            else:
+                art = ART["disk" if kind == "home" else
+                          ("trash_full" if self.shell.trash_full else "trash")]
+                d.art(c, ix, iy, art, pal, 3)
+        # the workspace switch: a sunken well with four buttons in a 2x2 grid
+        x1, y1, x2, y2 = self.switch_rect()
+        th.sunken(c, x1, y1, x2, y2, fill="trough")
+        cw, ch = (x2 - x1 - 9) // 2, (y2 - y1 - 9) // 2
+        font = th.font("small")
+        for k, name in enumerate(self.NAMES):
+            bx = x1 + 3 + (k % 2) * (cw + 3)
+            by = y1 + 3 + (k // 2) * (ch + 3)
+            on = k == self.workspace
+            (th.sunken if on else th.raised)(c, bx, by, bx + cw - 1, by + ch - 1,
+                                             fill=col["select"] if on else "face")
+            d.text(c, bx + cw // 2, by + ch // 2, name, font,
+                   col["select_fg"] if on else col["fg"], "center")
+
+    def click(self, e):
+        x, y = e.x_root - self.top.winfo_rootx(), e.y_root - self.top.winfo_rooty()
+        x1, y1, x2, y2 = self.switch_rect()
+        if x1 <= x <= x2 and y1 <= y <= y2:
+            cw, ch = (x2 - x1 - 9) // 2, (y2 - y1 - 9) // 2
+            col = min(1, max(0, (x - x1 - 3) // (cw + 3)))
+            row = min(1, max(0, (y - y1 - 3) // (ch + 3)))
+            self.workspace = row * 2 + col
+            self.redraw()
+            return
+        super().click(e)
+
+
 # --------------------------------------------------------------------------
 # Screen area
 # --------------------------------------------------------------------------
@@ -1422,7 +1520,7 @@ class Shell:
             self.dock.destroy()
             self.dock = None
         if kind and self.dock is None:
-            self.dock = (TigerDock if kind == "tiger" else Dock)(self)
+            self.dock = {"tiger": TigerDock, "cde": CDEPanel}.get(kind, Dock)(self)
             self.dock_kind = kind
         self.view.arrange = "right" if style == "menubar" else "left"
         self.view.set_items(self.desktop_items())

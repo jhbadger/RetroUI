@@ -153,6 +153,7 @@ def shape(c, x1, y1, x2, y2, r, color_fn, border, bg, axis="y"):
 @register_theme
 class Tiger(Theme):
     name = "tiger"
+    year = 2005
     title = "Mac OS X Tiger"
 
     colors = dict(

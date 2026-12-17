@@ -36,6 +36,7 @@ _CLASSIC = ("Times New Roman", "Times", "Georgia", "DejaVu Serif")
 @register_theme
 class Star(System6):
     name = "star"
+    year = 1981
     title = "Xerox Star"
 
     colors = dict(System6.colors, desktop="#d8d8d8")

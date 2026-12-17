@@ -44,6 +44,7 @@ _SWISS = ("Swis721 BT", "Swiss 721", "Helvetica Neue", "Helvetica", "Arial", "De
 @register_theme
 class BeOS(BevelTheme):
     name = "beos"
+    year = 2000
     title = "BeOS"
 
     colors = dict(

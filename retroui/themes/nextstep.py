@@ -40,6 +40,7 @@ MINI = ["########",
 @register_theme
 class NeXTSTEP(BevelTheme):
     name = "nextstep"
+    year = 1989
     title = "NeXTSTEP"
 
     colors = dict(
