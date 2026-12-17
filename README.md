@@ -191,6 +191,8 @@ demo_genome.py              GenBank genome viewer: circular map, detail strip, f
 demo_teletext.py            Viewdata / Teletext client for the CEEFAX service: Mode 7 mosaics, flashing, double height
 demo_calculator.py          calculator: basic, scientific, or scientific RPN (View / Settings)
 demo_settings.py            Control Panels: theme with live preview, desktop pattern and colour, fonts, and the options the programs remember
+demo_abacus.py              Abacus: soroban and suanpan, place values shown, step-by-step add/subtract lessons, practice
+demo_sliderule.py           Slide Rule: a working Mannheim rule (K A B CI C D L S T ST), hairline readings, guided set-ups
 demo_iconedit.py            Icon Editor: draw 16/24/32-pixel icons, preview on the plate, edit an ICON in a program's source
 demo_taskmgr.py             Task Manager: processes with CPU and memory, sortable and searchable, End Task, live graphs
 demo_sysinfo.py             About This Computer: system, memory, disk, display and versions, with live usage bars
@@ -211,6 +213,8 @@ tests/test_mines.py         the Mines game logic
 tests/test_calculator.py    the calculator engine (all three modes) and its key layouts
 tests/test_settings.py      Control Panels: settings model, validation, reset, panels
 tests/test_appearance.py    desktop pattern / colour and font settings
+tests/test_abacus.py          Abacus: bead rules, number words, add/subtract lessons, geometry, practice
+tests/test_sliderule.py       Slide Rule: scales and ticks, readings, set-up helpers, mouse and keys
 tests/test_iconedit.py       Icon Editor: drawing algorithms, document, pixel_art code in and out
 tests/test_taskmgr.py       Task Manager: ps / tasklist parsing, CPU from time deltas, sorting, ending tasks
 tests/test_sysinfo.py       About This Computer: parsers, formatting and the report
