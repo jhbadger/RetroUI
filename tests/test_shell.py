@@ -71,10 +71,32 @@ def test_launch_command(tmp_path, monkeypatch):
     assert sh.launch_command(str(plain), ["x"]) == [sys.executable, str(plain), "x"]
     uvs = tmp_path / "b.py"
     uvs.write_text("#!/usr/bin/env -S uv run --script\n")
-    monkeypatch.setattr(sh.shutil, "which", lambda n: "/bin/uv")
-    assert sh.launch_command(str(uvs))[:4] == ["/bin/uv", "run", "--quiet", "--script"]
-    monkeypatch.setattr(sh.shutil, "which", lambda n: None)
+    monkeypatch.setattr(sh, "find_uv", lambda: "/bin/uv")
+    assert sh.launch_command(str(uvs)) == ["/bin/uv", "run", "--quiet", "--script",
+                                           "--python", sys.executable, str(uvs)]
+    monkeypatch.setattr(sh, "find_uv", lambda: None)
     assert sh.launch_command(str(uvs)) == [sys.executable, str(uvs)]
+
+
+def test_find_uv_outside_path(tmp_path, monkeypatch):
+    fake = tmp_path / "uv"
+    fake.write_text("#!/bin/sh\n")
+    fake.chmod(0o755)
+    monkeypatch.setattr(sh.shutil, "which", lambda n: None)
+    monkeypatch.setattr(sh, "UV_DIRS", (str(tmp_path),))
+    assert sh.find_uv() == str(fake)
+    monkeypatch.setattr(sh, "UV_DIRS", (str(tmp_path / "none"),))
+    assert sh.find_uv() is None
+
+
+def test_launch_environment(monkeypatch):
+    monkeypatch.setenv("PATH", "/usr/bin:/bin")
+    monkeypatch.setenv("PYTHONPATH", "/old")
+    monkeypatch.setattr(sh, "UV_DIRS", ("/opt/x/bin",))
+    env = sh.launch_environment({"PYTHONPATH": "/new", "FOO": "1"})
+    assert env["PATH"] == "/usr/bin:/bin:/opt/x/bin"
+    assert env["PYTHONPATH"] == "/new" + os.pathsep + "/old"
+    assert env["FOO"] == "1"
 
 
 def test_shell_app():

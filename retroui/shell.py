@@ -346,20 +346,59 @@ def move_to_trash(path):
 # --------------------------------------------------------------------------
 # Launching
 # --------------------------------------------------------------------------
+# Where uv usually lives.  A program started from the Dock, a Finder
+# double-click or a desktop menu gets a bare PATH (/usr/bin:/bin:...) without
+# these, so shutil.which("uv") alone fails outside a terminal.
+UV_DIRS = ("~/.local/bin", "~/.cargo/bin", "/opt/homebrew/bin", "/usr/local/bin")
+
+
+def find_uv():
+    """Path to ``uv``: on PATH, else in one of the usual install places."""
+    found = shutil.which("uv")
+    if found:
+        return found
+    for d_ in UV_DIRS:
+        p = os.path.join(os.path.expanduser(d_), "uv")
+        if os.access(p, os.X_OK):
+            return p
+    return None
+
+
+def launch_environment(extra=None):
+    """The environment for a launched program: ours, with PATH widened to
+    the usual tool directories (so a program's own ``uv`` or other helpers
+    are found even when we were started without a login shell's PATH), plus
+    ``extra`` (``PYTHONPATH`` is appended to, not replaced)."""
+    env = dict(os.environ)
+    parts = [x for x in env.get("PATH", "").split(os.pathsep) if x]
+    for d_ in UV_DIRS:
+        d_ = os.path.expanduser(d_)
+        if d_ not in parts:
+            parts.append(d_)
+    env["PATH"] = os.pathsep.join(parts)
+    for k, v in (extra or {}).items():
+        if k == "PYTHONPATH" and env.get(k):
+            v = v + os.pathsep + env[k]
+        env[k] = v
+    return env
+
+
 def launch_command(script, args=()):
     """The command that runs a Python script: through ``uv run --script``
-    when its first line asks for uv (and uv is installed), else with this
-    Python."""
+    when its first line asks for uv (and uv can be found), else with this
+    Python.  uv is told to use this same interpreter, so the program gets
+    the Python that has Tk."""
     uv = None
     try:
         with open(script, encoding="utf-8", errors="replace") as fh:
             first = fh.readline()
         if "uv run" in first:
-            uv = shutil.which("uv")
+            uv = find_uv()
     except OSError:
         pass
     if uv:
-        return [uv, "run", "--quiet", "--script", script] + list(args)
+        return [uv, "run", "--quiet", "--script", "--python", sys.executable,
+                script] + list(args)
     return [sys.executable, script] + list(args)
 
 
@@ -421,13 +460,7 @@ class ShellApp:
 
     def launch(self, *paths):
         cwd = os.path.dirname(os.path.abspath(self.script)) if self.script else None
-        env = None
-        if self.env:
-            env = dict(os.environ)
-            for k, v in self.env.items():
-                if k == "PYTHONPATH" and env.get(k):
-                    v = v + os.pathsep + env[k]
-                env[k] = v
+        env = launch_environment(self.env)
         p = subprocess.Popen(self.argv(paths), cwd=cwd, env=env, stdin=subprocess.DEVNULL)
         self.procs.append(p)
         return p
