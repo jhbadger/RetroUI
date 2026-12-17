@@ -7,15 +7,16 @@ dances and now and then says something.  Pet it with a click, pick it up and
 put it down somewhere else (it walks along whatever line you drop it on, a
 window's title bar for instance), or right-click / Control-click it for the menu.
 
-Two characters to start with: a striped kitten and an anime girl in a blouse,
-plaid skirt and Mary Janes.  Both are drawn from code, pixel by pixel, so there
+Four characters to start with: a striped kitten; Kana, an anime girl in a blouse,
+plaid skirt and Mary Janes; Toasty, a slice of toast with a face; and Germy, a
+friendly Gram-negative rod.  All are drawn from code, pixel by pixel, so there
 are no image files.
 
 It can be useful too: it tells the time, sets reminders ("10 stand up",
 "1h30 call mum", "15:30 stand-up meeting"), runs a Pomodoro timer, nudges you to
 rest your eyes and drink water, and can announce the hour.
 
-    python3 demo_buddy.py [kitten|girl] [theme] [--solid]
+    python3 demo_buddy.py [kitten|kana|toast|germ] [theme] [--solid]
     python3 demo_buddy.py --build-app [DIR]     # macOS "Desktop Buddy.app"
 
 The window is see-through on macOS and Windows.  On other systems, or with
@@ -637,6 +638,298 @@ def girl_eyes_at(pm, hx, cy, eyes):
 
 
 # ---------------------------------------------------------------------------
+# Toasty: a slice of toast with a face, arms and legs.  52 x 62 pixels
+# ---------------------------------------------------------------------------
+T_OUT = (88, 48, 30)
+T_CRUST = (184, 108, 52)
+T_CRUST_L = (210, 140, 74)
+T_CRUMB = (250, 220, 160)
+T_TOAST = (238, 192, 118)
+T_EYE = (56, 32, 26)
+T_BLUSH = (248, 152, 132)
+T_BUTTER = (255, 222, 96)
+T_BUTTER_L = (255, 245, 170)
+T_FOOT = (116, 64, 36)
+T_MOUTH = (150, 56, 48)
+TCX, TOY = 26, 6                       # centre column; room above for steam and jumps
+
+TOAST_ARMS = {                         # (elbow, hand) from the left shoulder; the right mirrors
+    "down": ((-3, 4), (-4, 9)),
+    "out": ((-4, 0), (-8, -1)),
+    "up": ((-4, -5), (-5, -12)),
+    "wave": ((-5, -4), (-7, -11)),
+    "hip": ((-3, 5), (2, 9)),
+    "mouth": ((0, 5), (8, 2)),
+}
+
+
+def toast_slice(p, color, inset):
+    """The slice: two lobes on top of a slightly narrower body."""
+    i = inset
+    for s in (-1, 1):
+        p.ellipse(TCX + s * 7, 15 + TOY, 10 - i, 9.5 - i, color)
+    p.rect(TCX - 14 + i, 15 + TOY, TCX + 14 - i, 42 + TOY - i, color)
+    p.rect(TCX - 12 + i, 15 + TOY, TCX + 12 - i, 45 + TOY - i, color)
+
+
+def lean_rows(pm, lean, pivot):
+    """Shear the picture sideways: the top moves ``lean`` * 1 pixels per 40 rows above ``pivot``."""
+    out = Pixmap(pm.w, pm.h)
+    for y in range(pm.h):
+        sh = int(round(lean * (pivot - y) / 40.0))
+        for x in range(pm.w):
+            c = pm.rows[y][x]
+            if c is not None and 0 <= x + sh < pm.w:
+                out.rows[y][x + sh] = c
+    return out
+
+
+def toast_face(pm, eyes, mouth, look):
+    cx, ey, my = TCX + look, 27 + TOY, 33 + TOY
+    for s in (-1, 1):
+        ex = cx + s * 7
+        if eyes == "open":
+            pm.ellipse(ex, ey, 2, 2.6, T_EYE)
+            pm.rect(ex - 1, ey - 2, ex - 1, ey - 1, WHITE)
+            pm.put(ex + 1, ey + 1, WHITE)
+        elif eyes == "wide":
+            pm.ellipse(ex, ey, 3, 3.4, WHITE)
+            pm.ellipse(ex, ey, 1.6, 2, T_EYE)
+            pm.put(ex - 1, ey - 1, WHITE)
+        elif eyes == "happy":
+            for i, j in ((-2, 1), (-1, 0), (0, -1), (1, 0), (2, 1)):
+                pm.put(ex + i, ey + j, T_EYE)
+                pm.put(ex + i, ey + j + 1, T_EYE)
+        elif eyes == "half":
+            pm.ellipse(ex, ey + 1, 2, 1.6, T_EYE)
+            pm.line(ex - 2, ey, ex + 2, ey, T_EYE)
+        else:                                            # closed
+            for i, j in ((-2, 0), (-1, 1), (0, 1), (1, 1), (2, 0)):
+                pm.put(ex + i, ey + j, T_EYE)
+        pm.ellipse(cx + s * 11, my - 1, 2.2, 1.1, T_BLUSH, onto=True)
+    if mouth == "open":
+        pm.ellipse(cx, my + 1, 2.4, 2.2, T_MOUTH)
+        pm.put(cx, my + 2, (250, 150, 150))
+    elif mouth == "flat":
+        pm.line(cx - 2, my, cx + 2, my, T_MOUTH)
+    elif mouth == "grin":
+        for i, j in ((-3, -1), (-2, 0), (-1, 1), (0, 1), (1, 1), (2, 0), (3, -1)):
+            pm.put(cx + i, my + j, T_MOUTH)
+        pm.rect(cx - 1, my + 2, cx + 1, my + 2, T_MOUTH)
+    else:                                                # smile
+        for i, j in ((-2, -1), (-1, 0), (0, 0), (1, 0), (2, -1)):
+            pm.put(cx + i, my + j, T_MOUTH)
+
+
+def toast(pm, dy=0, eyes="open", mouth="smile", arms=("down", "down"), tilt=0, look=0,
+          lift=(0, 0), step=(0, 0), butter=False, steam=0):
+    """Toasty from the front.  ``dy`` moves the body up or down (crouching,
+    jumping); ``tilt`` leans it; ``lift`` raises each foot; ``steam`` is 0-2."""
+    cx = TCX
+    pivot = 48 + TOY
+
+    def shear_x(y):
+        return int(round(tilt * (pivot - y) / 40.0))
+
+    # legs first, behind the body
+    def legs(p):
+        for i, s in enumerate((-1, 1)):
+            lx = cx + s * 6 + step[i]
+            foot = 50 + TOY + min(dy, 0) - lift[i]
+            p.line(lx, 42 + TOY + dy, lx, foot - 1, T_CRUST, 3)
+            p.ellipse(lx + s, foot, 3.8, 2.3, T_FOOT)
+            p.put(lx + s - 1, foot - 1, (170, 110, 80))
+
+    # body: crust, crumb with toasted flecks, butter; outlined as one shape
+    body = Pixmap(pm.w, pm.h)
+    toast_slice(body, T_CRUST, 0)
+    body.line(cx - 15, 14 + TOY, cx - 9, 8 + TOY, T_CRUST_L, 1, onto=True)
+    toast_slice(body, T_CRUMB, 3)
+    body.paint(lambda x, y, old: T_TOAST if old == T_CRUMB and (x * 7 + y * 13) % 11 == 0 else None)
+    body.paint(lambda x, y, old: T_TOAST if old == T_CRUMB and y > 38 + TOY and (x + y) % 2 == 0
+               else None)
+    if butter:
+        body.polygon([(cx - 6, 8 + TOY), (cx - 3, 4 + TOY), (cx + 7, 4 + TOY), (cx + 4, 8 + TOY)],
+                     T_BUTTER_L)
+        body.rect(cx - 6, 8 + TOY, cx + 4, 11 + TOY, T_BUTTER)
+    body = body.outlined(T_OUT)
+    toast_face(body, eyes, mouth, look)
+    body = lean_rows(body, tilt, pivot)
+
+    def arm(p, s):
+        elbow, hand = TOAST_ARMS[arms[0 if s < 0 else 1]]
+        sy = 30 + TOY + dy
+        pts = [(cx + s * 14, sy)] + [(cx + s * 14 - s * dx, sy + dyy) for dx, dyy in (elbow, hand)]
+        pts = [(x + shear_x(y - dy), y) for x, y in pts]
+        p.polyline(pts, T_CRUST, 3)
+        p.ellipse(pts[-1][0], pts[-1][1], 2.2, 2.2, T_CRUMB)
+
+    stack(pm, T_OUT, legs)
+    pm.paste(body, 0, dy)
+    stack(pm, T_OUT, lambda p: arm(p, -1), lambda p: arm(p, 1))
+    for k in range(steam):                               # wisps of warmth
+        sx = cx + (-6 if k == 0 else 6) + shear_x(8)
+        for j in range(5):
+            pm.put(sx + (1 if j % 2 else 0), 1 + TOY - 2 * (j - 2) - 2 + dy, (244, 248, 255))
+            pm.put(sx + (1 if j % 2 else 0), 2 + TOY - 2 * (j - 2) - 2 + dy, (244, 248, 255))
+
+
+# ---------------------------------------------------------------------------
+# Germy: a friendly Gram-negative rod (think E. coli, lab strain) in safranin
+# pink: flagella to swim with, pili to walk on, a nucleoid inside.  64 x 44 pixels
+# ---------------------------------------------------------------------------
+B_OUT = (112, 30, 66)
+B_BODY = (244, 150, 178)
+B_HI = (255, 204, 220)
+B_RIM = (252, 182, 204)
+B_NUC = (190, 80, 124)
+B_RIB = (222, 116, 150)
+B_FLAG = (186, 80, 120)
+B_EYE = (58, 24, 44)
+B_MOUTH = (124, 32, 66)
+B_BLUSH = (230, 86, 120)
+B_FOOT = (226, 126, 158)
+B_SPORE = (232, 206, 162)
+B_SPORE_D = (190, 158, 108)
+B_FOOD = (255, 240, 150)
+BCX, BCY, BR, BH = 38, 26, 9, 9           # centre, radius and half-length of the rod
+
+
+def capsule(p, a, b, r, color, onto=False):
+    """A rod with round ends: everything within ``r`` of the segment a-b."""
+    (ax, ay), (bx, by) = a, b
+    dx, dy = bx - ax, by - ay
+    ll = dx * dx + dy * dy
+    for y in range(int(min(ay, by) - r) - 1, int(max(ay, by) + r) + 2):
+        for x in range(int(min(ax, bx) - r) - 1, int(max(ax, bx) + r) + 2):
+            t = 0 if ll == 0 else clamp(((x - ax) * dx + (y - ay) * dy) / ll, 0, 1)
+            if (x - ax - t * dx) ** 2 + (y - ay - t * dy) ** 2 <= (r + .3) ** 2:
+                p.put(x, y, color, onto)
+
+
+def germy(pm, ang=0, dy=0, eyes="open", mouth="smile", phase=0.0, spread=0.0, lift=(0, 0),
+          reach=0, grow=0, split=0, spore=False, food=0):
+    """Germy side-on, facing right.  ``ang`` tilts the rod (degrees, nose down is
+    positive); ``phase`` is where the flagella are in their wave; ``spread`` splays
+    them (tumbling); ``lift`` raises each foot; ``reach`` raises 1 or 2 flagella
+    like arms; ``grow`` lengthens the cell and ``split`` (1-3) is binary fission;
+    ``spore`` is the sleeping endospore; ``food`` (1-3) is a bit of sugar."""
+    th = math.radians(ang)
+    d, n = (math.cos(th), math.sin(th)), (-math.sin(th), math.cos(th))
+
+    def pt(u, v):
+        return (BCX + u * d[0] + v * n[0], BCY + u * d[1] + v * n[1])
+
+    r = 11 if spore else BR
+    h = BH + grow
+    if spore:
+        cells = [(-2, 2)]
+    elif split:
+        g = (6, 8, 10.5)[split - 1]
+        cells = [(-g - 5, -g), (g, g + 5)]
+    else:
+        cells = [(-h, h)]
+
+    def filament(ou, ov, rel, length, amp, ph, layer):
+        a = math.radians(rel)
+        pts = []
+        for s in range(length + 1):
+            w = amp * math.sin(2 * math.pi * (s / 9.0 - ph)) * min(1.0, s / 6.0)
+            pts.append(pt(ou + s * math.cos(a) - w * math.sin(a),
+                          ov + s * math.sin(a) + w * math.cos(a)))
+        layer.polyline(pts, B_FLAG, 1)
+
+    up = Pixmap(pm.w, pm.h)
+    back = cells[0][0] - r + 2
+    if not spore:
+        for k, v in enumerate((-3, 0, 3)):               # the tail bundle
+            filament(back, v, 180 + (k - 1) * spread * 32, 15, 2.4, phase + k * .33, up)
+        if not split:
+            filament(cells[0][0] + 2, -r + 2, -135 - spread * 20, 9, 1.8, phase + .2, up)
+            filament(cells[0][0] + 9, -r + 2, -115 - spread * 20, 8, 1.6, phase + .6, up)
+            for u in range(-h + 2, h - 1, 6):            # pili, short hairs
+                up.line(*pt(u, -r + 1), *pt(u + 1, -r - 3), B_FLAG)
+        if reach:
+            tip = cells[-1][1] + r
+            filament(tip - 6, -r + 2, -78, 12, 3, phase, up)
+            if reach > 1:
+                filament(cells[-1][0] + 2, -r + 2, -102, 12, 3, phase + .5, up)
+
+    body = Pixmap(pm.w, pm.h)
+    for a, b in cells:
+        if spore:
+            capsule(body, pt(a, 0), pt(b, 0), r, B_SPORE)
+            capsule(body, pt(a, 0), pt(b, 0), r - 2, B_SPORE_D)
+            capsule(body, pt(a, 0), pt(b, 0), r - 3, B_BODY)
+            capsule(body, pt(a, 0), pt(b, 0), 3, B_RIM)
+        else:
+            capsule(body, pt(a, 0), pt(b, 0), r, B_RIM)
+            capsule(body, pt(a, 0), pt(b, 0), r - 2, B_BODY)
+            capsule(body, pt(a + 3, -r + 4), pt(b - 3, -r + 4), 1, B_HI, onto=True)
+            nu = pt(a - 2, 0)                              # the nucleoid, at the back
+            body.polyline([pt(a - 2, 1), pt(a, -2), pt(a + 2, 1), pt(a + 4, 3), pt(a + 6, 0),
+                           pt(a + 8, -2), pt(a + 10, 1)], B_NUC, 2, onto=True)
+            for du, v in ((0, 4), (6, 5), (3, -5), (-3, -3)):
+                body.put(*pt(a + du, v), B_RIB)
+    body = body.outlined(B_OUT)
+
+    for k, (a, b) in enumerate(cells):                     # a face on each cell
+        if split in (1, 2) and k == 0:
+            continue                                       # still joined: one face
+        tip = b + r
+        for s in (0, 1):
+            ex, ey = pt(tip - (12 if s == 0 else 4) if not spore else (-4 if s == 0 else 4),
+                        -2 if not spore else 0)
+            if eyes == "open" and not spore:
+                body.ellipse(ex, ey, 2.2, 3, B_EYE)
+                body.put(ex - 1, ey - 1, WHITE)
+                body.put(ex + 1, ey + 1, WHITE)
+            elif eyes == "wide" and not spore:
+                body.ellipse(ex, ey, 2.8, 3.4, WHITE)
+                body.ellipse(ex, ey, 1.5, 2, B_EYE)
+            elif eyes == "happy":
+                for i, j in ((-2, 1), (-1, 0), (0, -1), (1, 0), (2, 1)):
+                    body.put(ex + i, ey + j, B_EYE)
+            elif eyes == "half" and not spore:
+                body.ellipse(ex, ey + 1, 2.2, 1.8, B_EYE)
+                body.line(ex - 2, ey, ex + 2, ey, B_EYE)
+            else:                                           # closed
+                for i, j in ((-2, 0), (-1, 1), (0, 1), (1, 1), (2, 0)):
+                    body.put(ex + i, ey + j, B_EYE)
+        mx, my = pt(tip - 8 if not spore else 0, 4 if not spore else 4)
+        for u in ((-12, -4) if not spore else (-6, 6)):
+            body.ellipse(*pt(tip + u * 1 if not spore else u, 3 if not spore else 3), 1.8, 1,
+                         B_BLUSH, onto=True)
+        if mouth == "open":
+            body.ellipse(mx, my, 1.8, 1.8, B_MOUTH)
+        elif mouth == "flat":
+            body.line(mx - 1, my, mx + 1, my, B_MOUTH)
+        elif mouth == "grin":
+            for i, j in ((-3, -1), (-2, 0), (-1, 1), (0, 1), (1, 1), (2, 0), (3, -1)):
+                body.put(mx + i, my + j, B_MOUTH)
+        else:
+            for i, j in ((-2, -1), (-1, 0), (0, 0), (1, 0), (2, -1)):
+                body.put(mx + i, my + j, B_MOUTH)
+    if food:
+        fx, fy = pt(cells[-1][1] + r + 4, 3)
+        body.rect(fx - food + 1, fy - food + 1, fx + food - 1, fy + food - 1, B_FOOD)
+
+    def feet(p):
+        if spore:
+            return
+        for i, u in enumerate((-6, 6)):
+            top, tip_ = pt(u, r - 3), pt(u, r + 5 - lift[i])
+            p.line(top[0], top[1], tip_[0], tip_[1], B_FOOT, 3)
+            p.ellipse(tip_[0], tip_[1], 2, 1.6, B_FOOT)
+
+    stack(pm, B_OUT, feet)
+    shifted = Pixmap(pm.w, pm.h)
+    shifted.paste(up)
+    shifted.paste(body)
+    pm.paste(shifted, 0, dy)
+
+
+# ---------------------------------------------------------------------------
 # Characters: how to draw each pose, and its animations
 # ---------------------------------------------------------------------------
 class Character:
@@ -667,7 +960,10 @@ class Character:
             t -= ms
         pose = dict(pose)
         if not self.flips:                  # front view: lean toward where it is going
-            pose.setdefault("tilt", facing)
+            if "forward" in pose:
+                pose["tilt"] = pose.pop("forward") * facing
+            else:
+                pose.setdefault("tilt", facing)
         return pose
 
     def draw(self, pose, facing=1):
@@ -695,6 +991,14 @@ def _kitten_render(pm, kind, kw):
 
 def _girl_render(pm, kind, kw):
     girl(pm, **kw)
+
+
+def _germ_render(pm, kind, kw):
+    germy(pm, **kw)
+
+
+def _toast_render(pm, kind, kw):
+    toast(pm, **kw)
 
 
 def _walk(n, ms, **kw):
@@ -825,13 +1129,165 @@ GIRL_LINES = {
              "Octopuses have three hearts. Isn't that amazing?"],
 }
 
+
+def _t(ms, **kw):
+    return (kw, ms)
+
+
+_T_LIFT = ((3, 0), (0, 0), (0, 3), (0, 0))
+_T_STEP = ((-1, 1), (0, 0), (1, -1), (0, 0))
+_T_ARMS = (("out", "down"), ("down", "down"), ("down", "out"), ("down", "down"))
+
+
+def _toast_walk(ms, lean, run=False):
+    return [_t(ms, lift=_T_LIFT[i], step=_T_STEP[i], arms=_T_ARMS[i], forward=lean,
+               dy=-1 if i % 2 == 0 else 0, mouth="grin" if run else "smile") for i in range(4)]
+
+
+TOAST_ANIMS = {
+    "idle": [_t(1500), _t(120, eyes="closed"), _t(1200, tilt=1), _t(700, look=-1),
+             _t(700, look=1), _t(120, eyes="closed")],
+    "rest": [_t(1600, eyes="half", steam=1), _t(1200, eyes="closed", steam=2, mouth="flat"),
+             _t(900, eyes="half", steam=1)],
+    "walk": _toast_walk(130, 1),
+    "run": _toast_walk(80, 3, run=True),
+    "fidget": [_t(900, look=-1, glyph="?"), _t(140, eyes="closed", glyph="?"),
+               _t(900, look=1, glyph="?"), _t(900, look=0, tilt=2, glyph="?")],
+    "wave": [_t(260, arms=("down", "wave"), eyes="happy", mouth="open"),
+             _t(260, arms=("down", "up"), eyes="happy", mouth="open")],
+    "yawn": [_t(900, eyes="closed", mouth="open", arms=("down", "mouth")),
+             _t(700, eyes="closed", mouth="flat", tilt=1)],
+    "jump": [_t(220, dy=3, eyes="closed", arms=("hip", "hip")),
+             _t(180, dy=-8, lift=(5, 5), arms=("up", "up"), eyes="happy", mouth="open"),
+             _t(160, dy=-10, lift=(5, 5), arms=("up", "up"), eyes="happy", mouth="open", tilt=2),
+             _t(160, dy=-4, lift=(3, 3), arms=("out", "out"), eyes="happy", tilt=-2),
+             _t(140, dy=2, arms=("hip", "hip"))],
+    "sleep": [_t(1000, eyes="closed", mouth="flat", tilt=4, dy=2, steam=1, glyph="z", gx=42, gy=8),
+              _t(1000, eyes="closed", mouth="flat", tilt=5, dy=2, steam=2, glyph="z", gx=43, gy=3)],
+    "show": [_t(230, tilt=5, arms=("up", "up"), eyes="happy", mouth="open"),
+             _t(230, tilt=-5, arms=("up", "up"), eyes="happy", mouth="open"),
+             _t(230, tilt=5, arms=("hip", "up"), eyes="happy", mouth="grin", dy=-3),
+             _t(230, tilt=-5, arms=("up", "hip"), eyes="happy", mouth="grin", dy=-3, glyph="note",
+                gx=42, gy=3)],
+    "happy": [_t(300, eyes="happy", mouth="open", butter=True, arms=("hip", "hip"), glyph="heart",
+                 gx=42, gy=3),
+              _t(300, eyes="happy", butter=True, arms=("up", "up"), dy=-2, glyph="heart", gx=43,
+                 gy=1)],
+    "munch": [_t(200, eyes="happy", mouth="open", butter=True, arms=("mouth", "mouth")),
+              _t(200, eyes="happy", butter=True, arms=("mouth", "mouth"))],
+    "dangle": [_t(300, eyes="wide", mouth="open", arms=("up", "up"), lift=(2, 0), step=(-1, 1),
+                  tilt=1),
+               _t(300, eyes="wide", mouth="open", arms=("up", "up"), lift=(0, 2), step=(1, -1),
+                  tilt=-1)],
+    "alert": [_t(220, eyes="wide", mouth="open", arms=("up", "wave"), glyph="!", gx=43, gy=4),
+              _t(220, eyes="wide", mouth="open", arms=("wave", "up"), glyph="!", gx=43, gy=4)],
+}
+
+TOAST_LINES = {
+    "idle": ["Warm. Crispy. Content.", "Is that butter I smell?", "I'm toast! In a good way.",
+             "Please keep me away from the toaster.", "Crumbs are just love that fell off.",
+             "Jam later? Just asking.", "Did you have breakfast?", "Stay crispy!"],
+    "pet": ["Aww, you're warm too!", "Hehe, careful with the crust!", "Pats make me toastier!",
+            "Again, again!"],
+    "treat": ["Butter! Yes yes yes!", "Jam time!", "Marmalade?! You shouldn't have!"],
+    "wake": ["Was I... toasting?", "Mmm, five more minutes of warmth."],
+    "pickup": ["Not butter-side down!!", "Eek! Mind the crust!", "Whoaaa, I'm airborne!"],
+    "drop": ["Phew. Still crispy.", "Landed butter-side up!", "This is my spot now."],
+    "play": ["Let's get toasty!", "Pop! Pop! Pop!"],
+    "bye": ["See you later! Stay crispy!"],
+    "tell": ["The word toast comes from Latin tostare, 'to scorch'.",
+             "The pop-up toaster was invented around 1919 by Charles Strite.",
+             "Tip: Ctrl-S (or Cmd-S) saves your work. Do it now, I'll wait. I'm warm.",
+             "Butter melts best on toast that is still warm. Just saying."],
+}
+
+
+def _b(ms, **kw):
+    return (kw, ms)
+
+
+_B_LIFT = ((3, 0), (0, 0), (0, 3), (0, 0))
+
+
+def _germ_swim(ms, run=False):
+    return [_b(ms, phase=i / 4.0, lift=_B_LIFT[i], dy=-1 if i % 2 == 0 else 0,
+               ang=4 if run else 0, mouth="grin" if run else "smile") for i in range(4)]
+
+
+GERM_ANIMS = {
+    # flagella wave all the time; the blink is one frame in twelve
+    "idle": [_b(160, phase=k / 12.0, eyes="closed" if k == 7 else "open") for k in range(12)],
+    "rest": [_b(260, phase=k / 8.0, eyes="half", mouth="smile" if k < 5 else "flat")
+             for k in range(8)],
+    "walk": _germ_swim(130),
+    "run": _germ_swim(70, run=True),
+    # run and tumble: the flagella fly apart and the cell spins about
+    "fidget": [_b(200, ang=0, spread=1, phase=.1, glyph="?"),
+               _b(200, ang=28, spread=1, phase=.4, dy=-3, eyes="wide", glyph="?"),
+               _b(200, ang=-30, spread=1, phase=.7, dy=-4, eyes="wide", glyph="?"),
+               _b(200, ang=18, spread=1, phase=.2, dy=-2, glyph="?"),
+               _b(200, ang=0, spread=.4, phase=.5)],
+    "wave": [_b(220, reach=1, phase=k / 4.0, eyes="happy", mouth="open") for k in range(4)],
+    "yawn": [_b(900, eyes="closed", mouth="open", grow=1, phase=.1),
+             _b(700, eyes="closed", mouth="flat", phase=.5)],
+    "jump": [_b(220, dy=2, eyes="closed", lift=(-1, -1)),
+             _b(180, dy=-8, lift=(5, 5), spread=.6, ang=-6, eyes="happy", mouth="open", phase=.2),
+             _b(160, dy=-10, lift=(5, 5), spread=.8, eyes="happy", mouth="open", phase=.5),
+             _b(160, dy=-4, lift=(3, 3), spread=.4, ang=6, eyes="happy", phase=.8),
+             _b(140, dy=1)],
+    # sleeping as an endospore
+    "sleep": [_b(1000, spore=True, eyes="closed", mouth="flat", glyph="z", gx=54, gy=6),
+              _b(1000, spore=True, eyes="closed", mouth="flat", dy=1, glyph="z", gx=55, gy=2)],
+    # binary fission, every twenty minutes or so (this one is quicker)
+    "show": [_b(450), _b(350, grow=2, eyes="happy"), _b(350, grow=4, eyes="happy"),
+             _b(450, split=1, eyes="happy"), _b(450, split=2, eyes="happy", mouth="open"),
+             _b(900, split=3, eyes="happy", mouth="open", glyph="heart", gx=52, gy=3),
+             _b(500, split=3, eyes="happy", mouth="grin", glyph="heart", gx=53, gy=1)],
+    "happy": [_b(300, eyes="happy", mouth="open", reach=2, phase=.1, glyph="heart", gx=52, gy=3),
+              _b(300, eyes="happy", mouth="open", reach=2, phase=.6, dy=-2, glyph="heart", gx=53,
+                 gy=1)],
+    "munch": [_b(250, food=3, mouth="open"), _b(250, food=2, mouth="open", phase=.3),
+              _b(250, food=1, mouth="grin", eyes="happy", phase=.6), _b(250, eyes="happy",
+                                                                       phase=.9)],
+    "dangle": [_b(300, ang=22, eyes="wide", mouth="open", spread=1, lift=(3, 0), phase=.2),
+               _b(300, ang=-22, eyes="wide", mouth="open", spread=1, lift=(0, 3), phase=.7)],
+    "alert": [_b(220, reach=2, eyes="wide", mouth="open", phase=.1, glyph="!", gx=54, gy=4),
+              _b(220, reach=2, eyes="wide", mouth="open", phase=.6, glyph="!", gx=54, gy=4)],
+}
+
+GERM_LINES = {
+    "idle": ["I'm a friendly lab strain, promise!", "Binary fission is my love language.",
+             "Is that LB? I smell LB.", "Please don't autoclave me.", "Gram-negative and proud!",
+             "Keep me away from the bleach, okay?", "Wash your hands! (Not because of me.)",
+             "Swimming in circles: run and tumble!"],
+    "pet": ["Aww, my pili are tingling!", "That's pili-ng good!", "Hehe, you're so gentle!",
+            "More, please!"],
+    "treat": ["Glucose! Yum!", "LB broth?! Thank you!", "Nutrients! My favourite!"],
+    "wake": ["Germinating... oh, hello!", "Was I a spore? Good nap."],
+    "pickup": ["Careful! Aseptic technique!", "Contamination!!", "Wheee! Aerosol!"],
+    "drop": ["Colony established.", "I'll grow here now.", "Nice agar. I mean desktop."],
+    "play": ["Chemotaxis! Following the gradient!", "Run and tumble!"],
+    "bye": ["See you at the next subculture!"],
+    "tell": ["E. coli can divide about every 20 minutes in rich medium at 37 degrees C.",
+             "You carry roughly as many bacterial cells as human cells.",
+             "To swim, my flagella bundle to run and fly apart to tumble.",
+             "Hans Christian Gram devised his stain in 1884.",
+             "Tip: Ctrl-S (or Cmd-S) saves your work. Unlike my plasmids, it's reliable."],
+}
+
 CHARACTERS = {
     "kitten": Character("kitten", "Kitten", (56, 42), 3, _kitten_render, KITTEN_ANIMS,
                         KITTEN_LINES, flips=True, glyph_at=(46, 3), play="chase"),
-    "girl": Character("girl", "Anime Girl", (48, 80), 2, _girl_render, GIRL_ANIMS,
+    "girl": Character("girl", "Kana", (48, 80), 2, _girl_render, GIRL_ANIMS,
                       GIRL_LINES, flips=False, glyph_at=(40, 2), play="dance"),
 }
+CHARACTERS["toast"] = Character("toast", "Toasty", (52, 62), 3, _toast_render, TOAST_ANIMS,
+                                TOAST_LINES, flips=False, glyph_at=(43, 3), play="dance")
+CHARACTERS["germ"] = Character("germ", "Germy", (64, 44), 3, _germ_render, GERM_ANIMS,
+                               GERM_LINES, flips=True, glyph_at=(54, 3), play="chase")
 CHARACTERS["girl"].outline = G_OUT
+CHARACTERS["germ"].outline = B_OUT
+CHARACTERS["toast"].outline = T_OUT
 
 
 # ---------------------------------------------------------------------------
@@ -1911,6 +2367,6 @@ if __name__ == "__main__":
     if ru.handle_app_args(sys.argv[1:], __file__, **APP_OPTIONS):
         sys.exit()
     SOLID = "--solid" in sys.argv[1:]
-    given = [a for a in sys.argv[1:] if not a.startswith("-")]
+    given = ["girl" if a == "kana" else a for a in sys.argv[1:] if not a.startswith("-")]
     main(next((a for a in given if a not in CHARACTERS), None),
          next((a for a in given if a in CHARACTERS), None))

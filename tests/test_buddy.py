@@ -69,12 +69,14 @@ def test_every_frame_draws_inside_its_sprite(key):
     for name in ("idle", "rest", "walk", "run", "fidget", "wave", "yawn", "jump", "sleep",
                  "show", "happy", "munch", "dangle", "alert"):
         assert name in ch.anims, name
+        t = 0
         for pose, ms in ch.anims[name]:
             assert ms > 0
             for facing in (1, -1):
-                bb = ch.draw(pose, facing).bounds()
+                bb = ch.draw(ch.pose_for(name, t, facing), facing).bounds()
                 assert bb is not None
                 assert 0 <= bb[0] and bb[2] < ch.w and 0 <= bb[1] and bb[3] < ch.h, (name, pose)
+            t += ms
 
 
 @pytest.mark.parametrize("key", sorted(db.CHARACTERS))
@@ -107,6 +109,55 @@ def test_girl_has_what_was_asked_for():
     left = [p for p in eye if p[0] < 24]
     assert max(y for _, y in left) - min(y for _, y in left) >= 7
     assert max(x for x, _ in left) - min(x for x, _ in left) >= 5
+
+
+def test_toasty_is_toast_with_a_face():
+    ch = db.CHARACTERS["toast"]
+    colours = {c for r in ch.draw({}, 1).rows for c in r if c}
+    for c in (db.T_CRUST, db.T_CRUMB, db.T_EYE, db.T_BLUSH, db.T_MOUTH, db.T_FOOT):
+        assert c in colours
+    assert db.T_BUTTER not in colours                      # butter only when treated
+    assert db.T_BUTTER in {c for r in ch.draw({"butter": True}, 1).rows for c in r}
+    run_right, run_left = ch.pose_for("run", 0, 1), ch.pose_for("run", 0, -1)
+    assert run_right["tilt"] == 3 and run_left["tilt"] == -3 and "forward" not in run_right
+    assert not ch.flips and ch.title == "Toasty"
+
+
+def test_germy_is_a_pink_rod_with_flagella_and_pili():
+    ch = db.CHARACTERS["germ"]
+    pm = ch.draw({}, 1)
+    colours = {c for r in pm.rows for c in r if c}
+    for c in (db.B_BODY, db.B_NUC, db.B_FLAG, db.B_FOOT, db.B_EYE):
+        assert c in colours
+    x0, y0, x1, y1 = pm.bounds()
+    body = [x for r in pm.rows for x, c in enumerate(r) if c == db.B_BODY]
+    assert max(body) - min(body) > 2 * (y1 - y0) // 3                 # a rod, longer than wide
+    assert ch.flips and ch.title == "Germy"
+    # the flagella trail behind: to the left facing right, to the right facing left
+    assert ch.draw({}, -1).rows == pm.flipped().rows
+
+
+def test_germy_binary_fission_and_endospore():
+    ch = db.CHARACTERS["germ"]
+
+    def pixels(pose, colour):
+        return sum(1 for r in ch.draw(pose, 1).rows for c in r if c == colour)
+
+    one, pinched, two = ch.draw({}, 1), ch.draw({"split": 1}, 1), ch.draw({"split": 3}, 1)
+    assert pinched.bounds()[2] - pinched.bounds()[0] <= two.bounds()[2] - two.bounds()[0] + 2
+    eyes = lambda pose: pixels(pose, db.B_EYE)                       # noqa: E731
+    assert eyes({"split": 3}) > eyes({}) > 0                         # a face on each daughter
+    spore = {"spore": True, "eyes": "closed"}
+    assert pixels(spore, db.B_SPORE) > 0 and pixels(spore, db.B_FLAG) == 0   # a coat, no flagella
+    assert pixels(spore, db.B_FOOT) == 0
+    assert pixels({"food": 3}, db.B_FOOD) > pixels({"food": 1}, db.B_FOOD) > 0
+    waves = {tuple(map(tuple, ch.draw({"phase": p}, 1).rows)) for p in (0, .25, .5, .75)}
+    assert len(waves) == 4                                           # the flagella really wave
+
+
+def test_the_girl_is_called_kana():
+    assert db.CHARACTERS["girl"].title == "Kana"
+    assert [c.title for c in db.CHARACTERS.values()] == ["Kitten", "Kana", "Toasty", "Germy"]
 
 
 # --- behaviour -----------------------------------------------------------------------
