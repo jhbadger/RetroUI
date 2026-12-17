@@ -200,6 +200,20 @@ def test_clippo_is_a_paperclip_with_googly_eyes_who_is_not_called_clippy():
     assert pages[0] > pages[1] > pages[2] > 0
 
 
+def test_clippos_eyes_never_disappear():
+    """Every frame has two white eyeballs, so the eyes show on dark desktops too
+    (thin dark lines straight on the see-through background used to vanish)."""
+    ch = db.CHARACTERS["clip"]
+    for name, frames in ch.anims.items():
+        at = 0
+        for pose, ms in frames:
+            pm = ch.draw(ch.pose_for(name, at, 1), 1)
+            at += ms
+            white = [x for row in pm.rows for x, c in enumerate(row) if c == db.WHITE]
+            left = sum(1 for x in white if x < db.CCX)
+            assert left >= 20 and len(white) - left >= 20, (name, pose)
+
+
 def test_every_character_has_lines_for_every_occasion():
     for ch in db.CHARACTERS.values():
         for occasion in ("idle", "pet", "treat", "wake", "pickup", "drop", "play", "bye", "tell"):

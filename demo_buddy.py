@@ -1109,28 +1109,32 @@ def clippo(pm, dy=0, eyes="open", brows="neutral", look=0, tilt=0, paper=0):
         ex = CCX + s * 5.5 + look
         wide = eyes == "wide"
         rx, ry = (5.4, 6.4) if wide else (4.6, 5.6)
-        if eyes == "happy":                              # ^ ^ drawn straight on the wire
-            body.polyline([(ex - 4, ey + 2), (ex - 2, ey - 1), (ex, ey - 2), (ex + 2, ey - 1),
-                           (ex + 4, ey + 2)], C_EYE, 2)
-        elif eyes == "closed":                           # u u
-            body.polyline([(ex - 4, ey - 1), (ex - 2, ey + 1), (ex, ey + 2), (ex + 2, ey + 1),
-                           (ex + 4, ey - 1)], C_EYE, 2)
+        # every eye is a white ball with a dark rim, so it shows on light and dark desktops;
+        # closed and happy eyes are a lid line across that ball
+        eye = Pixmap(pm.w, pm.h)
+        eye.ellipse(ex, ey, rx + 1.2, ry + 1.2, C_EYE)
+        eye.ellipse(ex, ey, rx, ry, WHITE)
+        if eyes == "happy":                              # ^
+            eye.polyline([(ex - 3, ey + 2), (ex - 1, ey - 1), (ex, ey - 1), (ex + 1, ey - 1),
+                          (ex + 3, ey + 2)], C_EYE, 2)
+        elif eyes == "closed":                           # a lid shut over the ball
+            eye.polyline([(ex - 4, ey - 1), (ex - 2, ey + 1), (ex, ey + 2), (ex + 2, ey + 1),
+                          (ex + 4, ey - 1)], C_EYE, 2)
         else:
-            eye = Pixmap(pm.w, pm.h)
-            eye.ellipse(ex, ey, rx + 1.2, ry + 1.2, C_EYE)
-            eye.ellipse(ex, ey, rx, ry, WHITE)
             px = ex + look * 1.5
             eye.ellipse(px, ey + 1, 2.4 if not wide else 1.8, 3 if not wide else 2.2, C_EYE)
             eye.put(px - 1, ey - 1, WHITE)
             if eyes == "half":                           # heavy lids
                 eye.paint(lambda x, y, old: C_WIRE if y < ey else None)
                 eye.line(ex - 5, ey, ex + 5, ey, C_EYE, 2)
-            body.paste(eye)
+        body.paste(eye)
         by = ey - 12                                      # the brow, thick and expressive
         h = raised.get(brows, 0) - (3 if brows == "skeptic" and s < 0 else 0)
         inner = {"angry": 4, "sad": -4}.get(brows, 0)     # the inner end lower / higher
         outer_x, inner_x = ex - s * 3.8, ex + s * 3.8
-        body.line(outer_x, by + h, inner_x, by + h + inner, C_BROW, 2)
+        brow = Pixmap(pm.w, pm.h)
+        brow.line(outer_x, by + h, inner_x, by + h + inner, C_BROW, 2)
+        body.paste(brow.outlined(C_WIRE_L))               # a pale halo: dark brows vanish on dark desktops
     body = lean_rows(body, tilt, pivot)
 
     if paper:                                             # a sheet of paper to nibble
