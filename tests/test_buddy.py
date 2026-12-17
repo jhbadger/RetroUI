@@ -157,7 +157,7 @@ def test_germy_binary_fission_and_endospore():
 
 def test_the_girl_is_called_kana():
     assert db.CHARACTERS["girl"].title == "Kana"
-    assert [c.title for c in db.CHARACTERS.values()] == ["Stripes", "Kana", "Toasty", "Germy", "Bonzo"]
+    assert [c.title for c in db.CHARACTERS.values()] == ["Stripes", "Kana", "Toasty", "Germy", "Bonzo", "Clippo"]
 
 
 def test_bonzo_is_a_purple_gorilla_who_says_he_is_benign():
@@ -179,6 +179,25 @@ def test_bonzo_is_a_purple_gorilla_who_says_he_is_benign():
     sizes = [sum(1 for row in ch.draw({"banana": n, "arms": ("mouth", "mouth")}, 1).rows
                  for c in row if c == db.Z_BANANA) for n in (3, 2, 1)]
     assert sizes[0] > sizes[1] > sizes[2] > 0
+
+
+def test_clippo_is_a_paperclip_with_googly_eyes_who_is_not_called_clippy():
+    ch = db.CHARACTERS["clip"]
+    assert ch.title == "Clippo" and not ch.flips
+    colours = {c for r in ch.draw({}, 1).rows for c in r if c}
+    for c in (db.C_WIRE, db.C_WIRE_D, db.WHITE, db.C_EYE, db.C_BROW):
+        assert c in colours
+    lines = ch.lines["idle"] + ch.lines["tell"]
+    assert sum("Clippy" in line for line in lines) >= 3                 # the running joke
+    assert any("It looks like you're" in line for line in lines)
+    facts = " ".join(ch.lines["tell"])
+    assert "Clippit" in facts and "never called Clippy" in facts        # the original's real name
+    brow = lambda b: ch.draw({"brows": b}, 1).rows                      # noqa: E731
+    assert len({str(brow(b)) for b in ("neutral", "up", "angry", "sad", "skeptic")}) == 5
+    assert ch.draw({"paper": 3}, 1).bounds()[2] > ch.draw({}, 1).bounds()[2]
+    pages = [sum(1 for r in ch.draw({"paper": n}, 1).rows for c in r if c == db.C_PAPER)
+             for n in (3, 2, 1)]
+    assert pages[0] > pages[1] > pages[2] > 0
 
 
 def test_every_character_has_lines_for_every_occasion():

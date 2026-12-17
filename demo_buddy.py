@@ -7,17 +7,19 @@ dances and now and then says something.  Pet it with a click, pick it up and
 put it down somewhere else (it walks along whatever line you drop it on, a
 window's title bar for instance), or right-click / Control-click it for the menu.
 
-Five characters to start with: Stripes, a striped kitten; Kana, an anime girl in a blouse,
-plaid skirt and Mary Janes; Toasty, a slice of toast with a face; Germy, a
-friendly Gram-negative rod; and Bonzo, a purple gorilla (an homage to a
-certain 1999 desktop assistant, but, as he will tell you, benign).  All are
-drawn from code, pixel by pixel, so there are no image files.
+Six characters to start with: Stripes, a striped kitten; Kana, an anime girl in
+a blouse, plaid skirt and Mary Janes; Toasty, a slice of toast with a face;
+Germy, a friendly Gram-negative rod; Bonzo, a purple gorilla (an homage to a
+certain 1999 desktop assistant, but, as he will tell you, benign); and Clippo,
+a paperclip with opinions (a parody of a certain Office assistant, and not, he
+insists, called Clippy).  All are drawn from code, pixel by pixel, so there are
+no image files.
 
 It can be useful too: it tells the time, sets reminders ("10 stand up",
 "1h30 call mum", "15:30 stand-up meeting"), runs a Pomodoro timer, nudges you to
 rest your eyes and drink water, and can announce the hour.
 
-    python3 demo_buddy.py [stripes|kana|toast|germ|bonzo] [theme] [--solid]
+    python3 demo_buddy.py [stripes|kana|toast|germ|bonzo|clippo] [theme] [--solid]
     python3 demo_buddy.py --build-app [DIR]     # macOS "Desktop Buddy.app"
 
 The window is see-through on macOS and Windows.  On other systems, or with
@@ -227,6 +229,7 @@ GLYPHS = {
     "note": (["..###", "..#..", "..#..", ".##..", "###..", ".#..."], (255, 255, 255)),
     "spark": (["..#..", "..#..", "#####", "..#..", "..#.."], (255, 238, 120)),
     "sweat": (["..#.", ".###", ".###", "..#."], (130, 200, 255)),
+    "bulb": ([".###.", "#...#", "#...#", ".###.", ".###.", "..#.."], (255, 226, 80)),
 }
 
 
@@ -1059,6 +1062,88 @@ def gorilla(pm, dy=0, eyes="open", mouth="smile", arms=("down", "down"), tilt=0,
 
 
 # ---------------------------------------------------------------------------
+# Clippo: a paperclip with googly eyes and opinions (a parody of a certain
+# Office assistant).  52 x 62 pixels
+# ---------------------------------------------------------------------------
+C_OUT = (40, 48, 76)
+C_WIRE = (160, 180, 210)
+C_WIRE_L = (222, 232, 248)
+C_WIRE_D = (100, 118, 158)
+C_EYE = (26, 26, 36)
+C_BROW = (44, 34, 34)
+C_PAPER = (252, 252, 248)
+C_PAPER_L = (170, 190, 220)
+CCX, COY = 26, 6
+
+
+def arc(cx, cy, r, a0, a1, n=14):
+    return [(cx + r * math.cos(math.radians(a0 + (a1 - a0) * k / n)),
+             cy + r * math.sin(math.radians(a0 + (a1 - a0) * k / n))) for k in range(n + 1)]
+
+
+def clip_path():
+    """One wire, wound outward: up the inside, over a small top loop, down, round a big
+    bottom loop, up the left, and over a big top loop (before the +3, +6 shift)."""
+    path = [(18, 42), (18, 24)] + arc(23, 24, 5, 180, 360) + [(28, 46)]
+    path += arc(20, 46, 8, 0, 180) + [(12, 20)] + arc(23, 20, 11, 180, 360) + [(34, 42)]
+    return [(x + CCX - 23, y + COY) for x, y in path]
+
+
+def clippo(pm, dy=0, eyes="open", brows="neutral", look=0, tilt=0, paper=0):
+    """The clip from the front.  ``brows`` is neutral, up, flat, angry, sad or skeptic;
+    ``paper`` (1-3) is a sheet of paper he is nibbling."""
+    pivot = 54 + COY
+
+    wire = Pixmap(pm.w, pm.h)
+    path = clip_path()
+    wire.polyline(path, C_WIRE_D, 4)
+    wire.polyline(path, C_WIRE, 3)
+    wire.polyline([(x - 1, y - 1) for x, y in path], C_WIRE_L, 1, onto=True)
+    wire.ellipse(*path[0], 1.8, 1.8, C_WIRE)
+    wire.ellipse(*path[-1], 1.8, 1.8, C_WIRE)
+    body = wire.outlined(C_OUT)
+
+    ey = 28 + COY
+    raised = {"up": -4, "neutral": 0, "flat": 1, "angry": 0, "sad": 2, "skeptic": 0}
+    for s in (-1, 1):
+        ex = CCX + s * 5.5 + look
+        wide = eyes == "wide"
+        rx, ry = (5.4, 6.4) if wide else (4.6, 5.6)
+        if eyes == "happy":                              # ^ ^ drawn straight on the wire
+            body.polyline([(ex - 4, ey + 2), (ex - 2, ey - 1), (ex, ey - 2), (ex + 2, ey - 1),
+                           (ex + 4, ey + 2)], C_EYE, 2)
+        elif eyes == "closed":                           # u u
+            body.polyline([(ex - 4, ey - 1), (ex - 2, ey + 1), (ex, ey + 2), (ex + 2, ey + 1),
+                           (ex + 4, ey - 1)], C_EYE, 2)
+        else:
+            eye = Pixmap(pm.w, pm.h)
+            eye.ellipse(ex, ey, rx + 1.2, ry + 1.2, C_EYE)
+            eye.ellipse(ex, ey, rx, ry, WHITE)
+            px = ex + look * 1.5
+            eye.ellipse(px, ey + 1, 2.4 if not wide else 1.8, 3 if not wide else 2.2, C_EYE)
+            eye.put(px - 1, ey - 1, WHITE)
+            if eyes == "half":                           # heavy lids
+                eye.paint(lambda x, y, old: C_WIRE if y < ey else None)
+                eye.line(ex - 5, ey, ex + 5, ey, C_EYE, 2)
+            body.paste(eye)
+        by = ey - 12                                      # the brow, thick and expressive
+        h = raised.get(brows, 0) - (3 if brows == "skeptic" and s < 0 else 0)
+        inner = {"angry": 4, "sad": -4}.get(brows, 0)     # the inner end lower / higher
+        outer_x, inner_x = ex - s * 3.8, ex + s * 3.8
+        body.line(outer_x, by + h, inner_x, by + h + inner, C_BROW, 2)
+    body = lean_rows(body, tilt, pivot)
+
+    if paper:                                             # a sheet of paper to nibble
+        sheet = Pixmap(pm.w, pm.h)
+        w, h = (0, 6, 9, 12)[paper], (0, 7, 10, 14)[paper]
+        sheet.rect(CCX + 12, 58 + COY - h, CCX + 12 + w, 58 + COY, C_PAPER)
+        for y in range(58 + COY - h + 2, 58 + COY, 3):
+            sheet.line(CCX + 13, y, CCX + 11 + w, y, C_PAPER_L)
+        pm.paste(sheet.outlined(C_OUT))
+    pm.paste(body, 0, dy)
+
+
+# ---------------------------------------------------------------------------
 # Characters: how to draw each pose, and its animations
 # ---------------------------------------------------------------------------
 class Character:
@@ -1128,6 +1213,10 @@ def _germ_render(pm, kind, kw):
 
 def _gorilla_render(pm, kind, kw):
     gorilla(pm, **kw)
+
+
+def _clip_render(pm, kind, kw):
+    clippo(pm, **kw)
 
 
 def _toast_render(pm, kind, kw):
@@ -1505,6 +1594,88 @@ GORILLA_LINES = {
              "I promise to be only mildly annoying."],
 }
 
+
+def _c(ms, **kw):
+    return (kw, ms)
+
+
+def _clip_hop(ms, high, lean):
+    heights = (0, high, high + 1, high // 2)
+    return [_c(ms, dy=-h, forward=lean, eyes="wide" if h > high else "open",
+               brows="up" if h else "neutral") for h in heights]
+
+
+CLIP_ANIMS = {
+    "idle": [_c(1400), _c(120, eyes="closed"), _c(800, brows="up"), _c(700, look=-1),
+             _c(700, look=1, brows="skeptic"), _c(900, brows="up", tilt=1, glyph="bulb"),
+             _c(120, eyes="closed")],
+    "rest": [_c(1500, eyes="half", brows="flat"), _c(1100, eyes="half", brows="sad", tilt=1),
+             _c(900, eyes="half", brows="flat")],
+    "walk": _clip_hop(120, 4, 1),
+    "run": _clip_hop(75, 6, 3),
+    # looking about suspiciously
+    "fidget": [_c(600, look=-1, brows="skeptic", glyph="?"), _c(250, eyes="closed", glyph="?"),
+               _c(600, look=1, brows="skeptic", glyph="?"), _c(700, brows="angry", glyph="?")],
+    "wave": [_c(200, tilt=-4, eyes="happy", brows="up"), _c(200, tilt=4, eyes="happy", brows="up")],
+    "yawn": [_c(900, eyes="closed", brows="sad", tilt=2, dy=1), _c(700, eyes="half", brows="flat")],
+    "jump": [_c(220, dy=2, eyes="closed", brows="flat"),
+             _c(180, dy=-9, eyes="wide", brows="up"), _c(160, dy=-11, eyes="wide", brows="up",
+                                                         tilt=2),
+             _c(160, dy=-5, eyes="open", brows="up", tilt=-2), _c(140, dy=1, brows="flat")],
+    "sleep": [_c(1000, eyes="closed", brows="flat", tilt=4, dy=2, glyph="z", gx=44, gy=8),
+              _c(1000, eyes="closed", brows="sad", tilt=5, dy=2, glyph="z", gx=45, gy=3)],
+    # "It looks like you're writing a letter..."
+    "show": [_c(300, brows="up", glyph="bulb", gx=42, gy=2),
+             _c(300, brows="up", tilt=2, eyes="happy", glyph="bulb", gx=42, gy=2),
+             _c(300, brows="up", tilt=-2, eyes="happy", glyph="bulb", gx=42, gy=2),
+             _c(600, brows="skeptic", look=1, glyph="?", gx=42, gy=2)],
+    "happy": [_c(300, eyes="happy", brows="up", dy=-2, glyph="heart", gx=43, gy=3),
+              _c(300, eyes="happy", brows="up", glyph="heart", gx=44, gy=1)],
+    "munch": [_c(250, eyes="happy", brows="up", paper=3), _c(250, eyes="open", brows="up", paper=2),
+              _c(250, eyes="happy", brows="up", paper=1), _c(250, eyes="happy", brows="neutral")],
+    "dangle": [_c(300, eyes="wide", brows="up", tilt=3), _c(300, eyes="wide", brows="up", tilt=-3)],
+    "alert": [_c(220, eyes="wide", brows="up", tilt=-2, glyph="!", gx=44, gy=4),
+              _c(220, eyes="wide", brows="up", tilt=2, glyph="!", gx=44, gy=4)],
+}
+
+# He is a paperclip with opinions, and he is not called Clippy.
+CLIP_LINES = {
+    "idle": ["It looks like you're working on something. Would you like help?",
+             "It looks like you're writing a letter. Would you like help writing a letter?",
+             "It's Clippo! Not Clippy! Why does nobody ever listen?",
+             "Even the original wasn't called Clippy, you know. It was Clippit. We paperclips "
+             "get mislabelled a lot.",
+             "Everyone calls me Clippy. It's Clippo. I've said this before. Many times.",
+             "I've been told I'm annoying. I find that hurtful, and also fair.",
+             "Have you tried turning it off and on again?",
+             "Need a hand? I don't have hands. But I have ideas!",
+             "Would you like to see a tip? Of course you would.",
+             "I'm a paperclip. I hold things together. Mostly your attention.",
+             "Do you want to disable me? Don't answer that.",
+             "There's a gorilla on this desktop who keeps saying he's benign. I'm merely "
+             "helpful. It's worse.",
+             "I was going to offer a tip, but you look busy. ...Here's a tip anyway."],
+    "pet": ["Careful, I bend!", "Ooh, a pat. Do that again.", "You're holding me together!",
+            "Is this a gesture of gratitude? It looks like it is."],
+    "treat": ["Fresh paper! Thank you!", "A binder?! Finally, someone who understands me.",
+              "Stationery! You shouldn't have!"],
+    "wake": ["I wasn't sleeping! I was... idle.", "Did you need help with a letter?"],
+    "pickup": ["Careful, I bend!", "Please don't unbend me!", "Put me down! I'm not a lock pick!"],
+    "drop": ["Perfect. I'll sit here and offer unsolicited help.",
+             "Good spot. I can see everything you're doing. Not in a creepy way."],
+    "play": ["Let's play! It looks like you want to play. Would you like help playing?",
+             "Hop hop hop!"],
+    "bye": ["Goodbye! It looks like you're closing me. Would you like help closing me?"],
+    "tell": ["Fun fact: the original Office assistant was never called Clippy. His real name "
+             "was Clippit. Popular culture just got it wrong, and now they do it to me too.",
+             "Clippit, not Clippy. That was the original's actual name. I'm Clippo, and I "
+             "intend to be called Clippo.",
+             "The original paperclip debuted in Office 97 and was gone by Office 2007. I "
+             "like to think he's just resting.",
+             "Tip: Ctrl-S (or Cmd-S) saves your work. It's the one tip you actually need.",
+             "A paperclip was never meant to be an assistant. I'd say I exceed expectations."],
+}
+
 CHARACTERS = {
     "kitten": Character("kitten", "Stripes", (56, 42), 3, _kitten_render, KITTEN_ANIMS,
                         KITTEN_LINES, flips=True, glyph_at=(46, 3), play="chase"),
@@ -1517,7 +1688,10 @@ CHARACTERS["germ"] = Character("germ", "Germy", (64, 44), 3, _germ_render, GERM_
                                GERM_LINES, flips=True, glyph_at=(54, 3), play="chase")
 CHARACTERS["gorilla"] = Character("gorilla", "Bonzo", (56, 64), 3, _gorilla_render, GORILLA_ANIMS,
                                   GORILLA_LINES, flips=False, glyph_at=(47, 3), play="dance")
+CHARACTERS["clip"] = Character("clip", "Clippo", (52, 62), 3, _clip_render, CLIP_ANIMS,
+                               CLIP_LINES, flips=False, glyph_at=(44, 3), play="dance")
 CHARACTERS["girl"].outline = G_OUT
+CHARACTERS["clip"].outline = C_OUT
 CHARACTERS["gorilla"].outline = Z_OUT
 CHARACTERS["germ"].outline = B_OUT
 CHARACTERS["toast"].outline = T_OUT
@@ -2600,6 +2774,6 @@ if __name__ == "__main__":
     if ru.handle_app_args(sys.argv[1:], __file__, **APP_OPTIONS):
         sys.exit()
     SOLID = "--solid" in sys.argv[1:]
-    given = [{"kana": "girl", "stripes": "kitten", "bonzo": "gorilla"}.get(a, a) for a in sys.argv[1:] if not a.startswith("-")]
+    given = [{"kana": "girl", "stripes": "kitten", "bonzo": "gorilla", "clippo": "clip"}.get(a, a) for a in sys.argv[1:] if not a.startswith("-")]
     main(next((a for a in given if a not in CHARACTERS), None),
          next((a for a in given if a in CHARACTERS), None))
