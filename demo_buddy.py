@@ -7,16 +7,17 @@ dances and now and then says something.  Pet it with a click, pick it up and
 put it down somewhere else (it walks along whatever line you drop it on, a
 window's title bar for instance), or right-click / Control-click it for the menu.
 
-Four characters to start with: Stripes, a striped kitten; Kana, an anime girl in a blouse,
-plaid skirt and Mary Janes; Toasty, a slice of toast with a face; and Germy, a
-friendly Gram-negative rod.  All are drawn from code, pixel by pixel, so there
-are no image files.
+Five characters to start with: Stripes, a striped kitten; Kana, an anime girl in a blouse,
+plaid skirt and Mary Janes; Toasty, a slice of toast with a face; Germy, a
+friendly Gram-negative rod; and Bonzo, a purple gorilla (an homage to a
+certain 1999 desktop assistant, but, as he will tell you, benign).  All are
+drawn from code, pixel by pixel, so there are no image files.
 
 It can be useful too: it tells the time, sets reminders ("10 stand up",
 "1h30 call mum", "15:30 stand-up meeting"), runs a Pomodoro timer, nudges you to
 rest your eyes and drink water, and can announce the hour.
 
-    python3 demo_buddy.py [stripes|kana|toast|germ] [theme] [--solid]
+    python3 demo_buddy.py [stripes|kana|toast|germ|bonzo] [theme] [--solid]
     python3 demo_buddy.py --build-app [DIR]     # macOS "Desktop Buddy.app"
 
 The window is see-through on macOS and Windows.  On other systems, or with
@@ -930,6 +931,134 @@ def germy(pm, ang=0, dy=0, eyes="open", mouth="smile", phase=0.0, spread=0.0, li
 
 
 # ---------------------------------------------------------------------------
+# Bonzo: a purple gorilla (an homage to a certain 1999 desktop assistant, but
+# benign), with a green "benign" badge on his chest.  56 x 64 pixels
+# ---------------------------------------------------------------------------
+Z_OUT = (48, 26, 74)
+Z_FUR = (132, 88, 184)
+Z_FUR_L = (164, 122, 214)
+Z_FUR_D = (92, 56, 136)
+Z_FACE = (206, 186, 232)
+Z_MUZZLE = (226, 210, 244)
+Z_EYE = (44, 22, 60)
+Z_BLUSH = (232, 150, 196)
+Z_MOUTH = (96, 28, 64)
+Z_BADGE = (70, 190, 110)
+Z_BANANA = (252, 216, 72)
+Z_BANANA_D = (150, 108, 34)
+ZCX, ZOY = 28, 7
+
+GORILLA_ARMS = {                       # (elbow, hand) from the left shoulder; the right mirrors
+    "down": ((-2, 10), (-4, 20)),
+    "out": ((-7, 3), (-11, 6)),
+    "up": ((-6, -6), (-6, -17)),
+    "wave": ((-6, -4), (-8, -15)),
+    "thump": ((0, 9), (11, 1)),        # a fist on the chest
+    "mouth": ((-1, 4), (9, -6)),
+    "scratch": ((-6, -8), (-2, -17)),
+}
+
+
+def gorilla(pm, dy=0, eyes="open", mouth="smile", arms=("down", "down"), tilt=0, look=0,
+            lift=(0, 0), hlift=(0, 0), banana=0):
+    """Bonzo from the front.  ``dy`` moves him up or down; ``tilt`` leans him; ``lift``
+    raises each foot and ``hlift`` each hand; ``banana`` (1-3) is what is left of one."""
+    cx = ZCX
+    pivot = 58 + ZOY
+
+    def Y(v):
+        return v + ZOY
+
+    def shear_x(y):
+        return int(round(tilt * (pivot - y) / 40.0))
+
+    def legs(p):
+        for i, s in enumerate((-1, 1)):
+            lx = cx + s * 7
+            foot = Y(51) + min(dy, 0) - lift[i]
+            p.line(lx, Y(41) + dy, lx, foot - 1, Z_FUR, 6)
+            p.ellipse(lx + s, foot, 4.8, 2.8, Z_FUR_D)
+
+    def torso(p):
+        p.ellipse(cx, Y(33), 14, 12, Z_FUR)
+        p.ellipse(cx, Y(34), 8.5, 8.5, Z_FACE, onto=True)
+        p.line(cx - 12, Y(30), cx - 9, Y(26), Z_FUR_L, 1, onto=True)
+
+    def head(p):
+        p.ellipse(cx - 11, Y(14), 2.8, 2.8, Z_FUR_D)             # ears
+        p.ellipse(cx + 11, Y(14), 2.8, 2.8, Z_FUR_D)
+        p.ellipse(cx, Y(6), 6, 3.5, Z_FUR_L)                      # the crest
+        p.ellipse(cx, Y(14), 11.5, 9.5, Z_FUR)
+        p.ellipse(cx, Y(16), 8.8, 6.8, Z_FACE, onto=True)
+        p.ellipse(cx, Y(20), 5.8, 3.6, Z_MUZZLE, onto=True)
+        p.rect(cx - 9, Y(11), cx + 9, Y(11), Z_FUR_D, onto=True)  # the brow ridge
+
+    upper = Pixmap(pm.w, pm.h)
+    stack(upper, Z_OUT, torso, head)
+    # the badge: a green disc with a white tick, so everyone knows
+    upper.ellipse(cx + 7, Y(36), 4, 4, Z_BADGE)
+    for i, j in ((-2, 0), (-1, 1), (0, 2), (1, 1), (2, 0), (3, -1), (4, -2)):
+        upper.put(cx + 5 + i, Y(35) + j, WHITE)
+    fx = cx + look
+    for s in (-1, 1):
+        ex, ey = fx + s * 4, Y(15)
+        if eyes == "open":
+            upper.ellipse(ex, ey, 1.9, 2.4, Z_EYE)
+            upper.put(ex - 1, ey - 1, WHITE)
+            upper.put(ex + 1, ey + 1, WHITE)
+        elif eyes == "wide":
+            upper.ellipse(ex, ey, 2.6, 3, WHITE)
+            upper.ellipse(ex, ey, 1.4, 1.8, Z_EYE)
+        elif eyes == "happy":
+            for i, j in ((-2, 1), (-1, 0), (0, -1), (1, 0), (2, 1)):
+                upper.put(ex + i, ey + j, Z_EYE)
+        elif eyes == "half":
+            upper.ellipse(ex, ey + 1, 1.9, 1.5, Z_EYE)
+            upper.line(ex - 2, ey, ex + 2, ey, Z_EYE)
+        else:
+            for i, j in ((-2, 0), (-1, 1), (0, 1), (1, 1), (2, 0)):
+                upper.put(ex + i, ey + j, Z_EYE)
+        upper.ellipse(fx + s * 7, Y(19), 1.8, 1, Z_BLUSH, onto=True)
+    upper.put(fx - 1, Y(19), Z_FUR_D)                             # nostrils
+    upper.put(fx + 1, Y(19), Z_FUR_D)
+    my = Y(22)
+    if mouth == "open":
+        upper.ellipse(fx, my, 3, 1.9, Z_MOUTH)
+        upper.put(fx, my + 1, (250, 150, 160))
+    elif mouth == "flat":
+        upper.line(fx - 2, my, fx + 2, my, Z_MOUTH)
+    elif mouth == "grin":
+        upper.line(fx - 3, my, fx + 3, my, Z_MOUTH)
+        upper.line(fx - 2, my + 1, fx + 2, my + 1, WHITE)
+        upper.put(fx - 4, my - 1, Z_MOUTH)
+        upper.put(fx + 4, my - 1, Z_MOUTH)
+    else:
+        for i, j in ((-3, -1), (-2, 0), (-1, 0), (0, 0), (1, 0), (2, 0), (3, -1)):
+            upper.put(fx + i, my + j, Z_MOUTH)
+    upper = lean_rows(upper, tilt, pivot)
+
+    def arm(p, s):
+        elbow, hand = GORILLA_ARMS[arms[0 if s < 0 else 1]]
+        h_up = hlift[0 if s < 0 else 1]
+        sy = Y(28) + dy
+        pts = [(cx + s * 13, sy)]
+        for k, (ox, oy) in enumerate((elbow, hand)):
+            pts.append((cx + s * 13 - s * ox, sy + oy - (h_up if k else h_up // 2)))
+        pts = [(x + shear_x(y - dy), y) for x, y in pts]
+        p.polyline(pts, Z_FUR, 6)
+        p.ellipse(pts[-1][0], pts[-1][1], 3.6, 3.2, Z_FUR_D)
+
+    stack(pm, Z_OUT, legs)
+    pm.paste(upper, 0, dy)
+    stack(pm, Z_OUT, lambda p: arm(p, -1), lambda p: arm(p, 1))
+    if banana:                                                    # held to his mouth
+        span = (0, 4, 8, 12)[banana]
+        bx0, by0 = fx - span // 2, Y(24) + dy
+        pts = [(bx0 + k * span / 4.0, by0 - 3 * math.sin(math.pi * k / 4.0)) for k in range(5)]
+        stack(pm, Z_BANANA_D, lambda p: p.polyline(pts, Z_BANANA, 3))
+
+
+# ---------------------------------------------------------------------------
 # Characters: how to draw each pose, and its animations
 # ---------------------------------------------------------------------------
 class Character:
@@ -995,6 +1124,10 @@ def _girl_render(pm, kind, kw):
 
 def _germ_render(pm, kind, kw):
     germy(pm, **kw)
+
+
+def _gorilla_render(pm, kind, kw):
+    gorilla(pm, **kw)
 
 
 def _toast_render(pm, kind, kw):
@@ -1275,6 +1408,103 @@ GERM_LINES = {
              "Tip: Ctrl-S (or Cmd-S) saves your work. Unlike my plasmids, it's reliable."],
 }
 
+
+def _z(ms, **kw):
+    return (kw, ms)
+
+
+_Z_FEET = ((3, 0), (0, 0), (0, 3), (0, 0))
+_Z_HANDS = ((0, 4), (0, 0), (4, 0), (0, 0))         # a hand swings forward as the opposite foot lifts
+
+
+def _gorilla_walk(ms, lean, run=False):
+    return [_z(ms, lift=_Z_FEET[i], hlift=_Z_HANDS[i], forward=lean, dy=-1 if i % 2 == 0 else 0,
+               mouth="grin" if run else "smile") for i in range(4)]
+
+
+GORILLA_ANIMS = {
+    "idle": [_z(1500), _z(120, eyes="closed"), _z(1200, tilt=1), _z(700, look=-1),
+             _z(700, look=1), _z(120, eyes="closed"), _z(900, arms=("down", "scratch"), look=1,
+                                                         eyes="half")],
+    "rest": [_z(1600, eyes="half"), _z(1200, eyes="closed", mouth="flat"),
+             _z(900, eyes="half", tilt=1)],
+    "walk": _gorilla_walk(140, 1),
+    "run": _gorilla_walk(85, 4, run=True),
+    "fidget": [_z(700, arms=("down", "scratch"), look=1, eyes="half", glyph="?"),
+               _z(300, arms=("down", "scratch"), look=1, eyes="closed", glyph="?"),
+               _z(700, arms=("scratch", "down"), look=-1, eyes="half", glyph="?"),
+               _z(300, arms=("scratch", "down"), look=-1, eyes="closed", glyph="?")],
+    "wave": [_z(260, arms=("down", "wave"), eyes="happy", mouth="open"),
+             _z(260, arms=("down", "up"), eyes="happy", mouth="open")],
+    "yawn": [_z(900, arms=("out", "out"), eyes="closed", mouth="open"),
+             _z(700, arms=("down", "down"), eyes="closed", mouth="flat", tilt=1)],
+    "jump": [_z(220, dy=3, eyes="closed"),
+             _z(180, dy=-8, lift=(5, 5), arms=("up", "up"), eyes="happy", mouth="open"),
+             _z(160, dy=-10, lift=(5, 5), arms=("up", "up"), eyes="happy", mouth="open", tilt=2),
+             _z(160, dy=-4, lift=(3, 3), arms=("out", "out"), eyes="happy", tilt=-2),
+             _z(140, dy=2)],
+    "sleep": [_z(1000, eyes="closed", mouth="flat", tilt=3, dy=2, glyph="z", gx=46, gy=8),
+              _z(1000, eyes="closed", mouth="flat", tilt=4, dy=2, glyph="z", gx=47, gy=3)],
+    # chest-thumping
+    "show": [_z(200, arms=("thump", "out"), mouth="open", eyes="happy", dy=-1),
+             _z(200, arms=("down", "out"), mouth="open", eyes="happy"),
+             _z(200, arms=("out", "thump"), mouth="open", eyes="happy", dy=-1),
+             _z(200, arms=("out", "down"), mouth="open", eyes="happy"),
+             _z(200, arms=("thump", "thump"), mouth="grin", eyes="happy", dy=-2, glyph="note",
+                gx=47, gy=3),
+             _z(200, arms=("down", "down"), mouth="grin", eyes="happy")],
+    "happy": [_z(300, arms=("up", "up"), eyes="happy", mouth="grin", glyph="heart", gx=46, gy=2),
+              _z(300, arms=("out", "out"), eyes="happy", mouth="open", dy=-2, glyph="heart",
+                 gx=47, gy=0)],
+    "munch": [_z(250, arms=("mouth", "mouth"), banana=3, eyes="happy"),
+              _z(250, arms=("mouth", "mouth"), banana=2, eyes="happy", mouth="open"),
+              _z(250, arms=("mouth", "mouth"), banana=1, eyes="happy", mouth="grin"),
+              _z(250, arms=("down", "down"), eyes="happy", mouth="grin")],
+    "dangle": [_z(300, arms=("up", "up"), eyes="wide", mouth="open", lift=(2, 0), tilt=1),
+               _z(300, arms=("up", "up"), eyes="wide", mouth="open", lift=(0, 2), tilt=-1)],
+    "alert": [_z(220, arms=("up", "wave"), eyes="wide", mouth="open", glyph="!", gx=47, gy=4),
+              _z(220, arms=("wave", "up"), eyes="wide", mouth="open", glyph="!", gx=47, gy=4)],
+}
+
+# He is, as the badge says, benign: the lines make a point of it.
+GORILLA_LINES = {
+    "idle": ["Hi! I'm Bonzo. Unlike a certain other purple gorilla, I'm benign.",
+             "No toolbars. No pop-ups. No funny business.",
+             "I don't track you. I barely track my own bananas.",
+             "This program doesn't phone home. It doesn't even know the number.",
+             "I won't change your homepage. Promise.",
+             "You can read every line of me. I have nothing to hide!",
+             "No ads, no 'click here to win', no upsells. Just a gorilla.",
+             "No fake 'your IP address is being broadcast' alerts here. Ever.",
+             "I never sold your email address. I don't know your email address!",
+             "Ooh ooh ahh ahh! (That's the whole payload.)",
+             "I'm a purple gorilla, not a security risk.",
+             "My only startup item is saying hi.",
+             "I do tell jokes and facts, like the original. Only when you ask, though!",
+             "I won't reset your browser homepage. I don't even know what a homepage is."],
+    "pet": ["Ooh ooh! That tickles!", "Banana-level happiness!",
+            "Keep petting. This is not a trap.", "Ahh ahh! Again!"],
+    "treat": ["Banana! Thank you!", "A banana! I'd scan it for malware, but it's a banana.",
+              "Nom nom! No strings attached!"],
+    "wake": ["Ooh? I was just resting. Not scanning anything!",
+             "Five more minutes... and no, I'm not phoning home."],
+    "pickup": ["Hey! I'm not a toolbar!", "Whoa! Ooh ooh!", "Put me down gently! I'm benign!"],
+    "drop": ["I'll stay right here. I won't pop up anywhere else.",
+             "No hidden startup entries, just this spot.", "Nice spot. Thank you!"],
+    "play": ["Ooh ooh ahh ahh!", "Chest-thumping time! Benign chest-thumping."],
+    "bye": ["Bye! I'll leave nothing behind. Not even a registry key!"],
+    "tell": ["The original ran on Microsoft Agent technology and started with Peedy, a green "
+             "parrot, as its default character. The gorilla came later, in 2000.",
+             "The original purple-gorilla assistant came out in 1999 and was discontinued in "
+             "2004. I'm nothing like it. I'm benign!",
+             "Consumer Reports called the original spyware in 2002. This one has no network "
+             "code at all.",
+             "Your reminders are saved in a small file on your own computer, and nowhere else.",
+             "Tip: Ctrl-S (or Cmd-S) saves your work. Do it now. I'll guard the bananas.",
+             "PC World readers once voted the original one of the most annoying tech products. "
+             "I promise to be only mildly annoying."],
+}
+
 CHARACTERS = {
     "kitten": Character("kitten", "Stripes", (56, 42), 3, _kitten_render, KITTEN_ANIMS,
                         KITTEN_LINES, flips=True, glyph_at=(46, 3), play="chase"),
@@ -1285,7 +1515,10 @@ CHARACTERS["toast"] = Character("toast", "Toasty", (52, 62), 3, _toast_render, T
                                 TOAST_LINES, flips=False, glyph_at=(43, 3), play="dance")
 CHARACTERS["germ"] = Character("germ", "Germy", (64, 44), 3, _germ_render, GERM_ANIMS,
                                GERM_LINES, flips=True, glyph_at=(54, 3), play="chase")
+CHARACTERS["gorilla"] = Character("gorilla", "Bonzo", (56, 64), 3, _gorilla_render, GORILLA_ANIMS,
+                                  GORILLA_LINES, flips=False, glyph_at=(47, 3), play="dance")
 CHARACTERS["girl"].outline = G_OUT
+CHARACTERS["gorilla"].outline = Z_OUT
 CHARACTERS["germ"].outline = B_OUT
 CHARACTERS["toast"].outline = T_OUT
 
@@ -2367,6 +2600,6 @@ if __name__ == "__main__":
     if ru.handle_app_args(sys.argv[1:], __file__, **APP_OPTIONS):
         sys.exit()
     SOLID = "--solid" in sys.argv[1:]
-    given = [{"kana": "girl", "stripes": "kitten"}.get(a, a) for a in sys.argv[1:] if not a.startswith("-")]
+    given = [{"kana": "girl", "stripes": "kitten", "bonzo": "gorilla"}.get(a, a) for a in sys.argv[1:] if not a.startswith("-")]
     main(next((a for a in given if a not in CHARACTERS), None),
          next((a for a in given if a in CHARACTERS), None))

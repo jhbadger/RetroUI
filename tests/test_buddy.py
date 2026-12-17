@@ -157,7 +157,34 @@ def test_germy_binary_fission_and_endospore():
 
 def test_the_girl_is_called_kana():
     assert db.CHARACTERS["girl"].title == "Kana"
-    assert [c.title for c in db.CHARACTERS.values()] == ["Stripes", "Kana", "Toasty", "Germy"]
+    assert [c.title for c in db.CHARACTERS.values()] == ["Stripes", "Kana", "Toasty", "Germy", "Bonzo"]
+
+
+def test_bonzo_is_a_purple_gorilla_who_says_he_is_benign():
+    ch = db.CHARACTERS["gorilla"]
+    assert ch.title == "Bonzo" and not ch.flips
+    pm = ch.draw({}, 1)
+    colours = {c for r in pm.rows for c in r if c}
+    for c in (db.Z_FUR, db.Z_FACE, db.Z_BADGE, db.Z_EYE):
+        assert c in colours
+    r, g, b = db.Z_FUR
+    assert b > g and r > g                                   # purple, not grey or brown
+    assert db.Z_BANANA not in colours
+    assert db.Z_BANANA in {c for row in ch.draw({"banana": 3, "arms": ("mouth", "mouth")}, 1).rows
+                           for c in row}
+    lines = ch.lines["idle"] + ch.lines["tell"]
+    assert sum("benign" in line.lower() for line in lines) >= 2
+    for needed in ("idle", "pet", "treat", "wake", "pickup", "drop", "play", "bye", "tell"):
+        assert ch.lines[needed]
+    sizes = [sum(1 for row in ch.draw({"banana": n, "arms": ("mouth", "mouth")}, 1).rows
+                 for c in row if c == db.Z_BANANA) for n in (3, 2, 1)]
+    assert sizes[0] > sizes[1] > sizes[2] > 0
+
+
+def test_every_character_has_lines_for_every_occasion():
+    for ch in db.CHARACTERS.values():
+        for occasion in ("idle", "pet", "treat", "wake", "pickup", "drop", "play", "bye", "tell"):
+            assert ch.lines.get(occasion), (ch.key, occasion)
 
 
 # --- behaviour -----------------------------------------------------------------------
