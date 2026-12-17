@@ -66,6 +66,7 @@ DEMOS = [
     ("Jigsaw", "demo_jigsaw.py", (".sav",)),
     ("Desktop Buddy", "demo_buddy.py", ()),
     ("Calculator", "demo_calculator.py", ()),
+    ("Clock", "demo_clock.py", ()),
     ("Slide Rule", "demo_sliderule.py", ()),
     ("Abacus", "demo_abacus.py", ()),
     ("About This Computer", "demo_sysinfo.py", ()),

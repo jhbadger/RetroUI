@@ -192,6 +192,7 @@ demo_genome.py              GenBank genome viewer: circular map, detail strip, f
 demo_teletext.py            Viewdata / Teletext client for the CEEFAX service: Mode 7 mosaics, flashing, double height
 demo_calculator.py          calculator: basic, scientific, or scientific RPN (View / Settings)
 demo_settings.py            Control Panels: theme with live preview, desktop pattern and colour, fonts, and the options the programs remember
+demo_clock.py               Clock: 6 digital styles (LED, LCD, VFD, flip, binary, words) and 5 analog (alarm clock, grandfather, station, Roman, modern), alarms, timer
 demo_abacus.py              Abacus: soroban and suanpan, place values shown, step-by-step add/subtract lessons, practice
 demo_sliderule.py           Slide Rule: a working Mannheim rule (K A B CI C D L S T ST), hairline readings, guided set-ups
 demo_iconedit.py            Icon Editor: draw 16/24/32-pixel icons, preview on the plate, edit an ICON in a program's source
@@ -215,6 +216,7 @@ tests/test_buddy.py         Desktop Buddy: pixel drawing, both characters' frame
 tests/test_calculator.py    the calculator engine (all three modes) and its key layouts
 tests/test_settings.py      Control Panels: settings model, validation, reset, panels
 tests/test_appearance.py    desktop pattern / colour and font settings
+tests/test_clock.py            Clock: telling the time, alarms and snooze, synthesised sounds, every face, the window
 tests/test_abacus.py          Abacus: bead rules, number words, add/subtract lessons, geometry, practice
 tests/test_sliderule.py       Slide Rule: scales and ticks, readings, set-up helpers, mouse and keys
 tests/test_iconedit.py       Icon Editor: drawing algorithms, document, pixel_art code in and out
