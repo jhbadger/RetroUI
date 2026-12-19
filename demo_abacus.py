@@ -516,10 +516,12 @@ class AbacusCanvas(tk.Canvas):
         tag = "rod%d" % r
         if r == self.selected or r == self.marked:
             colour = "#ffe08a" if r == self.marked else "#e3cf9c"
-            self.create_rectangle(x - GAP // 2 + 3, L.heaven_top - 2, x + GAP // 2 - 3,
-                                  L.frame_bottom - FRAME_PAD + 2, fill=colour, outline="", tags=tag)
-            self.create_line(x, L.heaven_top - 2, x, L.frame_bottom - FRAME_PAD + 2, fill=ROD,
-                             width=3, tags=tag)
+            # shade the two beds only, so the beam (and its unit dot) stays whole
+            for top, bottom in ((L.heaven_top - 1, L.beam_top),
+                                (L.earth_top, L.frame_bottom - FRAME_PAD + 1)):
+                self.create_rectangle(x - GAP // 2 + 3, top, x + GAP // 2 - 3, bottom,
+                                      fill=colour, outline="", tags=tag)
+                self.create_line(x, top, x, bottom, fill=ROD, width=3, tags=tag)
         for i in range(L.heaven):
             on = i < a.h[r]
             self.bead(x, L.heaven_y(i, on), on, 5, tag)
