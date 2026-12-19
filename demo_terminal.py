@@ -78,6 +78,9 @@ ICON = ru.Icon.pixel_art([
 APP_OPTIONS = dict(name="RetroUI Terminal", icon=ICON)
 
 COLS, ROWS = 80, 24
+# the answer to XTVERSION (CSI > q); picture programs such as timg pick the kitty
+# graphics protocol when the name says "kitty"
+XTVERSION = "RetroUI Terminal (kitty graphics)"
 # colour schemes: name -> (title, background, foreground, selection, selected text);
 # "theme" uses the current RetroUI theme's text colours
 SCHEMES = {
@@ -908,6 +911,8 @@ class Screen:
         if priv:
             if priv == ">" and final == "c":
                 self._say("\x1b[>0;0;0c")
+            elif priv == ">" and final == "q":         # XTVERSION: who we are
+                self._say("\x1bP>|%s\x1b\\" % XTVERSION)
             return
         if inter:
             if inter == "!" and final == "p":          # soft reset

@@ -885,6 +885,12 @@ def test_file_transmission(tmp_path):
     assert s.replies[-1].startswith(b"\x1b_Gi=4;EINVAL")
 
 
+def test_xtversion_names_the_terminal_and_kitty_graphics():
+    s = gscreen()
+    s.feed("\x1b[>q\x1b[>0q")
+    assert s.replies == [b"\x1bP>|RetroUI Terminal (kitty graphics)\x1b\\"] * 2
+
+
 def test_pixel_size_reports():
     s = gscreen(cols=80, rows=24)
     s.feed("\x1b[14t\x1b[16t")
