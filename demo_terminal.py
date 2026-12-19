@@ -7,8 +7,10 @@ xterm to run full-screen programs (vim, less, top, htop, nano, tmux...):
 colours (16, 256 and true colour), cursor addressing, scroll regions, the
 alternate screen, bracketed paste and so on.  Programs that ask for the mouse
 (emacs with xterm-mouse-mode, vim with `set mouse=a`, tmux, htop, mc...) get
-clicks, drags and the wheel; hold Shift to select text instead.  Not supported:
-Sixel and the like.
+clicks, drags and the wheel; hold Shift to select text instead.  Pictures sent
+with the kitty graphics protocol are shown inline (``chafa -f kitty``, ``timg
+-pk``, or ``demo_terminal.py --icat FILE`` from inside the terminal); Sixel is
+not supported.
 
 Cmd+C / Cmd+V copy and paste (Ctrl+Shift+C / Ctrl+Shift+V off macOS, where
 plain Ctrl+C has to reach the shell).  Select text with the mouse; the Font
@@ -16,24 +18,31 @@ menu makes the text bigger or smaller.  Needs a Unix-like system (macOS,
 Linux, BSD) for the pseudo-terminal.
 
     python3 demo_terminal.py [theme] [--shell /bin/zsh] [--cwd DIR]
+    python3 demo_terminal.py --icat PICTURE.png ...  # show pictures in this terminal
     python3 demo_terminal.py --build-app [DIR]     # macOS "RetroUI Terminal.app"
 """
 
+import base64
+import binascii
 import codecs
+import math
 import os
 import queue
 import re
 import signal
+import struct
 import subprocess
 import sys
 import threading
+import tempfile
 import unicodedata
+import zlib
+from fractions import Fraction
 from functools import lru_cache
 
 try:
     import fcntl
     import pty
-    import struct
     import termios
     HAVE_PTY = True
 except ImportError:                      # Windows
@@ -95,7 +104,7 @@ DEC_GRAPHICS = dict(zip("`abcdefghijklmnopqrstuvwxyz{|}~",
                         "◆▒␉␌␍␊°±␤␋┘┐┌└┼⎺⎻─⎼⎽├┤┴┬│≤≥π≠£·"))
 
 _PRINTABLE = re.compile(r"[^\x00-\x1f\x7f]+")
-GROUND, ESC, CSI, OSC, OSC_ESC, CHARSET, SKIP1, STRING, STRING_ESC = range(9)
+GROUND, ESC, CSI, OSC, OSC_ESC, CHARSET, SKIP1, STRING, STRING_ESC, APC, APC_ESC = range(11)
 
 
 @lru_cache(maxsize=4096)
@@ -115,6 +124,91 @@ def _int(s, default=0):
         return default
 
 
+# ---- kitty graphics protocol ------------------------------------------------
+# https://sw.kovidgoyal.net/kitty/graphics-protocol/  Programs send pictures as
+# ESC _ G key=value,... ; base64 payload ESC \ .  The screen keeps the pictures
+# (always as PNG, which Tk reads natively) and where they are placed; the view
+# draws them over the text.
+APC_MAX = 64 << 20                 # biggest escape sequence we will collect
+IMAGE_MAX = 200 << 20              # biggest decoded picture (bytes)
+IMAGES_TOTAL = 320 << 20           # all pictures kept, before the oldest unused go
+PNG_SIG = b"\x89PNG\r\n\x1a\n"
+
+
+def png_size(data):
+    """(width, height) of PNG data, or None if it isn't PNG."""
+    if len(data) < 24 or not data.startswith(PNG_SIG) or data[12:16] != b"IHDR":
+        return None
+    w, h = struct.unpack(">II", data[16:24])
+    return (w, h) if w and h else None
+
+
+def png_encode(width, height, raw, alpha):
+    """Raw 8-bit RGB or RGBA rows -> PNG bytes."""
+    stride = width * (4 if alpha else 3)
+    rows = b"".join(b"\0" + raw[i:i + stride] for i in range(0, stride * height, stride))
+
+    def chunk(kind, body):
+        return (struct.pack(">I", len(body)) + kind + body
+                + struct.pack(">I", zlib.crc32(kind + body) & 0xffffffff))
+    ihdr = struct.pack(">IIBBBBB", width, height, 8, 6 if alpha else 2, 0, 0, 0)
+    return (PNG_SIG + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(rows, 6))
+            + chunk(b"IEND", b""))
+
+
+class GraphicsError(Exception):
+    """A kitty graphics command we can't carry out: str() is the reply, e.g.
+    "ENOENT:no such image"."""
+
+
+def parse_graphics(body):
+    """"a=T,f=100,i=3;payload" -> ({"a": "T", "f": 100, "i": 3}, "payload")."""
+    control, _, payload = body.partition(";")
+    keys = {}
+    for item in control.split(","):
+        k, eq, v = item.partition("=")
+        if not eq or len(k) != 1:
+            continue
+        if v.lstrip("-").isdigit():
+            keys[k] = int(v)
+        else:
+            keys[k] = v
+    return keys, payload
+
+
+def kitty_escape(keys, payload=b""):
+    """A kitty graphics escape sequence (str) from keys and raw payload bytes."""
+    control = ",".join("%s=%s" % kv for kv in keys.items())
+    data = base64.standard_b64encode(payload).decode("ascii")
+    return "\x1b_G%s%s%s\x1b\\" % (control, ";" if data else "", data)
+
+
+class KittyImage:
+    """A picture the program sent: PNG bytes and its size in pixels."""
+    __slots__ = ("id", "number", "png", "width", "height", "serial")
+
+    def __init__(self, id, number, png, width, height, serial):
+        self.id, self.number, self.png = id, number, png
+        self.width, self.height, self.serial = width, height, serial
+
+
+class Placement:
+    """Where a picture is shown: anchored at a cell (row ``y`` counts from the
+    top of the screen and goes negative into the scrollback), ``cols`` x ``rows``
+    cells, drawn ``px`` pixels big (at a ``cell`` size of (width, height))."""
+    __slots__ = ("image", "pid", "x", "y", "cols", "rows", "src", "offset", "px",
+                 "cell", "z", "serial")
+
+    def __init__(self, image, pid, x, y, cols, rows, src, offset, px, cell, z, serial):
+        self.image, self.pid, self.x, self.y = image, pid, x, y
+        self.cols, self.rows, self.src, self.offset = cols, rows, src, offset
+        self.px, self.cell, self.z, self.serial = px, cell, z, serial
+
+    def covers(self, x=None, y=None):
+        return ((x is None or self.x <= x < self.x + self.cols)
+                and (y is None or self.y <= y < self.y + self.rows))
+
+
 class Screen:
     """A character-cell screen with a cursor and scrollback, driven by the
     escape sequences an xterm-compatible terminal understands.
@@ -131,6 +225,9 @@ class Screen:
         self.on_title = None
         self.title = ""
         self.epoch = 0                    # bumped when the view must redraw it all
+        self.cell_px = (8, 16)            # pixel size of a cell, set by the view
+        self.graphics = 0                 # bumped when pictures come, go or move
+        self._serial = 0
         self.reset()
 
     # ---- state ------------------------------------------------------------
@@ -159,6 +256,12 @@ class Screen:
         self._buf = ""
         self._last = " "
         self._cs_target = 0
+        self.images = {}                  # kitty graphics: id -> KittyImage
+        self.placements = []              # ...and where they are on this screen
+        self.main_placements = None       # the main screen's, while on the alt one
+        self._apc, self._apc_len = [], 0
+        self._chunks = None               # (keys, [payload, ...]) of a picture in parts
+        self.graphics += 1
 
     def _blank(self):
         bg = self.attr[1]
@@ -206,11 +309,14 @@ class Screen:
                 if not self.alt:
                     self._push_scrollback(line)
                 self.y = max(0, self.y - 1)
+                self._move_placements(self.placements, 0, len(self.lines), -1,
+                                      keep_above=not self.alt)
         while len(self.lines) < rows:
             self.lines.append(self._blank_line())
         if self.main_lines is not None:
             while len(self.main_lines) > rows:
                 self.main_lines.pop(0)
+                self._move_placements(self.main_placements, 0, len(self.main_lines), -1)
             while len(self.main_lines) < rows:
                 self.main_lines.append(self._blank_line())
         self.rows = rows
@@ -226,6 +332,20 @@ class Screen:
         i, n = 0, len(text)
         while i < n:
             st = self._state
+            if st == APC:                       # a picture: take it in big slices
+                j = text.find("\x1b", i)
+                k = text.find("\x07", i)
+                end = n if j < 0 and k < 0 else min(x for x in (j, k) if x >= 0)
+                if self._apc_len <= APC_MAX:
+                    self._apc.append(text[i:end])
+                    self._apc_len += end - i
+                if end < n:
+                    if text[end] == "\x07":
+                        self._apc_done()
+                    else:
+                        self._state = APC_ESC
+                i = end + 1
+                continue
             if st == GROUND:
                 m = _PRINTABLE.match(text, i)
                 if m:
@@ -278,6 +398,11 @@ class Screen:
                     self._state = GROUND
             elif st == STRING_ESC:
                 self._state = GROUND
+            elif st == APC_ESC:
+                self._apc_done()
+                if c != "\\":
+                    self._state = ESC
+                    i -= 1
 
     # ---- characters -------------------------------------------------------
     def _print(self, s):
@@ -356,6 +481,27 @@ class Screen:
         self.pushed += 1
         if len(self.scrollback) > self.max_scrollback:
             del self.scrollback[0]
+            if self.placements:                  # pictures that scrolled out of the history
+                self._drop(p for p in self.placements
+                           if p.y + p.rows <= -len(self.scrollback))
+
+    def _move_placements(self, placements, top, end, dy, keep_above=False):
+        """Rows top..end-1 moved by dy: pictures anchored there go with them;
+        those pushed out of the rows go too, unless (keep_above) they went up
+        into the scrollback, whose own pictures then move up too."""
+        if not placements:
+            return
+        gone = []
+        for p in placements:
+            if keep_above and p.y < top:
+                p.y += dy
+            elif top <= p.y < end:
+                p.y += dy
+                if p.y >= end or (p.y < top and not keep_above):
+                    gone.append(p)
+        if gone:
+            self._drop(gone, placements)
+        self.graphics += 1
 
     def _scroll_up(self, n):
         n = min(n, self.bottom - self.top + 1)
@@ -365,6 +511,8 @@ class Screen:
                 self._push_scrollback(line)
             self.lines.insert(self.bottom, self._blank_line())
         self.dirty.update(range(self.top, self.bottom + 1))
+        self._move_placements(self.placements, self.top, self.bottom + 1, -n,
+                              keep_above=self.top == 0 and not self.alt)
 
     def _scroll_down(self, n):
         n = min(n, self.bottom - self.top + 1)
@@ -372,6 +520,7 @@ class Screen:
             self.lines.pop(self.bottom)
             self.lines.insert(self.top, self._blank_line())
         self.dirty.update(range(self.top, self.bottom + 1))
+        self._move_placements(self.placements, self.top, self.bottom + 1, n)
 
     def _insert_lines(self, n):
         if not self.top <= self.y <= self.bottom:
@@ -381,6 +530,7 @@ class Screen:
             self.lines.pop(self.bottom)
             self.lines.insert(self.y, self._blank_line())
         self.dirty.update(range(self.y, self.bottom + 1))
+        self._move_placements(self.placements, self.y, self.bottom + 1, n)
         self.x, self.wrap_pending = 0, False
 
     def _delete_lines(self, n):
@@ -391,6 +541,7 @@ class Screen:
             self.lines.pop(self.y)
             self.lines.insert(self.bottom, self._blank_line())
         self.dirty.update(range(self.y, self.bottom + 1))
+        self._move_placements(self.placements, self.y, self.bottom + 1, -n)
         self.x, self.wrap_pending = 0, False
 
     # ---- erasing ----------------------------------------------------------
@@ -415,8 +566,10 @@ class Screen:
         elif mode == 2:
             for y in range(self.rows):
                 self._erase(y, 0, self.cols)
+            self._drop(p for p in self.placements if p.y + p.rows > 0)
         elif mode == 3:
             self.clear_scrollback()
+            self._drop(p for p in self.placements if p.y < 0)
 
     def _erase_line(self, mode):
         if mode == 0:
@@ -433,7 +586,9 @@ class Screen:
             self._state, self._buf = CSI, ""
         elif c == "]":
             self._state, self._buf = OSC, ""
-        elif c in "P^_X":
+        elif c == "_":
+            self._state, self._apc, self._apc_len = APC, [], 0
+        elif c in "P^X":
             self._state = STRING
         elif c in "()*+":
             self._state, self._cs_target = CHARSET, 1 if c == ")" else 0
@@ -466,6 +621,265 @@ class Screen:
             self.title = arg
             if self.on_title:
                 self.on_title(arg)
+
+    # ---- kitty graphics ---------------------------------------------------
+    def _apc_done(self):
+        self._state = GROUND
+        too_big = self._apc_len > APC_MAX
+        body = "".join(self._apc) if not too_big else self._apc[0][:4096]
+        self._apc, self._apc_len = [], 0
+        if not body.startswith("G"):
+            return
+        if too_big:
+            self._chunks = None
+            self._graphics_reply(parse_graphics(body[1:])[0], "EFBIG:too much data")
+            return
+        self._graphics(body[1:])
+
+    def _graphics(self, body):
+        keys, payload = parse_graphics(body)
+        if self._chunks is not None:                 # the next part of a picture
+            first, parts = self._chunks
+            parts.append(payload)
+            if keys.get("m") == 1:
+                if sum(map(len, parts)) > APC_MAX:
+                    self._chunks = None
+                    self._graphics_reply(first, "EFBIG:too much data")
+                return
+            self._chunks = None
+            if "q" in keys:
+                first["q"] = keys["q"]
+            keys, payload = first, "".join(parts)
+        elif keys.get("m") == 1 and keys.get("a", "t") in "tTq":
+            self._chunks = (keys, [payload])
+            return
+        try:
+            if self._graphics_command(keys, payload):
+                self._graphics_reply(keys, "OK")
+        except GraphicsError as e:
+            self._graphics_reply(keys, str(e))
+
+    def _graphics_reply(self, keys, message):
+        quiet = keys.get("q", 0)
+        if quiet >= 2 or (quiet == 1 and message == "OK"):
+            return
+        ids = ["%s=%d" % (k, keys[k]) for k in "iIp"
+               if isinstance(keys.get(k), int) and keys[k]]
+        if ids and (keys.get("i") or keys.get("I")):
+            self._say("\x1b_G%s;%s\x1b\\" % (",".join(ids), message))
+
+    def _graphics_command(self, keys, payload):
+        """Carry out one command; True if it earns an "OK"."""
+        action = keys.get("a", "t")
+        if action == "d":
+            self._graphics_delete(keys)
+            return False
+        if action in ("t", "T", "q"):
+            image = self._load_image(keys, payload)
+            if action == "q":
+                return True
+            self._store(image)
+            if keys.get("I"):                        # tell the program the id we chose
+                keys["i"] = image.id
+            if action == "T":
+                self._put(image, keys)
+            return True
+        if action == "p":
+            self._put(self._find_image(keys), keys)
+            return True
+        if action in ("f", "a", "c"):
+            raise GraphicsError("EINVAL:animation is not supported")
+        raise GraphicsError("EINVAL:unknown action %s" % action)
+
+    def _find_image(self, keys):
+        if keys.get("i"):
+            image = self.images.get(keys["i"])
+        elif keys.get("I"):
+            found = [im for im in self.images.values() if im.number == keys["I"]]
+            image = max(found, key=lambda im: im.serial) if found else None
+        else:
+            image = None
+        if image is None:
+            raise GraphicsError("ENOENT:no such image")
+        if keys.get("I"):
+            keys["i"] = image.id
+        return image
+
+    def _load_image(self, keys, payload):
+        """Decode a transmitted picture into a KittyImage (not yet stored)."""
+        try:
+            data = base64.b64decode(payload + "=" * (-len(payload) % 4))
+        except (binascii.Error, ValueError):
+            raise GraphicsError("EINVAL:bad base64 data") from None
+        medium = keys.get("t", "d")
+        if medium in ("f", "t"):
+            data = self._read_file(data.decode("utf-8", "replace"), keys, medium == "t")
+        elif medium != "d":
+            raise GraphicsError("EINVAL:transmission medium %s is not supported" % medium)
+        if keys.get("o") == "z":
+            try:
+                z = zlib.decompressobj()
+                data = z.decompress(data, IMAGE_MAX)
+            except zlib.error:
+                raise GraphicsError("EINVAL:bad zlib data") from None
+            if z.unconsumed_tail:
+                raise GraphicsError("EFBIG:picture too big")
+        fmt = keys.get("f", 32)
+        if fmt == 100:
+            size = png_size(data)
+            if size is None:
+                raise GraphicsError("EBADPNG:not a PNG")
+            w, h = size
+            png = data
+        elif fmt in (24, 32):
+            w, h, depth = keys.get("s", 0), keys.get("v", 0), fmt // 8
+            if not (isinstance(w, int) and isinstance(h, int) and w > 0 and h > 0):
+                raise GraphicsError("EINVAL:width and height (s, v) are needed")
+            if len(data) < w * h * depth:
+                raise GraphicsError("ENODATA:need %d bytes, got %d" % (w * h * depth, len(data)))
+            png = None
+        else:
+            raise GraphicsError("EINVAL:unknown format %s" % fmt)
+        if w * h * 4 > IMAGE_MAX:
+            raise GraphicsError("EFBIG:picture too big")
+        if png is None:
+            png = png_encode(w, h, data[:w * h * depth], fmt == 32)
+        if keys.get("i"):
+            image_id = keys["i"]
+        else:
+            image_id = max(self.images, default=0x7fff0000) + 1
+        self._serial += 1
+        return KittyImage(image_id, keys.get("I", 0), png, w, h, self._serial)
+
+    def _read_file(self, path, keys, temporary):
+        real = os.path.realpath(path)
+        if real.startswith(("/proc/", "/sys/", "/dev/")) or not os.path.isfile(real):
+            raise GraphicsError("EBADF:not a regular file")
+        try:
+            with open(real, "rb") as f:
+                f.seek(max(0, keys.get("O", 0)))
+                size = keys.get("S", 0)
+                data = f.read(size if size > 0 else IMAGE_MAX + 1)
+        except OSError as e:
+            raise GraphicsError("EBADF:%s" % e.strerror) from None
+        if temporary and "tty-graphics-protocol" in real and real.startswith(
+                (os.path.realpath(tempfile.gettempdir()), "/tmp/", "/private/tmp/",
+                 "/var/tmp/", "/dev/shm/")):
+            try:
+                os.unlink(real)
+            except OSError:
+                pass
+        return data
+
+    def _store(self, image):
+        old = self.images.get(image.id)
+        if old is not None:                          # a new picture under an old id
+            self._drop(p for p in self.placements if p.image == image.id)
+            if self.main_placements:
+                self._drop((p for p in self.main_placements if p.image == image.id),
+                           self.main_placements)
+        self.images[image.id] = image
+        total = sum(len(im.png) for im in self.images.values())
+        if total > IMAGES_TOTAL:                     # forget the oldest unused pictures
+            used = self._used_images()
+            for im in sorted(self.images.values(), key=lambda im: im.serial):
+                if total <= IMAGES_TOTAL:
+                    break
+                if im.id not in used and im is not image:
+                    total -= len(im.png)
+                    del self.images[im.id]
+
+    def _used_images(self):
+        return {p.image for p in self.placements + (self.main_placements or [])}
+
+    def _put(self, image, keys):
+        if keys.get("U"):
+            raise GraphicsError("EINVAL:unicode placeholders are not supported")
+        cw, ch = self.cell_px
+        x0 = max(0, min(image.width - 1, keys.get("x", 0)))
+        y0 = max(0, min(image.height - 1, keys.get("y", 0)))
+        sw = keys.get("w", 0) or image.width - x0
+        sh = keys.get("h", 0) or image.height - y0
+        sw, sh = max(1, min(sw, image.width - x0)), max(1, min(sh, image.height - y0))
+        ox = max(0, min(cw - 1, keys.get("X", 0)))
+        oy = max(0, min(ch - 1, keys.get("Y", 0)))
+        c, r = max(0, keys.get("c", 0)), max(0, keys.get("r", 0))
+        if c and r:
+            dw, dh = c * cw, r * ch
+        elif c:
+            dw = c * cw
+            dh = max(1, round(sh * dw / sw))
+        elif r:
+            dh = r * ch
+            dw = max(1, round(sw * dh / sh))
+        else:
+            dw, dh = sw, sh
+        cols = c or max(1, math.ceil((dw + ox) / cw))
+        rows = r or max(1, math.ceil((dh + oy) / ch))
+        pid = keys.get("p", 0)
+        if pid:
+            self._drop(p for p in self.placements if p.image == image.id and p.pid == pid)
+        self._serial += 1
+        self.placements.append(Placement(image.id, pid, self.x, self.y, cols, rows,
+                                         (x0, y0, sw, sh), (ox, oy), (dw, dh), (cw, ch),
+                                         keys.get("z", 0), self._serial))
+        self.graphics += 1
+        if keys.get("C") != 1:                       # the cursor goes past the picture
+            self.wrap_pending = False
+            for _ in range(rows - 1):
+                self._linefeed()
+            self.x += cols
+            if self.x >= self.cols:
+                self.x = 0
+                self._linefeed()
+
+    def _graphics_delete(self, keys):
+        what = keys.get("d", "a")
+        what = what if isinstance(what, str) and what else "a"
+        free, what = what.isupper(), what.lower()
+        P = self.placements
+        x, y = keys.get("x", 0) - 1, keys.get("y", 0) - 1
+        freeing = set()
+        if what == "a":
+            victims = [p for p in P if p.y + p.rows > 0]
+        elif what in ("i", "n"):
+            try:
+                image = self._find_image({"i": keys.get("i")} if what == "i"
+                                         else {"I": keys.get("I")})
+            except GraphicsError:
+                return
+            pid = keys.get("p", 0)
+            victims = [p for p in P if p.image == image.id and (not pid or p.pid == pid)]
+            freeing.add(image.id)
+        elif what == "c":
+            victims = [p for p in P if p.covers(self.x, self.y)]
+        elif what in ("p", "q"):
+            victims = [p for p in P if p.covers(x, y)
+                       and (what == "p" or p.z == keys.get("z", 0))]
+        elif what == "x":
+            victims = [p for p in P if p.covers(x=x)]
+        elif what == "y":
+            victims = [p for p in P if p.covers(y=y)]
+        elif what == "z":
+            victims = [p for p in P if p.z == keys.get("z", 0)]
+        elif what == "r":
+            victims = [p for p in P if keys.get("x", 0) <= p.image <= keys.get("y", 0)]
+        else:
+            return
+        self._drop(victims)
+        if free:
+            used = self._used_images()
+            for image_id in freeing | {p.image for p in victims}:
+                if image_id not in used:
+                    self.images.pop(image_id, None)
+
+    def _drop(self, victims, placements=None):
+        """Take placements off the screen (or off ``placements``)."""
+        placements = self.placements if placements is None else placements
+        victims = set(victims)
+        if victims:
+            placements[:] = [p for p in placements if p not in victims]
+            self.graphics += 1
 
     def _save_cursor(self):
         self.saved = (self.x, self.y, self.attr, self.wrap_pending,
@@ -584,6 +998,11 @@ class Screen:
             self._say("\x1b[?1;2c")
         elif final == "t" and p0 == 18:
             self._say("\x1b[8;%d;%dt" % (self.rows, self.cols))
+        elif final == "t" and p0 == 14:            # text area in pixels
+            cw, ch = self.cell_px
+            self._say("\x1b[4;%d;%dt" % (self.rows * ch, self.cols * cw))
+        elif final == "t" and p0 == 16:            # a cell in pixels
+            self._say("\x1b[6;%d;%dt" % (self.cell_px[1], self.cell_px[0]))
 
     def _set_private(self, mode, on):
         if mode == 1:
@@ -621,6 +1040,8 @@ class Screen:
         if self.alt:
             return
         self.main_lines, self.alt = self.lines, True
+        self.main_placements, self.placements = self.placements, []
+        self.graphics += 1
         self.lines = [self._blank_line() for _ in range(self.rows)]
         self.top, self.bottom = 0, self.rows - 1
         self.dirty = set(range(self.rows))
@@ -629,6 +1050,8 @@ class Screen:
         if not self.alt:
             return
         self.lines, self.main_lines, self.alt = self.main_lines, None, False
+        self.placements, self.main_placements = self.main_placements or [], None
+        self.graphics += 1
         self.top, self.bottom = 0, self.rows - 1
         self.dirty = set(range(self.rows))
 
@@ -870,13 +1293,14 @@ class PtySession:
     """
 
     def __init__(self, shell=None, args=(), cwd=None, cols=COLS, rows=ROWS, login=True,
-                 env=None):
+                 env=None, xpixels=0, ypixels=0):
         if not HAVE_PTY:
             raise OSError("terminal windows need a Unix-like system")
         self.shell = shell or default_shell()
         master, slave = pty.openpty()
         try:
-            fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", rows, cols, 0, 0))
+            fcntl.ioctl(slave, termios.TIOCSWINSZ,
+                        struct.pack("HHHH", rows, cols, xpixels, ypixels))
             argv0 = ("-" if login else "") + os.path.basename(self.shell)
             e = dict(os.environ if env is None else env)
             e.update(TERM="xterm-256color", COLORTERM="truecolor", TERM_PROGRAM="RetroUI")
@@ -932,9 +1356,11 @@ class PtySession:
         if not self._closing:
             self._input.put(bytes(data))
 
-    def resize(self, cols, rows):
+    def resize(self, cols, rows, xpixels=0, ypixels=0):
+        """New size in cells, and in pixels (which picture-showing programs use)."""
         try:
-            fcntl.ioctl(self.fd, termios.TIOCSWINSZ, struct.pack("HHHH", rows, cols, 0, 0))
+            fcntl.ioctl(self.fd, termios.TIOCSWINSZ,
+                        struct.pack("HHHH", rows, cols, min(xpixels, 65535), min(ypixels, 65535)))
         except OSError:
             pass
 
@@ -1008,6 +1434,30 @@ def xterm_color(index, palette):
     return "#%02x%02x%02x" % (g, g, g)
 
 
+def make_photo(master, image, src, width, height):
+    """A Tk PhotoImage of part ``src`` (x, y, w, h) of a KittyImage, scaled to
+    about width x height (Tk scales by whole-number ratios only)."""
+    photo = tk.PhotoImage(master=master, format="png",
+                          data=base64.standard_b64encode(image.png).decode("ascii"))
+    x0, y0, sw, sh = src
+    if (x0, y0, sw, sh) != (0, 0, image.width, image.height):
+        part = tk.PhotoImage(master=master, width=sw, height=sh)
+        part.tk.call(part.name, "copy", photo.name, "-from", x0, y0, x0 + sw, y0 + sh)
+        photo = part
+    if (width, height) == (sw, sh):
+        return photo
+    fx = Fraction(width, sw).limit_denominator(12)
+    fy = Fraction(height, sh).limit_denominator(12)
+    if sw * sh * fx.numerator * fy.numerator > 40_000_000:      # too big to zoom first
+        fx = Fraction(1, max(1, round(sw / width))) if width < sw else Fraction(round(width / sw))
+        fy = Fraction(1, max(1, round(sh / height))) if height < sh else Fraction(round(height / sh))
+    if fx.numerator > 1 or fy.numerator > 1:
+        photo = photo.zoom(fx.numerator, fy.numerator)
+    if fx.denominator > 1 or fy.denominator > 1:
+        photo = photo.subsample(fx.denominator, fy.denominator)
+    return photo
+
+
 class Terminal:
     """One terminal window and the shell running in it."""
 
@@ -1063,9 +1513,14 @@ class Terminal:
         t.bind("<FocusOut>", lambda e: self.focus_changed(False))
         t.bind("<Configure>", self.on_configure)
         t.bind("<<Paste>>", lambda e: "break")
+        t.configure(yscrollcommand=self.on_yscroll)
 
         self.screen = Screen(cfg_cols, cfg_rows)
         self.screen.on_title = self.set_title
+        self.screen.cell_px = (cw, lh)
+        self.overlays = {}                    # kitty picture placement -> Label over the text
+        self.photos = {}                      # (picture, crop, size) -> PhotoImage
+        self.drawn_graphics = None
         self.decoder = codecs.getincrementaldecoder("utf-8")("replace")
         self.session = None
         self.exited = False
@@ -1084,7 +1539,8 @@ class Terminal:
 
         try:
             self.session = PtySession(shell=Terminal.shell, cwd=cwd or Terminal.cwd,
-                                      cols=cfg_cols, rows=cfg_rows)
+                                      cols=cfg_cols, rows=cfg_rows,
+                                      xpixels=cfg_cols * cw, ypixels=cfg_rows * lh)
         except OSError as e:
             ru.alert("Can't start a shell:\n%s" % e, title="Terminal", parent=win)
             self.exited = True
@@ -1160,6 +1616,8 @@ class Terminal:
         self._palette = self.palette()
         bg, fg = self.colours()
         self._bg, self._fg = self._hex(bg), self._hex(fg)
+        for lab in getattr(self, "overlays", {}).values():
+            lab.configure(bg=self._bg)
 
     def cursor_tag(self):
         """A solid block while the window has the keyboard, an outline otherwise."""
@@ -1519,11 +1977,15 @@ class Terminal:
         cw, lh = self.metrics()
         cols = max(MIN_COLS, (w - 2 * ix) // cw)
         rows = max(MIN_ROWS, (h - 2 * iy) // lh)
-        if w < 30 or h < 30 or (cols, rows) == (self.screen.cols, self.screen.rows):
+        if w < 30 or h < 30:
             return
+        same = (cols, rows) == (self.screen.cols, self.screen.rows)
+        if same and self.screen.cell_px == (cw, lh):
+            return
+        self.screen.cell_px = (cw, lh)
         self.screen.resize(cols, rows)
         if self.session and not self.exited:
-            self.session.resize(cols, rows)
+            self.session.resize(cols, rows, cols * cw, rows * lh)
         self.render()
 
     # ---- output --------------------------------------------------------------
@@ -1647,6 +2109,8 @@ class Terminal:
         if follow:
             t.yview_moveto(1.0)
         self.follow = False
+        if s.placements or self.overlays:
+            self.place_images()
 
     def sync_scrollback(self):
         s, t = self.screen, self.text
@@ -1686,6 +2150,97 @@ class Terminal:
         self.drawn_epoch, self.drawn_rows = s.epoch, s.rows
         self.full_redraw = False
 
+    # ---- pictures (kitty graphics) -------------------------------------------
+    def on_yscroll(self, first, last):
+        self.view.vbar.set(first, last)
+        if self.overlays:
+            self.place_images()
+
+    def place_images(self):
+        """Put a Label over the text for each picture on the screen (or in the
+        scrollback), lined up with the cells it is anchored to."""
+        s, t = self.screen, self.text
+        live = set(s.placements)
+        for p in [p for p in self.overlays if p not in live]:
+            self.overlays.pop(p).destroy()
+        if not live:
+            self.photos.clear()
+            return
+        try:
+            top = t.index("@0,0")
+            info = t.dlineinfo(top)
+            height = t.winfo_height()
+        except tk.TclError:
+            return
+        if not info:
+            return
+        top_line, lx, ly, lh = int(top.split(".")[0]), info[0], info[1], info[3]
+        cw = self.metrics()[0]
+        base = self.sb_seen - self.sb_first          # widget lines above the screen
+        wanted, fresh = set(), False
+        for p in s.placements:
+            photo, key = self.photo_for(p)
+            if photo is None:
+                continue
+            wanted.add(key)
+            x = lx + p.x * cw + p.offset[0]
+            y = ly + (base + p.y + 1 - top_line) * lh + p.offset[1]
+            lab = self.overlays.get(p)
+            if y + photo.height() <= 0 or y >= height or base + p.y + 1 < 1:
+                if lab is not None and lab.winfo_ismapped():
+                    lab.place_forget()
+                continue
+            if lab is None:
+                lab = tk.Label(t, bd=0, highlightthickness=0, padx=0, pady=0,
+                               bg=self._bg, cursor="arrow")
+                self.forward_mouse(lab)
+                self.overlays[p] = lab
+                fresh = True
+            if getattr(lab, "key", None) != key:
+                lab.configure(image=photo)
+                lab.key, lab.photo = key, photo
+            if getattr(lab, "at", None) != (x, y) or not lab.winfo_ismapped():
+                lab.place(x=x, y=y)
+                lab.at = (x, y)
+        if fresh:                                     # stack by z-index, then age
+            for p in sorted(self.overlays, key=lambda p: (p.z, p.serial)):
+                self.overlays[p].lift()
+        for key in [k for k in self.photos if k not in wanted]:
+            del self.photos[key]
+
+    def photo_for(self, p):
+        """The PhotoImage a placement shows, at the current font size."""
+        image = self.screen.images.get(p.image)
+        if image is None:
+            return None, None
+        cw, ch = self.metrics()
+        dw = max(1, round(p.px[0] * cw / p.cell[0]))
+        dh = max(1, round(p.px[1] * ch / p.cell[1]))
+        key = (image.id, image.serial, p.src, dw, dh)
+        if key not in self.photos:
+            try:
+                self.photos[key] = make_photo(self.text, image, p.src, dw, dh)
+            except tk.TclError:
+                self.photos[key] = None
+        return self.photos[key], key
+
+    def forward_mouse(self, lab):
+        """Clicks and the wheel over a picture go where they would over the text."""
+        def shifted(handler, *args):
+            def call(e):
+                e.x += lab.winfo_x()
+                e.y += lab.winfo_y()
+                return handler(e, *args)
+            return call
+        lab.bind("<MouseWheel>", shifted(self.on_wheel))
+        if sys.platform not in ("darwin", "win32"):
+            lab.bind("<Button-4>", shifted(self.on_wheel, 1))
+            lab.bind("<Button-5>", shifted(self.on_wheel, -1))
+        for n in (1, 2, 3):
+            lab.bind("<Button-%d>" % n, shifted(self.mouse_press, n))
+            lab.bind("<ButtonRelease-%d>" % n, shifted(self.mouse_release, n))
+        lab.bind("<Motion>", shifted(self.mouse_motion))
+
     # ---- windows -------------------------------------------------------------
     def new_window(self):
         cwd = None
@@ -1723,6 +2278,45 @@ class Terminal:
             pass
 
 
+def icat(paths, out=None):
+    """Show PNG pictures in the terminal this runs in, with the kitty graphics
+    protocol, shrunk to the terminal's width.  Returns the number that failed."""
+    out = out or sys.stdout
+    cols = xpix = 0
+    try:
+        _, cols, xpix, _ = struct.unpack("HHHH", fcntl.ioctl(
+            out.fileno(), termios.TIOCGWINSZ, b"\0" * 8))
+    except (OSError, NameError, AttributeError, ValueError):
+        pass
+    failed = 0
+    for path in paths:
+        try:
+            with open(path, "rb") as f:
+                data = f.read()
+        except OSError as e:
+            print("%s: %s" % (path, e.strerror), file=sys.stderr)
+            failed += 1
+            continue
+        size = png_size(data)
+        if size is None:
+            print("%s: not a PNG picture" % path, file=sys.stderr)
+            failed += 1
+            continue
+        keys = {"a": "T", "f": 100, "q": 2}
+        if cols and xpix and size[0] > xpix:
+            keys["c"] = cols
+        b64 = base64.standard_b64encode(data).decode("ascii")
+        parts = [b64[i:i + 4096] for i in range(0, len(b64), 4096)] or [""]
+        for n, part in enumerate(parts):
+            more = 1 if n < len(parts) - 1 else 0
+            control = (",".join("%s=%s" % kv for kv in keys.items()) + ",m=%d" % more
+                       if n == 0 else "m=%d" % more)
+            out.write("\x1b_G%s;%s\x1b\\" % (control, part))
+        out.write("\n")
+        out.flush()
+    return failed
+
+
 def quit_all():
     busy = [t for t in Terminal.terms if t.session and not t.exited and t.session.busy()]
     if busy and not ru.confirm("Programs are still running in %d window%s.\nQuitting will "
@@ -1753,6 +2347,8 @@ def main(theme=None):
 
 if __name__ == "__main__":
     args = sys.argv[1:]
+    if args[:1] == ["--icat"]:
+        sys.exit(1 if icat(args[1:]) else 0)
     if ru.handle_app_args(args, __file__, **APP_OPTIONS):
         sys.exit()
     themes = {n for n, _ in ru.available_themes()}

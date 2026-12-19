@@ -377,6 +377,7 @@ def bare_terminal(cols=12, rows=4, scrollback=5):
     t.mouse_held, t.mouse_last, t.mouse_enabled = {}, None, True
     t.metrics = lambda: (8, 16)
     t.session = Wire()
+    t.overlays, t.photos = {}, {}
     return t
 
 
@@ -708,6 +709,228 @@ def test_window(root, real_tk):
         assert "line200" in term.text.get("1.0", "end")
         term.shutdown()
         assert term not in dt.Terminal.terms
+    finally:
+        dt.Terminal.shell = None
+        for t in list(dt.Terminal.terms):
+            t.shutdown()
+
+
+# ---- kitty graphics ------------------------------------------------------------
+def png(w=20, h=30, alpha=False):
+    return dt.png_encode(w, h, bytes(range(256)) * (w * h * 4 // 256 + 1), alpha)
+
+
+def gscreen(cols=20, rows=6, scrollback=10):
+    s = dt.Screen(cols, rows, scrollback)
+    s.cell_px = (10, 20)
+    s.replies = []
+    s.reply = s.replies.append
+    return s
+
+
+def test_png_helpers():
+    data = png(7, 3, alpha=True)
+    assert dt.png_size(data) == (7, 3)
+    assert dt.png_size(b"GIF89a" + bytes(30)) is None
+    assert dt.parse_graphics("a=T,f=100,i=3,q=-1;abc") == ({"a": "T", "f": 100, "i": 3, "q": -1}, "abc")
+
+
+def test_transmit_and_display_png():
+    s = gscreen()
+    s.feed("ab" + dt.kitty_escape(dict(a="T", f=100, i=7), png(25, 30)) + "cd")
+    assert s.replies == [b"\x1b_Gi=7;OK\x1b\\"]
+    (p,) = s.placements
+    assert (p.image, p.x, p.y, p.cols, p.rows, p.px) == (7, 2, 0, 3, 2, (25, 30))
+    assert (s.x, s.y) == (7, 1)                  # past the picture, on its last row
+    assert s.row_text(1) == "     cd"
+    assert s.images[7].width == 25
+
+
+def test_raw_rgb_and_rgba_become_png():
+    s = gscreen()
+    s.feed(dt.kitty_escape(dict(a="t", f=24, s=4, v=2, i=1), bytes(4 * 2 * 3)))
+    s.feed(dt.kitty_escape(dict(a="t", f=32, s=3, v=3, i=2, o="z"), zlib_compress(bytes(36))))
+    assert dt.png_size(s.images[1].png) == (4, 2) and dt.png_size(s.images[2].png) == (3, 3)
+    assert not s.placements and s.replies == [b"\x1b_Gi=1;OK\x1b\\", b"\x1b_Gi=2;OK\x1b\\"]
+
+
+def zlib_compress(b):
+    import zlib
+    return zlib.compress(b)
+
+
+def test_chunked_transfer_split_across_feeds():
+    s = gscreen()
+    b64 = __import__("base64").standard_b64encode(png(30, 10)).decode()
+    parts = [b64[i:i + 50] for i in range(0, len(b64), 50)]
+    seq = "\x1b_Ga=T,f=100,i=5,q=1,m=1;%s\x1b\\" % parts[0]
+    seq += "".join("\x1b_Gm=1;%s\x1b\\" % p for p in parts[1:-1])
+    seq += "\x1b_Gm=0;%s\x1b\\" % parts[-1]
+    for i in range(0, len(seq), 7):                 # arrives in dribs and drabs
+        s.feed(seq[i:i + 7])
+    assert s.images[5].width == 30 and len(s.placements) == 1
+    assert s.replies == []                          # q=1: no OK
+    assert s.text().strip() == ""                   # none of it leaked as text
+
+
+def test_errors_and_quiet():
+    s = gscreen()
+    s.feed(dt.kitty_escape(dict(a="T", f=100, i=3), b"not a png"))
+    assert s.replies[-1].startswith(b"\x1b_Gi=3;EBADPNG")
+    s.feed(dt.kitty_escape(dict(a="p", i=99)))
+    assert s.replies[-1].startswith(b"\x1b_Gi=99;ENOENT")
+    s.feed(dt.kitty_escape(dict(a="p", i=99, q=2)))
+    s.feed(dt.kitty_escape(dict(a="T", f=100), png()))       # no id: no reply at all
+    assert len(s.replies) == 2 and len(s.placements) == 1
+
+
+def test_query_is_answered_before_device_attributes():
+    s = gscreen()
+    s.feed("\x1b_Gi=31,s=1,v=1,a=q,t=d,f=24;AAAA\x1b\\\x1b[c")
+    assert s.replies == [b"\x1b_Gi=31;OK\x1b\\", b"\x1b[?1;2c"]
+    assert not s.images
+
+
+def test_scaling_with_columns_and_rows():
+    s = gscreen()
+    s.feed(dt.kitty_escape(dict(a="T", f=100, i=1, c=4, C=1), png(20, 30)))
+    p = s.placements[0]
+    assert (p.cols, p.px, p.rows) == (4, (40, 60), 3)        # aspect kept
+    assert (s.x, s.y) == (0, 0)                              # C=1: cursor stays
+    s.feed(dt.kitty_escape(dict(a="p", i=1, c=2, r=5, p=9)))
+    assert s.placements[1].px == (20, 100)
+
+
+def test_put_again_with_the_same_placement_id_moves_it():
+    s = gscreen()
+    s.feed(dt.kitty_escape(dict(a="t", f=100, i=4), png()))
+    s.feed(dt.kitty_escape(dict(a="p", i=4, p=1)))
+    s.feed("\x1b[4;5H" + dt.kitty_escape(dict(a="p", i=4, p=1)))
+    (p,) = s.placements
+    assert (p.x, p.y) == (4, 3)
+
+
+def test_pictures_scroll_into_scrollback_and_out_of_it():
+    s = gscreen(rows=4, scrollback=3)
+    s.feed("\x1b[2;1H" + dt.kitty_escape(dict(a="T", f=100, i=1), png(10, 20)) + "\r\n")
+    assert s.placements[0].y == 1
+    s.feed("x\r\n" * 3)
+    assert s.placements[0].y == -1 and s.pushed == 2
+    s.feed("x\r\n" * 4)
+    assert not s.placements                          # dropped with its line
+
+
+def test_scroll_region_and_inserted_lines():
+    s = gscreen(rows=6)
+    s.feed("\x1b[3;1H" + dt.kitty_escape(dict(a="T", f=100, i=1, C=1), png(10, 20)))
+    s.feed("\x1b[2;5r\x1b[5;1H\n")                  # scroll rows 2-5 up one
+    assert s.placements[0].y == 1
+    s.feed("\x1b[1;1H\x1b[2L")                      # region is reset by r: insert at top
+    s.feed("\x1b[r\x1b[1;1H\x1b[2L")
+    assert s.placements[0].y == 3
+    s.feed("\x1b[1;1H\x1b[5M")
+    assert not s.placements
+
+
+def test_alt_screen_keeps_its_own_pictures():
+    s = gscreen()
+    s.feed(dt.kitty_escape(dict(a="T", f=100, i=1), png()))
+    s.feed("\x1b[?1049h" + dt.kitty_escape(dict(a="p", i=1)))
+    assert len(s.placements) == 1 and len(s.main_placements) == 1
+    s.feed("\x1b[2J")
+    assert not s.placements
+    s.feed("\x1b[?1049l")
+    assert len(s.placements) == 1
+
+
+def test_deleting():
+    s = gscreen()
+    s.feed(dt.kitty_escape(dict(a="t", f=100, i=1), png()))
+    s.feed(dt.kitty_escape(dict(a="t", f=100, i=2), png()))
+    s.feed(dt.kitty_escape(dict(a="p", i=1, C=1)))
+    s.feed("\x1b[1;10H" + dt.kitty_escape(dict(a="p", i=2, C=1)))
+    s.feed(dt.kitty_escape(dict(a="d", d="p", x=11, y=1)))   # the cell under picture 2
+    assert [p.image for p in s.placements] == [1]
+    assert 2 in s.images                               # lowercase keeps the data
+    s.feed(dt.kitty_escape(dict(a="d", d="I", i=2)))
+    assert 2 not in s.images
+    s.feed(dt.kitty_escape(dict(a="d")))
+    assert not s.placements and 1 in s.images
+    s.feed(dt.kitty_escape(dict(a="p", i=1)) + dt.kitty_escape(dict(a="d", d="A")))
+    assert not s.images
+
+
+def test_clear_and_reset_remove_pictures():
+    s = gscreen()
+    s.feed(dt.kitty_escape(dict(a="T", f=100, i=1), png()))
+    s.feed("\x1b[H\x1b[2J")
+    assert not s.placements and s.images
+    s.feed("\x1bc")
+    assert not s.images
+
+
+def test_file_transmission(tmp_path):
+    f = tmp_path / "pic.png"
+    f.write_bytes(png(12, 8))
+    s = gscreen()
+    s.feed(dt.kitty_escape(dict(a="T", f=100, t="f", i=1), str(f).encode()))
+    assert s.images[1].width == 12
+    tmp = tmp_path / "tty-graphics-protocol-x.png"
+    tmp.write_bytes(png(5, 5))
+    s.feed(dt.kitty_escape(dict(a="t", f=100, t="t", i=2), str(tmp).encode()))
+    assert s.images[2].width == 5
+    s.feed(dt.kitty_escape(dict(a="t", f=100, t="f", i=3), b"/dev/zero"))
+    assert s.replies[-1].startswith(b"\x1b_Gi=3;EBADF")
+    s.feed(dt.kitty_escape(dict(a="t", f=100, t="s", i=4), b"name"))
+    assert s.replies[-1].startswith(b"\x1b_Gi=4;EINVAL")
+
+
+def test_pixel_size_reports():
+    s = gscreen(cols=80, rows=24)
+    s.feed("\x1b[14t\x1b[16t")
+    assert s.replies == [b"\x1b[4;480;800t", b"\x1b[6;20;10t"]
+
+
+def test_icat_writes_chunks(tmp_path):
+    import io
+    f = tmp_path / "a.png"
+    f.write_bytes(png(200, 200))
+    out = io.StringIO()
+    assert dt.icat([str(f), str(tmp_path / "missing.png")], out=out) == 1
+    s = gscreen()
+    s.feed(out.getvalue())
+    assert s.images and s.placements[0].px == (200, 200)
+
+
+def test_render_shows_pictures_in_a_real_window(root, real_tk):
+    if not real_tk:
+        pytest.skip("needs real Tk")
+    if not dt.HAVE_PTY:
+        pytest.skip("needs a Unix pty")
+    app = dt.ru.RetroApp(theme="win95")
+    app.quit_on_last_close = False
+    dt.Terminal.shell = "/bin/sh"
+    try:
+        term = dt.Terminal(app, cwd="/")
+        app.root.update()
+        term.screen.feed("\r\nhi " + dt.kitty_escape(dict(a="T", f=100, i=1, c=6), png(40, 40)))
+        term.render()
+        app.root.update()
+        (lab,) = term.overlays.values()
+        assert lab.winfo_ismapped()
+        cw, lh = term.metrics()
+        assert abs(lab.winfo_width() - 6 * cw) <= 6
+        x0 = lab.winfo_x()
+        y0 = lab.winfo_y()
+        term.screen.feed("\r\n" * term.screen.rows)   # scrolls up with the text
+        term.render()
+        app.root.update()
+        assert term.screen.placements[0].y < 1
+        assert lab.winfo_y() < y0 and lab.winfo_x() == x0
+        term.screen.feed("\x1b[H\x1b[2J\x1b[3J")        # what `clear` sends
+        term.render()
+        assert not term.overlays
+        term.shutdown()
     finally:
         dt.Terminal.shell = None
         for t in list(dt.Terminal.terms):
