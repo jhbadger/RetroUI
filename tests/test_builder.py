@@ -902,6 +902,7 @@ def test_ide_does_not_write_stale_properties_into_a_new_form(ide):
     assert b.project.form["title"] == "Hello"          # not "Second"
     b.switch_form(1)
     assert b.project.form["title"] == "Second"
+    b.dirty = False                                    # or it asks to save, and waits for ever
     b.open_tour()
     assert b.project.form["name"] == "Tour"
 
