@@ -35,6 +35,8 @@ it, visitors keep the old files.  (`serve.py` does this by itself.)
   script through.  Saving makes a new file, which Python can't open.
 * The Terminal is a small shell for the desktop's disk, with a JavaScript
   console.  It can't reach the computer it runs on, or start its programs.
+  `emacs file.js` (or `edit`) opens a small editor with Emacs keys and coloured
+  JavaScript; C-h in it lists the keys.
 * The Browser shows only sites that allow themselves to be shown inside another
   page.  Many don't; In a Tab opens those.
 * Music plays files, internet radio and the Internet Archive.

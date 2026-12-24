@@ -1,10 +1,13 @@
 // Terminal: a command line for the desktop's own disk, and for JavaScript.
 import * as fs from "../fs.js";
 import { apps, launch, openPath, running } from "../app.js";
+import { isMono } from "../appearance.js";
 import { getTheme, setTheme, themes } from "../theme.js";
 import { Scroller, Var, clamp, h } from "../ui.js";
 import { popup } from "../menus.js";
 import { copyText, pasteText } from "./common.js";
+import { saveFirst } from "../dialogs.js";
+import { editor } from "./terminal-editor.js";
 
 const LOOKS = { theme: "Colors: the theme's", green: "Green screen", amber: "Amber screen", dark: "White on black", light: "Black on white", blue: "Blue" };
 const INK = { green: ["#33ff66", "#001a06"], amber: ["#ffb000", "#1a0f00"], dark: ["#e6e6e6", "#000000"], light: ["#000000", "#ffffff"], blue: ["#a5a5ff", "#4242e7"] };
@@ -17,6 +20,7 @@ echo words        seq a [b]    date          cal          df       find [dir] [t
 open file|program theme [name] apps          kill program
 run file.js       JavaScript in a file (await, print, input, read, write, list)
 js                JavaScript typed line by line          js 6*7   one line of it
+emacs [+line] [file]           the editor, also called edit (C-h in it shows the keys)
 history           clear        exit          fortune      cowsay words
 
 Join commands with |  ;  &&  and send what they say to a file with > or >>.
@@ -74,7 +78,7 @@ export function split(line, vars = {}) {
 
 export default async function terminal(app, file) {
   app.aboutText = "A command line for the desktop's own disk, and for JavaScript.\n\nIt cannot reach the computer the desktop is running on: a web page is not allowed to. Type help to begin.";
-  let cwd = file && !fs.stat(file)?.dir ? fs.dirname(file) : file || "/Documents", past = app.get("history", []), at = past.length, draft = "", px = app.get("px", 13), busy = null, js = false, worker = null, jsDone = null, asking = null, stopped = false, status = 0, last = null;
+  let cwd = file && !fs.stat(file)?.dir ? fs.dirname(file) : file || "/Documents", past = app.get("history", []), at = past.length, draft = "", px = app.get("px", 13), busy = null, js = false, worker = null, jsDone = null, asking = null, ed = null, stopped = false, status = 0, last = null;
   const vars = { HOME: "/Documents", USER: "you", SHELL: "retrosh" }, look = new Var(app.get("look", "theme"));
   const prompt = h("span"), entry = h("input", { spellcheck: false, autocomplete: "off", ariaLabel: "Command line" }), line = h("div.term-line", prompt, entry), text = h("div"), page = h("div.term-page", text, line), el = Scroller(page);
   entry.setAttribute("autocapitalize", "off");
@@ -341,6 +345,44 @@ export default async function terminal(app, file) {
       put("JavaScript. print(…), await read(file), write(file, text), list(), input(question), sh(command).  exit or ^D to leave.\n");
     },
   };
+  COMMANDS.emacs = async (args, stdin, pipe) => {
+    if (pipe) throw new Error("emacs needs the screen to itself");
+    const at = args.find((a) => /^\+\d+$/.test(a)), f = args.find((a) => a !== at);
+    const locate = (p) => ({ path: where(p), name: fs.base(where(p)) }), time = (p) => fs.stat(p)?.time ?? 0;
+    const read = async (p) => {
+      const l = locate(p), st = fs.stat(l.path);
+      if (st?.dir) throw new Error(`${p}: is a folder`);
+      if (!st && !fs.stat(fs.dirname(l.path))?.dir) throw new Error(`${p}: there is no such folder`);
+      const t = st ? await fs.text(l.path) : null;
+      if (t?.includes("\0")) throw new Error(`${p}: is not text`);
+      return { ...l, text: t, time: time(l.path) };
+    };
+    ed = editor({
+      read, locate, time, copy: copyText, title: (n) => (win.title = `emacs: ${n}`),
+      write: async (p, t) => {
+        await save(p, t);
+        return time(p);
+      },
+      complete(typed) {
+        const cut = typed.lastIndexOf("/") + 1, dir = where(typed.slice(0, cut) || ".");
+        return fs.stat(dir)?.dir ? fs.list(dir).filter((e) => fs.base(e.path).startsWith(typed.slice(cut))).map((e) => typed.slice(0, cut) + fs.base(e.path) + (e.dir ? "/" : "")) : [];
+      },
+    }, f ? await read(f) : { path: null, name: "untitled", text: stdin ?? "", time: 0 }, at ? +at.slice(1) : 0);
+    el.hidden = true;
+    el.after(ed.el);
+    win.focusEl = ed.input;
+    dress();
+    ed.el.addEventListener("contextmenu", context);
+    ed.input.focus();
+    await ed.done;
+    ed.el.remove();
+    ed = null;
+    el.hidden = false;
+    win.focusEl = entry;
+    win.title = "Terminal";
+    entry.focus();
+  };
+  COMMANDS.edit = COMMANDS.emacs;
   COMMANDS.dir = COMMANDS.ls;
   COMMANDS.node = COMMANDS.js;
   COMMANDS.man = COMMANDS.help;
@@ -480,6 +522,7 @@ export default async function terminal(app, file) {
     if (!app.ended) ready();
   }
   function interrupt() {
+    if (ed) return ed.press("C-g");
     put(prompt.textContent + entry.value + "^C\n");
     entry.value = "";
     asking = null;
@@ -518,20 +561,26 @@ export default async function terminal(app, file) {
     e.stopPropagation();
     fn();
   };
-  const chosen = () => getSelection().toString(), copyIt = () => (chosen() ? copyText(chosen()) : 0), pasteIt = async () => {
+  const chosen = () => getSelection().toString(), copyIt = () => (ed ? ed.copy() : chosen() ? copyText(chosen()) : 0), pasteIt = async () => {
     const t = await pasteText();
+    if (ed) {
+      ed.paste(t);
+      return ed.input.focus();
+    }
     if (t) entry.setRangeText(t.replace(/\n$/, ""), entry.selectionStart, entry.selectionEnd, "end");
     entry.focus();
-  }, everything = () => getSelection().selectAllChildren(text), wipe = () => {
+  }, everything = () => (ed ? ed.all() : getSelection().selectAllChildren(text)), wipe = () => {
+    if (ed) return;
     text.replaceChildren();
     ready();
   };
   page.addEventListener("click", () => chosen() || entry.focus());
-  el.addEventListener("contextmenu", (e) => {
+  const context = (e) => {
     e.preventDefault();
     e.stopPropagation();
-    popup([it("Copy", copyIt), it("Paste", pasteIt), it("Select All", everything), "-", it("Clear", wipe)], e);
-  });
+    popup([it("Copy", copyIt), it("Paste", pasteIt), it("Select All", everything), ...(ed ? [] : ["-", it("Clear", wipe)])], e);
+  };
+  el.addEventListener("contextmenu", context);
   const it = (label, command, accel) => ({ label, command, accel }), size = (n) => {
     px = clamp(n, 8, 32);
     app.set({ px });
@@ -539,7 +588,16 @@ export default async function terminal(app, file) {
   };
   function dress() {
     const [fg, bg] = INK[look.value] || ["var(--field-fg)", "var(--field)"];
-    Object.assign(page.style, { color: fg, background: bg, fontSize: px + "px" });
+    for (const x of [page, ed?.el]) if (x) Object.assign(x.style, { color: fg, background: bg, fontSize: px + "px" });
+    if (ed) {
+      ed.el.style.setProperty("--ed-fg", fg);
+      ed.el.style.setProperty("--ed-bg", bg);
+      // which colours can be read: on dark, on light, or one ink only
+      const n = getComputedStyle(ed.el).backgroundColor.match(/[\d.]+/g).map(Number);
+      ed.el.classList.toggle("ed-dark", n[0] * 0.3 + n[1] * 0.59 + n[2] * 0.11 < 120);
+      ed.el.classList.toggle("ed-one", ["green", "amber"].includes(look.value) || (look.value === "theme" && isMono(getTheme())));
+      ed.draw();
+    }
     el.sync();
   }
   const win = app.window({ title: "Terminal", width: 640, height: 420, menus: [
@@ -551,6 +609,10 @@ export default async function terminal(app, file) {
     } })), "-", it("Bigger Text", () => size(px + 1), "Cmd+="), it("Smaller Text", () => size(px - 1), "Cmd+-"), it("Default Text Size", () => size(13), "Cmd+0")]],
   ] }, h("div.fill.col.tight", el));
   win.onresize = bottom;
+  win.onclose = async () => !ed?.dirty() || (await saveFirst(ed.name(), () => {
+    const e = ed;
+    return Promise.race([e.save(), e.done]);
+  }));
   win.focusEl = entry;
   app.onEnd(() => worker?.terminate());
   app.onTheme(dress);

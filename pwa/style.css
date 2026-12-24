@@ -234,3 +234,17 @@ body.dragging iframe { pointer-events: none; }
   .browser-bar > .field, .music-top > .field { flex: 1 1 100%; }
   .tour { overflow-y: auto; align-content: flex-start; } .tour > .col { flex: 1 1 210px; }
 }
+
+/* the Terminal's editor */
+.ed { flex: 1; min-height: 0; display: flex; flex-direction: column; font-family: Menlo, Consolas, "DejaVu Sans Mono", "Courier New", monospace; line-height: 1.25; box-sizing: border-box; }
+.ed-room { position: relative; flex: 1; min-height: 0; margin: 3px 0 0 5px; }
+.ed-screen { position: absolute; inset: 0; overflow: hidden; white-space: pre; cursor: text; touch-action: none; user-select: none; -webkit-user-select: none; }
+.ed-screen > div { position: relative; height: 1.25em; } .ed-probe { position: absolute; visibility: hidden; white-space: pre; }
+.ed-input { position: absolute; width: 2px; height: 1.25em; padding: 0; border: 0; outline: 0; resize: none; overflow: hidden; opacity: 0; font: inherit; font-size: max(16px, 1em); pointer-events: none; white-space: pre; }
+.ed-status { flex: none; white-space: pre; overflow: hidden; padding: 0 5px; background: var(--ed-fg); color: var(--ed-bg); } .ed-echo { flex: none; white-space: pre-wrap; overflow-wrap: anywhere; padding: 1px 5px 2px; min-height: 1.25em; }
+.ed-cursor { outline: 1px solid; outline-offset: -1px; } .ed:focus-within .ed-cursor { background: var(--ed-fg); color: var(--ed-bg) !important; outline: 0; }
+.ed-region { background: color-mix(in srgb, currentColor 25%, transparent); } .ed-hit { background: #ffd54a; color: #000; } .ed-pair { outline: 1px solid; outline-offset: -1px; } .ed-more { position: absolute; right: 0; top: 0; background: var(--ed-bg); }
+.ed .tk-r { color: #a31515; } .ed-dark .tk-c { color: #8fb48f; } .ed-dark .tk-s, .ed-dark .tk-r { color: #ffab91; } .ed-dark .tk-k { color: #9ecbff; } .ed-dark .tk-n { color: #ffd98a; } .ed-dark .tk-f { color: #e3b5ff; }
+.ed-one [class*="tk-"]:not(.ed-hit) { color: inherit; } .ed-one .tk-k { font-weight: bold; } .ed-one .tk-c { font-style: italic; opacity: .7; } .ed-one .tk-s, .ed-one .tk-r { opacity: .8; }
+.ed-keys { display: none; } .ed-keys > button { all: unset; flex: none; padding: 7px 10px; border: 1px solid; border-radius: 4px; font-size: 12px; } .ed-keys > .on { background: var(--ed-fg); color: var(--ed-bg); }
+@media (pointer: coarse) { .ed-keys { display: flex; gap: 4px; padding: 4px; overflow-x: auto; scrollbar-width: none; } }

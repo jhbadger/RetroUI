@@ -2,7 +2,7 @@
 // VERSION and FILES are written by tools/make_sw.py: run it after changing
 // anything, or pages that were visited before will not see the change.
 // (serve.py does the same by itself, each time it is asked for this file.)
-const VERSION = "b7df6c88600a";
+const VERSION = "4b69a00a668f";
 const FILES = [
   "./",
   "buddy/clip.png",
@@ -61,6 +61,7 @@ const FILES = [
   "js/apps/sysinfo.js",
   "js/apps/taskmgr.js",
   "js/apps/teletext.js",
+  "js/apps/terminal-editor.js",
   "js/apps/terminal-worker.js",
   "js/apps/terminal.js",
   "js/apps/tour.js",
