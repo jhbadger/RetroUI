@@ -125,6 +125,10 @@ export async function launch(id, file = null, extra = null) {
       [...open.windows].at(-1).activate();
       return open;
     }
+    if (open?.staysOpen) { // it has no window, but it is there
+      open.again?.();
+      return open;
+    }
   }
   const app = new App(info);
   running.add(app);

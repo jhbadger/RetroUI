@@ -58,6 +58,7 @@ export function parseReminder(text, now = Date.now()) {
 
 export default async function buddy(app) {
   app.staysOpen = true;
+  app.again = () => leaving || (enter("wave"), remark("idle", 1, 3500));
   let key = app.get("character", "kitten"), size = app.get("size", 0), floor = app.get("floor"), shown = "", drag = null, pointer = null, nextNudge = 0, order = [], hour = new Date().getHours(), pomo = null, leaving = false;
   const pic = h("canvas.buddy", { role: "img", ariaLabel: "Desktop buddy" }), bubble = h("div.buddy-bubble", { hidden: true }), layer = h("div.buddy-layer", pic, bubble), sheets = {};
   document.getElementById("windows").append(layer);
