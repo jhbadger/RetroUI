@@ -1,21 +1,23 @@
 // Viewer: looks at pictures and PDF documents.  After demo_viewer.py.
-// Pictures are drawn here; a PDF is shown by the browser's own PDF viewer.
+// Pictures are drawn here; a PDF is shown by the browser's own PDF viewer,
+// and presented as slides by present.js.
 import * as fs from "../fs.js";
 import { getTheme } from "../theme.js";
 import { Button, Scroller, Separator, clamp, h, row, soon, spring, Stage } from "../ui.js";
-import { alert, openFile } from "../dialogs.js";
+import { alert, askString, openFile } from "../dialogs.js";
 import { printPages } from "../accessories.js";
 import { loadImage, toCanvas } from "./common.js";
+import { present } from "./present.js";
 
 const EXTS = [".png", ".gif", ".jpg", ".jpeg", ".webp", ".bmp", ".svg", ".avif", ".pdf"];
 const ZOOMS = [0.05, 0.1, 0.17, 0.25, 0.33, 0.5, 0.67, 0.75, 1, 1.25, 1.5, 2, 3, 4, 6, 8, 16];
 
 export default async function viewer(app, file) {
-  app.aboutText = "Looks at pictures and PDF documents.\n\nThe arrow keys go through the other pictures in the folder.";
+  app.aboutText = "Looks at pictures and PDF documents.\n\nThe arrow keys go through the other pictures in the folder.  Present shows a PDF page by page on the whole screen.";
   await open(app, file);
 }
 async function open(app, file) {
-  let im = null, path = null, zoom = null, rot = 0, files = [], url = null;
+  let im = null, path = null, zoom = null, rot = 0, files = [], url = null, slide = 1;
   const size = () => (rot % 180 ? [im.height, im.width] : [im.width, im.height]);
   const room = () => [area.clientWidth, area.clientHeight];
   const scale = () => zoom ?? Math.min(1, room()[0] / size()[0], room()[1] / size()[1]);
@@ -67,11 +69,17 @@ async function open(app, file) {
       const isPdf = fs.ext(p) === ".pdf", got = isPdf ? null : toCanvas(await loadImage(p));
       if (url) URL.revokeObjectURL(url);
       url = isPdf ? URL.createObjectURL(new Blob([await fs.bytes(p)], { type: "application/pdf" })) : null;
-      if (isPdf && navigator.pdfViewerEnabled === false) return void window.open(url, "_blank");
       [im, path, zoom, rot] = [got, p, null, 0];
-      pdf.hidden = !isPdf;
-      scroller.hidden = isPdf;
-      if (isPdf) pdf.src = url;
+      slide = 1;
+      presentBtn.hidden = !isPdf;
+      presentBtn.update();
+      const outside = isPdf && navigator.pdfViewerEnabled === false; // Android: no viewer inside pages
+      pdf.hidden = !isPdf || outside;
+      scroller.hidden = isPdf && !outside;
+      if (outside) {
+        view.size(1, 1);
+        window.open(url, "_blank");
+      } else if (isPdf) pdf.src = url;
       const folder = fs.dirname(p);
       files = fs.list(folder).map((f) => f.path ?? fs.join(folder, f.name)).filter((f) => EXTS.includes(fs.ext(f))).sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" }));
       win.title = fs.base(p);
@@ -81,6 +89,19 @@ async function open(app, file) {
       alert(`“${fs.base(p)}” could not be opened.\n\n${e.message}`, { icon: "stop" });
     }
   }
+  async function slides(from = slide) {
+    try {
+      slide = await present(fs.bytes(path), from, fs.base(path));
+    } catch (e) {
+      alert(`“${fs.base(path)}” could not be presented.\n\n${e.message}`, { icon: "stop" });
+    }
+  }
+  const slidesFrom = async () => {
+    const n = parseInt(await askString("Start at page:", { title: "Present", initial: String(slide) }));
+    if (n > 0) slides(n);
+  };
+  const presentBtn = Button("Present", () => slides(), { tip: "Show the pages as slides" });
+  presentBtn.hidden = true;
   const go = (n) => files.length > 1 && load(files[(files.indexOf(path) + n + files.length) % files.length]);
   const b = (text, fn, tip) => Button(text, fn, { minWidth: 32, tip });
   const it = (label, command, accel, more) => ({ label, command, accel, ...more });
@@ -92,8 +113,8 @@ async function open(app, file) {
       }, "Cmd+I", { disabled: !path }), it("Download", async () => fs.download(fs.base(path), await fs.blob(path)), null, { disabled: !path }),
       it("Print…", () => (im ? printPages([im], { margin: "0.5in" }) : pdf.contentWindow.print()), "Cmd+P", { disabled: !path }), "-", it("Close", () => win.close(), "Cmd+W")]],
     ["View", () => [it("Zoom In", () => step(1), "Cmd+="), it("Zoom Out", () => step(-1), "Cmd+-"), it("Actual Size", () => set(1), "Cmd+1"), it("Fit Window", () => set(null), "Cmd+0"), "-",
-      it("Rotate Right", () => turn(90), "Cmd+R"), it("Rotate Left", () => turn(-90), "Cmd+L")].map((m) => (m === "-" ? m : { ...m, disabled: !im }))],
-  ] }, row(b("◀", () => go(-1), "Previous"), b("▶", () => go(1), "Next"), b("−", () => step(-1), "Smaller"), b("+", () => step(1), "Larger"), b("1:1", () => set(1), "Actual size"), b("Fit", () => set(null), "Fit the window"), b("↻", () => turn(90), "Rotate"), spring()), Separator(), scroller, pdf, status);
+      it("Rotate Right", () => turn(90), "Cmd+R"), it("Rotate Left", () => turn(-90), "Cmd+L")].map((m) => (m === "-" ? m : { ...m, disabled: !im })).concat("-", it("Present", () => slides(), "Cmd+Shift+P", { disabled: !url }), it("Present from Page…", slidesFrom, null, { disabled: !url }))],
+  ] }, row(b("◀", () => go(-1), "Previous"), b("▶", () => go(1), "Next"), b("−", () => step(-1), "Smaller"), b("+", () => step(1), "Larger"), b("1:1", () => set(1), "Actual size"), b("Fit", () => set(null), "Fit the window"), b("↻", () => turn(90), "Rotate"), presentBtn, spring()), Separator(), scroller, pdf, status);
   win.body.firstChild.classList.add("toolbar");
   async function choose() {
     const p = await openFile({ exts: EXTS, dir: path ? fs.dirname(path) : "/Pictures" });

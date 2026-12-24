@@ -248,3 +248,12 @@ body.dragging iframe { pointer-events: none; }
 .ed-one [class*="tk-"]:not(.ed-hit) { color: inherit; } .ed-one .tk-k { font-weight: bold; } .ed-one .tk-c { font-style: italic; opacity: .7; } .ed-one .tk-s, .ed-one .tk-r { opacity: .8; }
 .ed-keys { display: none; } .ed-keys > button { all: unset; flex: none; padding: 7px 10px; border: 1px solid; border-radius: 4px; font-size: 12px; } .ed-keys > .on { background: var(--ed-fg); color: var(--ed-bg); }
 @media (pointer: coarse) { .ed-keys { display: flex; gap: 4px; padding: 4px; overflow-x: auto; scrollbar-width: none; } }
+
+/* a PDF as slides */
+.show { position: fixed; inset: 0; z-index: 200000; background: #000; color: #ccc; display: grid; place-items: center; outline: 0; overflow: hidden; cursor: none; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; font: 15px system-ui, sans-serif; }
+.show.awake { cursor: default; } .show.pointing { cursor: none; } .show > canvas, .show-message { grid-area: 1 / 1; } .show > canvas { display: block; } .show [hidden] { display: none; }
+.show[data-cover="black"] > canvas, .show[data-cover="white"] > canvas, .show[data-cover="black"] > .show-message, .show[data-cover="white"] > .show-message { visibility: hidden; } .show[data-cover="white"] { background: #fff; }
+.show-bar { position: absolute; bottom: max(env(safe-area-inset-bottom), 14px); left: 50%; translate: -50% 0; display: flex; align-items: center; gap: 12px; padding: 6px 10px; border-radius: 8px; background: #222d; color: #eee; opacity: 0; pointer-events: none; transition: opacity .25s; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.show.awake .show-bar { opacity: 1; pointer-events: auto; } .show-bar > button { all: unset; min-width: 30px; padding: 5px 2px; text-align: center; border-radius: 5px; cursor: pointer; } .show-bar > button:hover { background: #fff3; } .show-bar > button:focus-visible { outline: 2px solid #fff; }
+.show-help { position: absolute; display: grid; grid-template-columns: auto auto; gap: 7px 18px; padding: 18px 22px; border-radius: 8px; background: #222e; color: #eee; }
+.show-dot { position: absolute; left: -8px; top: -8px; width: 16px; height: 16px; border-radius: 50%; background: #ff2a1a; box-shadow: 0 0 10px 3px #ff2a1a90; pointer-events: none; }

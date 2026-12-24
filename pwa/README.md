@@ -39,6 +39,9 @@ it, visitors keep the old files.  (`serve.py` does this by itself.)
   JavaScript; C-h in it lists the keys.
 * The Browser shows only sites that allow themselves to be shown inside another
   page.  Many don't; In a Tab opens those.
+* Viewer shows PDFs with the browser's own PDF viewer.  Present (the button, or in
+  the View menu) shows one as slides on the whole screen; press ? there for the
+  keys.
 * Music plays files, internet radio and the Internet Archive.
 * The Task Manager lists the desktop's programs, not the computer's.
 * In a browser tab, some shortcuts (Cmd+W, Cmd+N, Cmd+T) belong to the browser.
@@ -60,6 +63,7 @@ Only run ones you trust.
     js/script.js                      runs user scripts, with stepping and breakpoints
     js/apps/                          the programs; from-python.js is the translator
     vendor/acorn/                     the JavaScript parser script.js uses (MIT licence)
+    vendor/pdfjs/                     PDF.js 6.2.108, draws the slides (Apache licence)
     tools/                            port_themes.py, port_icons.py, port_buddy.py, make_sw.py
 
 After changing a Python theme, run `python3 pwa/tools/port_themes.py` from the

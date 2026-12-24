@@ -2,7 +2,7 @@
 // VERSION and FILES are written by tools/make_sw.py: run it after changing
 // anything, or pages that were visited before will not see the change.
 // (serve.py does the same by itself, each time it is asked for this file.)
-const VERSION = "4b69a00a668f";
+const VERSION = "4fb7206ba238";
 const FILES = [
   "./",
   "buddy/clip.png",
@@ -51,6 +51,7 @@ const FILES = [
   "js/apps/music.js",
   "js/apps/paint-icons.js",
   "js/apps/paint.js",
+  "js/apps/present.js",
   "js/apps/program.js",
   "js/apps/reader.js",
   "js/apps/settings.js",
@@ -114,6 +115,8 @@ const FILES = [
   "manifest.webmanifest",
   "style.css",
   "vendor/acorn/acorn.js",
+  "vendor/pdfjs/pdf.min.mjs",
+  "vendor/pdfjs/pdf.worker.min.mjs",
 ];
 
 const CACHE = "retroui-" + VERSION, HOME = new URL("./", self.location).href;
