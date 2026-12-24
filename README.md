@@ -212,6 +212,7 @@ demo_browser.py             minimal web browser
 demo_builder.py             visual builder: forms, controls, menus, code, run and debug, save a .py
 demo_magicdeck.py          MagicDeck: HyperCard-style stacks of cards; drag buttons (invisible ones too), fields and graphics onto them, paint on card and background layers, styled text and button icons, card sorter with copy/paste between stacks, visual effects, align menu, find and replace, a script debugger, sounds kept in the stack, script in Python, save a .deck
 demo_desktop.py             a desktop: folders, trash, and the demos as apps
+pwa/                        the desktop and its programs in JavaScript, for a browser (pwa/README.md)
 demo_files.py               old import path for the file dialogs (now in retroui)
 tests/test_smoke.py         pytest smoke tests for every theme painter and widget
 tests/test_mainmenu.py      the NeXTSTEP-style floating Main Menu panel (Tk-free)

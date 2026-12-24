@@ -1,0 +1,64 @@
+# RetroUI for the browser
+
+The RetroUI desktop, its themes and its programs, in JavaScript.  It runs in
+any current browser, can be installed as an app, and works without a network.
+
+    python3 pwa/serve.py --open
+
+then use the browser's Install command (Safari: File > Add to Dock; on a phone:
+Share > Add to Home Screen).  Everything is a plain file, with nothing to build,
+so any web server will do; away from `localhost` it has to be https for the
+installing and offline parts.  `serve.py` also passes CEEFAX on to Teletext,
+which no plain web server does, and listens to this computer only.
+
+**After changing any file** run `python3 pwa/tools/make_sw.py` before putting it
+on a server.  It renews the list of files and the version in `sw.js`; without
+it, visitors keep the old files.  (`serve.py` does this by itself.)
+
+## What is different from the Python programs
+
+* There is no dock.  The bar at the bottom has the Programs menu, a button for
+  each open window, and the clock.
+* Files are on a disk of the desktop's own, kept by the browser.  Drop files on
+  the desktop, or press From This Device… in an Open window, to bring them in;
+  Save a Copy to This Device, in a folder's File menu, gets them out.  Clearing the site's data in the
+  browser erases the disk.
+* **Builder and MagicDeck are scripted in JavaScript.**  Write it as if every
+  question waited for its answer: `if (msgbox("Sure?", {buttons: "yesno"}) ===
+  "Yes") …` and `wait(1)` just work, with no `await`.
+* Names of several words are in camel case (`nextCard()`, `Canvas1_mouseDown`),
+  and options go in braces: `go("Home", {effect: "iris close"})`.
+* Programs from the Python Builder and `.deck` files open here.  Their scripts
+  are translated; a line that can't be is left as a comment, and listed.  It
+  covers the usual things (functions, loops, strings, lists, dictionaries,
+  `random`, `math`) but not classes, `with`, or other modules, so read a longer
+  script through.  Saving makes a new file, which Python can't open.
+* The Terminal is a small shell for the desktop's disk, with a JavaScript
+  console.  It can't reach the computer it runs on, or start its programs.
+* The Browser shows only sites that allow themselves to be shown inside another
+  page.  Many don't; In a Tab opens those.
+* Music plays files, internet radio and the Internet Archive.
+* The Task Manager lists the desktop's programs, not the computer's.
+* In a browser tab, some shortcuts (Cmd+W, Cmd+N, Cmd+T) belong to the browser.
+  They mostly reach the programs once the desktop is installed.
+
+Scripts of a stack or a Builder program run with the whole page's access: they
+can read and change everything on the desktop's disk, and use the network.
+Only run ones you trust.
+
+## Where things are
+
+    index.html, style.css, sw.js      the page, its styles, the offline worker
+    js/theme-base.js, js/themes/      the themes, written by tools/port_themes.py
+    js/draw.js                          from the Python ones: change those instead
+    js/tkcanvas.js, js/pyish.js       just enough of Tk's canvas and of Python for them
+    js/ui.js, windows.js, menus.js    controls, windows, menus
+    js/dialogs.js, js/fs.js           dialogs; the disk
+    js/app.js, js/shell.js            starting programs; the desktop and its bar
+    js/script.js                      runs user scripts, with stepping and breakpoints
+    js/apps/                          the programs; from-python.js is the translator
+    vendor/acorn/                     the JavaScript parser script.js uses (MIT licence)
+    tools/                            port_themes.py, port_icons.py, port_buddy.py, make_sw.py
+
+After changing a Python theme, run `python3 pwa/tools/port_themes.py` from the
+top folder, then `make_sw.py`.

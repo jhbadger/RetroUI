@@ -1,0 +1,34 @@
+// The programs on the desktop.  `group` is the submenu of the Programs menu.
+import { apps } from "../app.js";
+
+const add = (group, id, name, icon, load, more = {}) => apps.push({ group, id, name, icon, load, ...more });
+const IMAGES = [".png", ".gif", ".jpg", ".jpeg", ".webp", ".bmp", ".svg"];
+
+add("Office", "writer", "Writer", "writer", () => import("./writer.js"), { opens: [".html", ".htm", ".txt", ".md"], about: "A word processor with rulers, styles and pictures." });
+add("Office", "sheet", "Sheet", "spreadsheet", () => import("./sheet.js"), { opens: [".csv"], about: "A spreadsheet.  Formulas start with =, as in =SUM(A1:A5)." });
+add("Office", "calculator", "Calculator", "calculator", () => import("./calculator.js"), { about: "Basic, scientific and RPN." });
+add("Office", "sliderule", "Slide Rule", "sliderule", () => import("./sliderule.js"), { about: "Multiply and divide the way engineers did until 1972." });
+add("Office", "abacus", "Abacus", "abacus", () => import("./abacus.js"), { about: "A soroban and a suanpan to use and to learn on." });
+add("Art", "paint", "Paint", "paint", () => import("./paint.js"), { opens: [], about: "A simple paint program in colour." });
+add("Art", "easel", "Easel", "easel", () => import("./easel.js"), { opens: [".pntg", ".mac", ".macp"], about: "Black-and-white painting in the manner of 1984." });
+add("Art", "drafting", "Drafting", "drafting", () => import("./drafting.js"), { opens: [".draft"], about: "Drawing with shapes, in the manner of 1984." });
+add("Art", "iconedit", "Icon Editor", "iconedit", () => import("./iconedit.js"), { about: "Draw icons pixel by pixel." });
+add("Art", "viewer", "Viewer", "viewer", () => import("./viewer.js"), { opens: [...IMAGES, ".pdf"], about: "Looks at pictures and PDF documents." });
+add("Making Programs", "builder", "Builder", "builder", () => import("./builder.js"), { opens: [".rbp"], about: "Draw a window, then write the JavaScript behind it." });
+add("Making Programs", "magicdeck", "MagicDeck", "magicdeck", () => import("./magicdeck.js"), { opens: [".deck"], about: "Stacks of cards, with scripts in JavaScript." });
+add("Making Programs", "terminal", "Terminal", "terminal", () => import("./terminal.js"), { opens: [".js", ".json"], about: "A command line for the desktop's own disk, and for JavaScript." });
+add("Reading & Listening", "browser", "Browser", "browser", () => import("./browser.js"), { about: "Shows web pages that allow themselves to be shown inside others, and pages from the disk." });
+add("Reading & Listening", "reader", "Reader", "reader", () => import("./reader.js"), { opens: [".epub"], about: "Reads EPUB books." });
+add("Reading & Listening", "music", "Music", "music", () => import("./music.js"), { opens: [".mp3", ".m4a", ".aac", ".flac", ".ogg", ".opus", ".wav", ".m3u", ".pls"], about: "Plays your files, internet radio and the Internet Archive." });
+add("Reading & Listening", "teletext", "Teletext", "teletext", () => import("./teletext.js"), { about: "Pages of 40 by 24 blocky characters." });
+add("Reading & Listening", "genome", "Genome", "genome", () => import("./genome.js"), { opens: [".gb", ".gbk", ".gbff", ".genbank"], about: "Shows a genome from a GenBank file." });
+add("Games", "solitaire", "Solitaire", "solitaire", () => import("./solitaire.js"), { about: "Klondike." });
+add("Games", "mines", "Mines", "mines", () => import("./mines.js"), { about: "Clear the field without stepping on a mine." });
+add("Games", "jigsaw", "Jigsaw", "jigsaw", () => import("./jigsaw.js"), { opens: [".jigsaw"], about: "Turns a picture into a jigsaw puzzle." });
+add("Games", "buddy", "Desktop Buddy", "buddy", () => import("./buddy.js"), { single: true, about: "A little friend who lives on the desktop." });
+add("System", "files", "Files", "folder", () => import("./files.js"), { hidden: true, about: "Shows what is on the disk." });
+add("System", "clock", "Clock", "clock", () => import("./clock.js"), { about: "Eleven clocks, with alarms." });
+add("System", "sysinfo", "About This Computer", "sysinfo", () => import("./sysinfo.js"), { single: true, about: "What RetroUI can tell about the machine it is running on." });
+add("System", "taskmgr", "Task Manager", "taskmgr", () => import("./taskmgr.js"), { single: true, about: "What is running on the desktop." });
+add("System", "settings", "Control Panels", "settings", () => import("./settings.js"), { single: true, about: "Theme, desktop and fonts." });
+add("System", "tour", "Widget Tour", "desktop", () => import("./tour.js"), { about: "Every control, in the current theme." });
