@@ -158,6 +158,8 @@ retroui/windows.py          RetroApp, Desktop, RWindow (themed window chrome)
 retroui/appearance.py       user desktop pattern / colour and font settings over any theme
 retroui/dialogs.py          alert / confirm / ask_string
 retroui/stddialogs.py       Open / Save / folder, colour, font and About dialogs
+retroui/bits.py             1-bit graphics without Tk: patterns, shapes, flood fill, lasso, text, MacPaint / PNG / PDF files
+retroui/deskacc.py          Scrapbook, Clipboard and Key Caps windows, picture copy and paste, printing
 retroui/shell.py            desktop shell: icons, folder windows, trash, taskbar / dock
 retroui/themes/__init__.py  imports and registers the built-in themes
 retroui/themes/system6.py   Macintosh System 6
@@ -181,6 +183,7 @@ retroui/themes/sunview.py   SunView (builds on System 6)
 retroui/themes/riscos.py    Acorn RISC OS (BevelTheme)
 retroui/themes/palmos.py    Palm OS 3 (Theme)
 retroui/themes/turbovision.py  Borland Turbo Vision (Theme)
+docs/macartist.md           using Easel, Drafting and Writer with "Becoming a MacArtist"
 demo.py                     widget tour with live theme switching
 demo_solitaire.py           Klondike solitaire
 demo_mines.py               Mines, a mine-sweeping puzzle
@@ -199,9 +202,11 @@ demo_iconedit.py            Icon Editor: draw 16/24/32-pixel icons, preview on t
 demo_taskmgr.py             Task Manager: processes with CPU and memory, sortable and searchable, End Task, live graphs
 demo_sysinfo.py             About This Computer: system, memory, disk, display and versions, with live usage bars
 demo_terminal.py            terminal: a real shell on a pty, with an xterm-style emulator
-demo_writer.py              simple word processor
+demo_writer.py              word processor: fonts and styles, rulers with tabs and alignment, pictures, find and change, printing
 demo_spreadsheet.py         simple spreadsheet (formulas, CSV files)
 demo_paint.py               simple paint program (tool palette, PNG files)
+demo_easel.py               Easel: MacPaint-style black-and-white painting, with lasso, patterns, FatBits, trace edges, shortcuts, .pntg files, digitizing and tracing sheets
+demo_drafting.py            Drafting: MacDraw-style drawing with objects, custom rulers, grid, grouping, reshaping, drawings of up to 60 pages
 demo_viewer.py              image and PDF viewer: zoom, fit, rotate, pan, folder and page browsing, PDF search
 demo_browser.py             minimal web browser
 demo_builder.py             visual builder: forms, controls, menus, code, run and debug, save a .py
@@ -212,6 +217,11 @@ tests/test_smoke.py         pytest smoke tests for every theme painter and widge
 tests/test_mainmenu.py      the NeXTSTEP-style floating Main Menu panel (Tk-free)
 tests/test_stddialogs.py    the standard dialogs and their Tk-free helpers
 tests/test_shell.py         the desktop shell (trash, launching, folder windows)
+tests/test_bits.py          the 1-bit graphics engine
+tests/test_deskacc.py       Scrapbook, Key Caps, picture clipboard, printing
+tests/test_easel.py         Easel: page, selections and undo, then the tools in a window
+tests/test_drafting.py      Drafting: objects, ruler, printing, then the tools in a window
+tests/test_writer.py        Writer: files, page layout, then styles, rulers, pictures and search in a window
 tests/test_mines.py         the Mines game logic
 tests/test_magicdeck.py     MagicDeck: stack model, script engine and message passing, paint layers and PNG codec, card ordering and copy/paste, sorter geometry, styled-text runs and layout, icons, search and replace, the debugger, sounds, pointer and typing messages, visual-effect geometry, alignment, painting every object, files
 tests/test_buddy.py         Desktop Buddy: pixel drawing, both characters' frames, behaviour, reminder parsing, Pomodoro, nudges
