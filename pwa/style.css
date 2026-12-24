@@ -257,3 +257,4 @@ body.dragging iframe { pointer-events: none; }
 .show.awake .show-bar { opacity: 1; pointer-events: auto; } .show-bar > button { all: unset; min-width: 30px; padding: 5px 2px; text-align: center; border-radius: 5px; cursor: pointer; } .show-bar > button:hover { background: #fff3; } .show-bar > button:focus-visible { outline: 2px solid #fff; }
 .show-help { position: absolute; display: grid; grid-template-columns: auto auto; gap: 7px 18px; padding: 18px 22px; border-radius: 8px; background: #222e; color: #eee; }
 .show-dot { position: absolute; left: -8px; top: -8px; width: 16px; height: 16px; border-radius: 50%; background: #ff2a1a; box-shadow: 0 0 10px 3px #ff2a1a90; pointer-events: none; }
+.show-note { position: absolute; top: max(env(safe-area-inset-top), 24px); padding: 8px 14px; border-radius: 8px; background: #222d; color: #eee; }

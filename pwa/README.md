@@ -40,8 +40,8 @@ it, visitors keep the old files.  (`serve.py` does this by itself.)
 * The Browser shows only sites that allow themselves to be shown inside another
   page.  Many don't; In a Tab opens those.
 * Viewer shows PDFs with the browser's own PDF viewer.  Present (the button, or in
-  the View menu) shows one as slides on the whole screen; press ? there for the
-  keys.
+  the View menu) shows one as slides on the whole screen: S puts two pages side
+  by side, and ? shows the keys.
 * Music plays files, internet radio and the Internet Archive.
 * The Task Manager lists the desktop's programs, not the computer's.
 * In a browser tab, some shortcuts (Cmd+W, Cmd+N, Cmd+T) belong to the browser.

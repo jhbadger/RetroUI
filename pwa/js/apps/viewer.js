@@ -17,7 +17,7 @@ export default async function viewer(app, file) {
   await open(app, file);
 }
 async function open(app, file) {
-  let im = null, path = null, zoom = null, rot = 0, files = [], url = null, slide = 1;
+  let im = null, path = null, zoom = null, rot = 0, files = [], url = null, slide = 1, layout = null;
   const size = () => (rot % 180 ? [im.height, im.width] : [im.width, im.height]);
   const room = () => [area.clientWidth, area.clientHeight];
   const scale = () => zoom ?? Math.min(1, room()[0] / size()[0], room()[1] / size()[1]);
@@ -70,7 +70,7 @@ async function open(app, file) {
       if (url) URL.revokeObjectURL(url);
       url = isPdf ? URL.createObjectURL(new Blob([await fs.bytes(p)], { type: "application/pdf" })) : null;
       [im, path, zoom, rot] = [got, p, null, 0];
-      slide = 1;
+      [slide, layout] = [1, null];
       presentBtn.hidden = !isPdf;
       presentBtn.update();
       const outside = isPdf && navigator.pdfViewerEnabled === false; // Android: no viewer inside pages
@@ -91,7 +91,8 @@ async function open(app, file) {
   }
   async function slides(from = slide) {
     try {
-      slide = await present(fs.bytes(path), from, fs.base(path));
+      const p = path, got = await present(fs.bytes(p), from, fs.base(p), layout);
+      if (p === path) ({ page: slide, layout } = got);
     } catch (e) {
       alert(`“${fs.base(path)}” could not be presented.\n\n${e.message}`, { icon: "stop" });
     }
