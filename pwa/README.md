@@ -59,11 +59,12 @@ Only run ones you trust.
     js/tkcanvas.js, js/pyish.js       just enough of Tk's canvas and of Python for them
     js/ui.js, windows.js, menus.js    controls, windows, menus
     js/dialogs.js, js/fs.js           dialogs; the disk
+    js/pdf.js                         pages of a PDF as pictures (Viewer, Jigsaw)
     js/app.js, js/shell.js            starting programs; the desktop and its bar
     js/script.js                      runs user scripts, with stepping and breakpoints
     js/apps/                          the programs; from-python.js is the translator
     vendor/acorn/                     the JavaScript parser script.js uses (MIT licence)
-    vendor/pdfjs/                     PDF.js 6.2.108, draws the slides (Apache licence)
+    vendor/pdfjs/                     PDF.js 6.2.108, draws PDF pages (Apache licence)
     tools/                            port_themes.py, port_icons.py, port_buddy.py, make_sw.py
 
 After changing a Python theme, run `python3 pwa/tools/port_themes.py` from the

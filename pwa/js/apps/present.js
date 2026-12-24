@@ -1,15 +1,7 @@
 // A PDF as slides: one page at a time on the whole screen.  The pages are
-// drawn by PDF.js (vendor/pdfjs), which is only loaded when it is needed.
+// drawn by PDF.js (see pdf.js).
 import { h, clamp } from "../ui.js";
-
-let lib = null;
-const pdfjs = () => (lib ??= import("../../vendor/pdfjs/pdf.min.mjs").then((m) => {
-  m.GlobalWorkerOptions.workerSrc = new URL("../../vendor/pdfjs/pdf.worker.min.mjs", import.meta.url).href;
-  return m;
-}).catch((e) => {
-  lib = null;
-  throw e;
-}));
+import { pdfjs } from "../pdf.js";
 
 const HELP = [["Space, \u2192, click", "next page"], ["\u2190, Backspace", "the page before"], ["Home, End", "first, last page"], ["12 Enter", "go to page 12"], ["S", "one page, or two side by side"], ["B, W", "black, white screen"], ["L", "red pointer"], ["Esc", "stop"]];
 const clock = (ms) => {

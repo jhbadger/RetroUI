@@ -4,8 +4,9 @@ import { Stage, Var, clamp, h, soon } from "../ui.js";
 import { alert, askString, confirm, openFile } from "../dialogs.js";
 import { popup } from "../menus.js";
 import { loadImage, toCanvas } from "./common.js";
+import { pdfPage } from "../pdf.js";
 
-const PUZZLE = 0, PIECES = 1, MOST = 400, BORDER = 60, EDGE = 40, TOP = 40, MAGIC = 20260704, EXTS = [".png", ".gif", ".jpg", ".jpeg", ".webp", ".bmp", ".svg", ".jigsaw"];
+const PUZZLE = 0, PIECES = 1, MOST = 400, BORDER = 60, EDGE = 40, TOP = 40, MAGIC = 20260704, EXTS = [".png", ".gif", ".jpg", ".jpeg", ".webp", ".bmp", ".svg", ".pdf", ".jigsaw"];
 const shuffled = (n) => {
   const a = Array.from({ length: n }, (_, i) => i);
   for (let i = n - 1; i > 0; i--) {
@@ -99,9 +100,9 @@ export class Puzzle {
     return (this.placed[p] = true);
   }
   // The saved form is the Python Jigsaw's.
-  state(filename) {
+  state(filename, page = null) {
     const side = (i) => this.edges.map((e) => e[i]);
-    return { magic: MAGIC, filename, pdf_page: -1, n_target: this.want, n_cols: this.cols, n_rows: this.rows, piece_w: Math.max(1, Math.floor(this.iw / this.cols)), piece_h: Math.max(1, Math.floor(this.ih / this.rows)), scr_w: this.w, scr_h: this.h, piece_x: this.at.map((a) => Math.trunc(a[0])), piece_y: this.at.map((a) => Math.trunc(a[1])), placed: this.placed, draw_ord: this.order, page: this.page, view: this.view, edge_top: side(0), edge_right: side(1), edge_bot: side(2), edge_left: side(3), show_ghost: this.hint };
+    return { magic: MAGIC, filename, pdf_page: page ? page - 1 : -1, n_target: this.want, n_cols: this.cols, n_rows: this.rows, piece_w: Math.max(1, Math.floor(this.iw / this.cols)), piece_h: Math.max(1, Math.floor(this.ih / this.rows)), scr_w: this.w, scr_h: this.h, piece_x: this.at.map((a) => Math.trunc(a[0])), piece_y: this.at.map((a) => Math.trunc(a[1])), placed: this.placed, draw_ord: this.order, page: this.page, view: this.view, edge_top: side(0), edge_right: side(1), edge_bot: side(2), edge_left: side(3), show_ghost: this.hint };
   }
   restore(s) {
     Object.assign(this, { cols: s.n_cols, rows: s.n_rows, n: s.n_cols * s.n_rows, want: s.n_target });
@@ -162,8 +163,8 @@ function sample() {
 }
 
 export default async function jigsaw(app, file) {
-  app.aboutText = "A picture becomes a jigsaw puzzle.\n\nThe pieces start on a page of their own. Drag one to the left or right edge and hold it there to carry it to the other page. Let go near its place and it snaps in.";
-  let pz = null, pic = null, path = null, art = [], ghost = null, drag = null, zone = null, flip = 0, saved = 0, button = null, dirty = false;
+  app.aboutText = "A picture becomes a jigsaw puzzle.\n\nThe pieces start on a page of their own. Drag one to the left or right edge and hold it there to carry it to the other page. Let go near its place and it snaps in.\n\nFrom a PDF, a page picked at random becomes the puzzle.";
+  let pz = null, pic = null, path = null, page = null, art = [], ghost = null, drag = null, zone = null, flip = 0, saved = 0, button = null, dirty = false;
   const hint = new Var(false), dpr = () => window.devicePixelRatio || 1;
   const stage = Stage((c, w, ht) => {
     const g = c.ctx, say = (s, x, y, size, color = "#fff", align = "center", weight = "") => {
@@ -318,13 +319,17 @@ export default async function jigsaw(app, file) {
     return t === null || t === undefined ? null : clamp(parseInt(t) || n, 1, MOST);
   }
   const okToLeave = async () => !dirty || !pz || pz.won || !pz.solved || confirm("Give up this puzzle?  What you have done since you last saved it will be lost.", { yes: "Give Up", no: "Cancel" });
-  async function start(src, from, n, state = null) {
+  const isPdf = (p) => !!p && fs.ext(p) === ".pdf";
+  // sheet: which page of a PDF it is, from 1
+  async function start(src, from, n, state = null, sheet = null) {
+    if (!src && isPdf(from)) ({ canvas: src, page: sheet } = await pdfPage(await fs.bytes(from), { n: sheet }));
     const im = src || toCanvas(await loadImage(from)), k = Math.min(1, 2400 / Math.max(im.width, im.height)), [w, ht] = [Math.max(stage.clientWidth, 200), Math.max(stage.clientHeight, 200)];
     const cv = k < 1 ? toCanvas(im, im.width * k, im.height * k) : im, next = new Puzzle(cv.width, cv.height, w, ht, n, state);
     pz = next;
+    page = sheet;
     [pic, path, art, ghost, drag, dirty] = [cv, from, [], null, null, false];
     hint.value = pz.hint;
-    win.title = from ? fs.base(from) : "Jigsaw";
+    win.title = from ? fs.base(from) + (page ? `, page ${page}` : "") : "Jigsaw";
     soon(stage);
   }
   async function open(p) {
@@ -333,7 +338,7 @@ export default async function jigsaw(app, file) {
         const s = JSON.parse(await fs.text(p));
         if (s.magic !== MAGIC) throw new Error("It is not a saved puzzle.");
         if (s.filename && !fs.exists(s.filename)) throw new Error(`Its picture, ${s.filename}, is no longer on the disk.`);
-        return await start(s.filename ? null : sample(), s.filename || null, s.n_target, s);
+        return await start(s.filename ? null : sample(), s.filename || null, s.n_target, s, s.pdf_page >= 0 ? s.pdf_page + 1 : null);
       }
       const n = await ask(20);
       if (n) await start(null, p, n);
@@ -342,17 +347,26 @@ export default async function jigsaw(app, file) {
     }
   }
   async function choose() {
-    const p = (await okToLeave()) && (await openFile({ exts: EXTS, dir: "/Pictures", title: "Open a Picture or a Puzzle" }));
+    const p = (await okToLeave()) && (await openFile({ exts: EXTS, dir: path ? fs.dirname(path) : "/Pictures", title: "Open a Picture, a PDF or a Puzzle" }));
     if (p) await open(p);
   }
   async function again() {
     if (!pz) return choose();
     const n = (await okToLeave()) && (await ask(pz.want));
-    if (n) await start(pic, path, n);
+    if (n) await start(pic, path, n, null, page);
+  }
+  async function another() {
+    if (!(await okToLeave())) return;
+    try {
+      const got = await pdfPage(await fs.bytes(path), { not: page });
+      await start(got.canvas, path, pz.want, null, got.page);
+    } catch (e) {
+      alert(`“${fs.base(path)}” could not be opened.\n\n${e.message}`, { icon: "stop" });
+    }
   }
   async function save() {
     if (!pz || drag) return;
-    await fs.write(path ? fs.join(fs.dirname(path), fs.stem(path) + ".jigsaw") : "/Pictures/Evening.jigsaw", JSON.stringify(pz.state(path || "")));
+    await fs.write(path ? fs.join(fs.dirname(path), fs.stem(path) + ".jigsaw") : "/Pictures/Evening.jigsaw", JSON.stringify(pz.state(path || "", page)));
     dirty = false;
     clearTimeout(saved);
     saved = setTimeout(() => {
@@ -366,7 +380,7 @@ export default async function jigsaw(app, file) {
       const n = (await okToLeave()) && (await ask(20));
       if (n) await start(sample(), null, n);
     } }, { label: "Save", command: save, accel: "Cmd+S" }, "-", { label: "Close", command: () => win.close(), accel: "Cmd+W" }]],
-    ["Puzzle", [{ label: "New Puzzle from This Picture…", command: again }, { label: "Reshuffle", command: reshuffle }, { label: "Switch Page", command: turn }, "-", { label: "Show Hint", check: () => hint.value, command: () => ghosts() }]],
+    ["Puzzle", () => [{ label: "New Puzzle from This Picture…", command: again }, isPdf(path) && { label: "Another Page of This PDF", command: another }, { label: "Reshuffle", command: reshuffle }, { label: "Switch Page", command: turn }, "-", { label: "Show Hint", check: () => hint.value, command: () => ghosts() }]],
   ] }, h("div.fill.col", stage));
   stage.oncontextmenu = (e) => {
     e.preventDefault();
