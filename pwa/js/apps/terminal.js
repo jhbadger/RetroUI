@@ -12,7 +12,7 @@ import { editor } from "./terminal-editor.js";
 const LOOKS = { theme: "Colors: the theme's", green: "Green screen", amber: "Amber screen", dark: "White on black", light: "Black on white", blue: "Blue" };
 const INK = { green: ["#33ff66", "#001a06"], amber: ["#ffb000", "#1a0f00"], dark: ["#e6e6e6", "#000000"], light: ["#000000", "#ffffff"], blue: ["#a5a5ff", "#4242e7"] };
 const ANSI = ["#000000", "#cc2020", "#1e9e2e", "#b08000", "#3060e0", "#a030a0", "#0f9090", "#c8c8c8", "#707070", "#ff5050", "#40d050", "#e8c020", "#6090ff", "#e060e0", "#40d0d0", "#ffffff"];
-const HELP = `ls [-l] [dir]     cd dir       pwd            tree
+const HELP = `ls [-l] [dir]     cd dir       pwd           tree        ll is ls -l
 cat file...       head, tail [-n N]          wc
 cp from to        mv from to   rm [-r] file  mkdir dir    touch file
 grep [-inv] text [file...]     sort [-nr]    uniq [-c]    rev      nl
@@ -384,6 +384,7 @@ export default async function terminal(app, file) {
   };
   COMMANDS.edit = COMMANDS.emacs;
   COMMANDS.dir = COMMANDS.ls;
+  COMMANDS.ll = (args, ...rest) => COMMANDS.ls(["-l", ...args], ...rest);
   COMMANDS.node = COMMANDS.js;
   COMMANDS.man = COMMANDS.help;
   const save = async (p, t) => {
