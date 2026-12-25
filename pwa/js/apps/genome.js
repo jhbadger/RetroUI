@@ -3,7 +3,7 @@ import * as fs from "../fs.js";
 import * as d from "../draw.js";
 import { getTheme } from "../theme.js";
 import { make_font } from "../tkcanvas.js";
-import { Button, Check, Field, Label, Radio, Scrollbar, Separator, Stage, TextArea, Var, clamp, col, h, row, soon, spring } from "../ui.js";
+import { Button, Check, Field, Label, Radio, Scrollbar, Separator, Stage, TextArea, Var, clamp, col, h, row, soon, spring, onEnter } from "../ui.js";
 import { Combo } from "../menus.js";
 import { alert, openFile, saveFile } from "../dialogs.js";
 import { mods } from "../accessories.js";
@@ -111,7 +111,7 @@ export default async function genome(app, file) {
   const filter = Field("", { size: 18, ariaLabel: "Filter", placeholder: "type:CDS len>1000", oninput() {
     clearTimeout(timer);
     timer = setTimeout(refresh, 250);
-  } }), goto = Field("", { size: 12, ariaLabel: "Go to", onkeydown: (e) => e.key === "Enter" && go() }), status = h("div.status");
+  } }), goto = Field("", { size: 12, ariaLabel: "Go to", onkeydown: onEnter(() => go()) }), status = h("div.status");
   const recBox = Combo(["—"], 0, (i) => setScope(i ? [records[i - 1]] : records)), typeBox = Combo([DEFAULT, ALL], 0, (i, t) => {
     want = t;
     refresh();

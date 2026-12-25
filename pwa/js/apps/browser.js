@@ -2,7 +2,7 @@
 // Many sites refuse to be shown inside another page, and a program in a page
 // cannot see past that, so there is a button to open them in a tab instead.
 import * as fs from "../fs.js";
-import { Button, Field, h } from "../ui.js";
+import { Button, Field, h, onEnter } from "../ui.js";
 import { openFile } from "../dialogs.js";
 import { helpWindow } from "./common.js";
 
@@ -51,7 +51,10 @@ function resolve(from, to) {
 export default async function browser(app, file) {
   app.aboutText = "Shows web pages that allow themselves to be shown inside others, and pages on the disk.\n\nWords that are not an address are looked up in Wikipedia.";
   let list = [], at = -1, zoom = app.get("zoom", 1), marks = app.get("bookmarks", []), turn = 0;
-  const bar = Field("", { className: "field grow1", ariaLabel: "Address", inputMode: "url", onkeydown: (e) => e.key === "Enter" && go(address(bar.value)), onfocus: () => setTimeout(() => bar.select()) });
+  const bar = Field("", { className: "field grow1", ariaLabel: "Address", inputMode: "url", onkeydown: onEnter(() => go(address(bar.value))), onfocus: () => {
+    const was = bar.value;
+    setTimeout(() => bar.value === was && bar.select()); // unless typing has begun
+  } });
   const room = h("div.browser-room"), status = h("div.status");
   const home = () => `<!DOCTYPE html><meta charset="utf-8"><title>Home</title><style>body{font:15px/1.5 Georgia,serif;max-width:560px;margin:30px auto;padding:0 20px;color:#222;background:#fff}h1{font-size:26px;border-bottom:3px double #888}h2{font-size:17px;margin:22px 0 4px}li{margin:3px 0}small{color:#666}</style>
 <h1>Welcome to the Web</h1><p>Type an address above, or some words to look up in Wikipedia. Many sites do not let themselves be shown inside another page: for those, press <b>In a Tab</b>.</p>

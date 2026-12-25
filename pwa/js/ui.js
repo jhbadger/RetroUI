@@ -438,6 +438,12 @@ export function Field(value = "", props = {}) {
   return el;
 }
 
+// For a field's onkeydown: runs fn on Return.  It gives nothing back, since a
+// handler that returns false (as `e.key === "Enter" && fn()` does) cancels the key.
+export const onEnter = (fn) => (e) => {
+  if (e.key === "Enter") fn();
+};
+
 export function TextArea(value = "", { wrap = true, ...props } = {}) {
   const ta = h("textarea.textarea", { spellcheck: false, ...props });
   ta.value = value;

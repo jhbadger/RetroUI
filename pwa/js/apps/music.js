@@ -2,7 +2,7 @@
 // The sources that need helper programs (YouTube, Bandcamp and so on) are not
 // here: a web page is not allowed to reach them.
 import * as fs from "../fs.js";
-import { Button, Field, Label, List, Radio, Separator, Slider, Var, h, spring } from "../ui.js";
+import { Button, Field, Label, List, Radio, Separator, Slider, Var, h, spring, onEnter } from "../ui.js";
 import { Combo, popup } from "../menus.js";
 import { alert, openFile } from "../dialogs.js";
 import { iconImage } from "../app.js";
@@ -143,7 +143,7 @@ export default async function music(app, file) {
   const plain = ({ alb, ...it }) => ({ ...it, ...(alb && { alb: plain(alb) }) });
 
   const status = h("div.status"), say = (t) => (status.textContent = t);
-  const words = Field("", { className: "field grow1", placeholder: "Search, or an address to play", ariaLabel: "Search", onkeydown: (e) => e.key === "Enter" && find() });
+  const words = Field("", { className: "field grow1", placeholder: "Search, or an address to play", ariaLabel: "Search", onkeydown: onEnter(() => find()) });
   const names = ["All", ...Object.keys(SOURCES)], source = Combo(names, Math.max(0, names.indexOf(app.get("source", "All"))), (i, t) => {
     app.set({ source: t });
     if (words.value.trim()) find();
