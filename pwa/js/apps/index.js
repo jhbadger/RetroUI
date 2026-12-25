@@ -6,6 +6,10 @@ const add = (group, id, name, icon, load, more = {}) => apps.push({ group, id, n
 const MIRRORS = { plate: [[122, 60, 116], [70, 28, 74]], palette: { G: [236, 190, 92], g: [186, 132, 52], w: [216, 232, 240], s: [184, 206, 220], R: [222, 40, 66], r: [150, 16, 48], o: [246, 130, 146], p: [250, 214, 190] }, rows: [
   "......GGGGGGGG......", "GG...GGwwwwwwGG...GG", "GGGG.GwwwwwwwwG.GGGG", "GssGGGwwwppwwwGGGssG", "GsssGgwwwppwwwgGsssG", "GsssGgwwRwwRwwgGsssG", "GsRsGgwwRRRRwwgGsRsG", "GRRsGgwwRoRRwwgGsRRG", "GsRsGgwwRoRRwwgGsRsG", "GsRsGgwwrrrrwwgGsRsG",
   "GsRRGgwwRoRRwwgGRRsG", "GRRRGgwRRoRRRwgGRRRG", "GRRRGgwRoRRoRwgGRRRG", "GsssGgRRoRRoRRgGsssG", "GsssGgRRRRRRRRgGsssG", "GsssGgwwwppwwwgGsssG", "GssGGgwwwppwwwgGGssG", "GGGG.Gwwwrrwwww.GGGG", "GG...GGGGGGGGGG...GG", "......gggggggg......"] };
+// Grognard's: an infantry counter on a map.
+const COUNTER = { plate: [[150, 178, 104], [98, 130, 70]], palette: { k: [28, 32, 40], b: [92, 132, 186], l: [150, 184, 224], w: [240, 238, 226], d: [48, 72, 112], s: [58, 76, 44, 150] }, rows: [
+  "lllllllllllllllll.", "lbbbbbbbbbbbbbbbds", "lbbbbbbwbwbbbbbbds", "lbbbbbbbwbbbbbbbds", "lbbbbbbwbwbbbbbbds", "lbbkkkkkkkkkkkbbds", "lbbkwwwwwwwwwkbbds", "lbbkwkwwwwwkwkbbds", "lbbkwwkwwwkwwkbbds",
+  "lbbkwwwkkkwwwkbbds", "lbbkwwkwwwkwwkbbds", "lbbkwkwwwwwkwkbbds", "lbbkkkkkkkkkkkbbds", "lbbbbbbbbbbbbbbbds", "lbbwbwbbbbbwwwbbds", "lbbwwwbbwbbwbbbbds", "lbbbbwbbbbbwwwbbds", "lddddddddddddddds.", ".sssssssssssssss.."] };
 const IMAGES = [".png", ".gif", ".jpg", ".jpeg", ".webp", ".bmp", ".svg"];
 
 add("Office", "writer", "Writer", "writer", () => import("./writer.js"), { opens: [".html", ".htm", ".txt", ".md"], about: "A word processor with rulers, styles and pictures." });
@@ -29,6 +33,7 @@ add("Reading & Listening", "genome", "Genome", "genome", () => import("./genome.
 add("Games", "solitaire", "Solitaire", "solitaire", () => import("./solitaire.js"), { about: "Klondike." });
 add("Games", "mines", "Mines", "mines", () => import("./mines.js"), { about: "Clear the field without stepping on a mine." });
 add("Games", "jigsaw", "Jigsaw", "jigsaw", () => import("./jigsaw.js"), { opens: [".jigsaw"], about: "Turns a picture, or a page of a PDF, into a jigsaw puzzle." });
+add("Games", "grognard", "Grognard", COUNTER, () => import("./grognard.js"), { single: true, about: "Wargames with hexagons and counters: thirty-six scenarios to choose from." });
 add("Games", "fittingroom", "Fitting Room", MIRRORS, () => import("./fittingroom.js"), { about: "A paper doll in the round: dress her, turn her, and take her somewhere." });
 add("Games", "buddy", "Desktop Buddy", "buddy", () => import("./buddy.js"), { single: true, about: "A little friend who lives on the desktop." });
 add("System", "files", "Files", "folder", () => import("./files.js"), { hidden: true, about: "Shows what is on the disk." });

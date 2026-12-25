@@ -51,6 +51,10 @@ it, visitors keep the old files.  (`serve.py` does this by itself.)
   the wardrobe, Style and occasions of the separate fitting-room program.  It
   needs WebGL.  Everything about her is made in code: there are no models or
   pictures to load.
+* Grognard is the thirty-six wargames of the separate grognard program in one
+  window.  Choose one from the list, or from the Scenarios menu at any time; the
+  game being played is saved, and each scenario keeps its own.  Quit, in a game,
+  goes back to the list.  Speed, skill and sound carry over from one to the next.
 * The Task Manager lists the desktop's programs, not the computer's.
 * In a browser tab, some shortcuts (Cmd+W, Cmd+N, Cmd+T) belong to the browser.
   They mostly reach the programs once the desktop is installed.
@@ -72,10 +76,20 @@ Only run ones you trust.
     js/script.js                      runs user scripts, with stepping and breakpoints
     js/apps/                          the programs; from-python.js is the translator
     js/apps/doll-*.js                 the Fitting Room's doll, wardrobe, rules and places
+    js/apps/grognard.js               Grognard's window; its games and their engine are in
+    js/apps/grognard/                   grognard/, written by tools/port_grognard.py, but for
+                                        py.js (Python's ways, for them) and sounds.js
     vendor/acorn/                     the JavaScript parser script.js uses (MIT licence)
     vendor/pdfjs/                     PDF.js 6.2.108, draws PDF pages (Apache licence)
     vendor/three/                     three.js r180, 3D for the Fitting Room (MIT licence)
-    tools/                            port_themes.py, port_icons.py, port_buddy.py, make_sw.py
+    tools/                            port_themes.py, port_icons.py, port_buddy.py, port_grognard.py,
+                                      check_grognard.py, make_sw.py
 
 After changing a Python theme, run `python3 pwa/tools/port_themes.py` from the
 top folder, then `make_sw.py`.
+
+After changing a Grognard game or its engine, run `python3 pwa/tools/port_grognard.py
+[folder]` (it looks in `~/lib/src/grognard`), then `make_sw.py`.  `python3
+pwa/tools/check_grognard.py` plays every game in both languages, from the same
+random numbers, and says where they first differ; it needs node, opens no windows,
+and takes about a minute.
