@@ -188,7 +188,7 @@ export default function ($req, $M) {
     $K(p.rect, p, [10, 6, 44, 18, board], {lum: 0.55, grad: -0.3});
     $K(p.rect, p, [10, 6, 44, 1, "wood"], {lum: 0.8});
     icon(p, 32, 15);
-    return overlay(base_px, p);
+    return overlay($b.list(base_px), p);
   };
   $M._shopfront = _shopfront;
   _i_cow_skull = (p, x, y) => {
