@@ -770,7 +770,7 @@ class Random {
   constructor(seed = null) {
     this.mt = new Uint32Array(624);
     if (seed === null || seed === undefined) this.start(crypto.getRandomValues(new Uint32Array(8)));
-    else this.start(words(Number.isInteger(seed) ? BigInt(Math.abs(seed)) : hashed(seed)));
+    else this.start(words(typeof seed === "string" ? spelledOut(seed) : Number.isInteger(seed) ? BigInt(Math.abs(seed)) : hashed(seed)));
   }
   start(key) {
     const mt = this.mt;
@@ -890,7 +890,75 @@ function hashed(x) {
   return h < 0n ? h + (1n << 64n) : h;
 }
 
+// Words are a number too: their bytes, and then the SHA-512 of those.  (The browser's
+// own SHA-512 makes its callers wait for it, which a game's rules can't.)
+const M64 = (1n << 64n) - 1n;
+let K512 = null, H512 = null;
+function roots() {
+  // the first 64 bits after the point of the square and cube roots of the first primes
+  const primes = [], root = (n, k) => {
+    let lo = 0n, hi = 1n << 70n;
+    while (hi - lo > 1n) {
+      const mid = (lo + hi) >> 1n;
+      if (mid ** k <= n) lo = mid;
+      else hi = mid;
+    }
+    return lo & M64;
+  };
+  for (let n = 2; primes.length < 80; n++) if (primes.every((p) => n % p)) primes.push(n);
+  K512 = primes.map((p) => root(BigInt(p) << 192n, 3n));
+  H512 = primes.slice(0, 8).map((p) => root(BigInt(p) << 128n, 2n));
+}
+function sha512(bytes) {
+  if (!K512) roots();
+  const full = new Uint8Array(Math.ceil((bytes.length + 17) / 128) * 128), view = new DataView(full.buffer);
+  full.set(bytes);
+  full[bytes.length] = 0x80;
+  view.setUint32(full.length - 4, bytes.length * 8);
+  const H = [...H512], W = new Array(80), turn = (x, n) => ((x >> n) | (x << (64n - n))) & M64;
+  for (let at = 0; at < full.length; at += 128) {
+    for (let i = 0; i < 16; i++) W[i] = view.getBigUint64(at + i * 8);
+    for (let i = 16; i < 80; i++) {
+      const x = W[i - 15], y = W[i - 2];
+      W[i] = (W[i - 16] + (turn(x, 1n) ^ turn(x, 8n) ^ (x >> 7n)) + W[i - 7] + (turn(y, 19n) ^ turn(y, 61n) ^ (y >> 6n))) & M64;
+    }
+    let [a, b, c, d, e, f, g, h] = H;
+    for (let i = 0; i < 80; i++) {
+      const t = h + (turn(e, 14n) ^ turn(e, 18n) ^ turn(e, 41n)) + ((e & f) ^ (~e & M64 & g)) + K512[i] + W[i];
+      const u = (turn(a, 28n) ^ turn(a, 34n) ^ turn(a, 39n)) + ((a & b) ^ (a & c) ^ (b & c));
+      [h, g, f, e, d, c, b, a] = [g, f, e, (d + t) & M64, c, b, a, (t + u) & M64];
+    }
+    [a, b, c, d, e, f, g, h].forEach((v, i) => (H[i] = (H[i] + v) & M64));
+  }
+  return H.reduce((n, v) => (n << 64n) | v, 0n);
+}
+function spelledOut(s) {
+  const bytes = new TextEncoder().encode(s);
+  let n = 0n;
+  for (const b of bytes) n = (n << 8n) | BigInt(b);
+  return (n << 512n) | sha512(bytes);
+}
+// The numbers everybody shares: random.random() and the rest.
+let shared = new Random();
+const RANDOM = { Random: Object.assign((seed) => new Random(seed), { $names: ["seed"] }), seed: (s) => ((shared = new Random(s)), null) };
+for (const k of ["random", "randrange", "randint", "uniform", "choice", "shuffle", "sample"]) RANDOM[k] = (...a) => shared[k](...a);
+
 // ------------------------------------------------------------- modules
+class Deque extends Array {
+  popleft() {
+    if (!this.length) throw $err("IndexError", "nothing left to take");
+    return this.shift();
+  }
+}
+// A tuple whose parts have names as well.
+const namedtuple = (kind, fields) => {
+  const names = fields.split(" ");
+  return $f((...values) => {
+    const t = [...values];
+    names.forEach((n, i) => (t[n] = values[i]));
+    return t;
+  }, names);
+};
 const less = (a, b) => $cmp(a, b) < 0;
 function down(heap, start, pos) {
   const item = heap[pos];
@@ -982,14 +1050,18 @@ export function $open(path, mode = "r") {
   };
 }
 
+// (Math.hypot may miss a whole number by a hair, and Python's doesn't)
+const hypot = (x, y) => (Number.isInteger(x) && Number.isInteger(y) ? Math.sqrt(x * x + y * y) : Math.hypot(x, y));
 const MODULES = {
-  math: { pi: Math.PI, sin: Math.sin, cos: Math.cos, sqrt: Math.sqrt, hypot: Math.hypot, ceil: Math.ceil, floor: Math.floor, exp: Math.exp, atan2: Math.atan2, radians: (a) => a * (Math.PI / 180) },
-  random: { Random: Object.assign((seed) => new Random(seed), { $names: ["seed"] }) },
+  math: { pi: Math.PI, sin: Math.sin, cos: Math.cos, sqrt: Math.sqrt, hypot, ceil: Math.ceil, floor: Math.floor, exp: Math.exp, atan2: Math.atan2, radians: (a) => a * (Math.PI / 180), degrees: (a) => a * (180 / Math.PI) },
+  random: RANDOM,
   heapq,
   re: { fullmatch: (re, s) => {
     const m = new RegExp(`^(?:${re})$`).exec(s);
     return m && { group: (i) => m[i] ?? null };
-  } },
+  }, findall: (re, s) => s.match(new RegExp(re, "g")) || [] },
+  collections: { deque: (it = []) => Deque.from(it), namedtuple },
+  time: { time: () => Date.now() / 1000, monotonic: () => performance.now() / 1000 },
   json: {
     dump: (x, fh) => (fh.write(toText(x)), null),
     load: (fh) => fromText(fh.read()),
@@ -1005,8 +1077,8 @@ DATES.timedelta = $f((days = 0) => days, ["days"]);
 
 // ----------------------------------------------------------- one game
 // A fresh engine: $req(name) gives a module, made the first time it's wanted.
-export function engine(modules, storage) {
-  disk = storage;
+export function engine(modules, storage = null) {
+  if (storage) disk = storage; // (a program without files leaves the others' alone)
   const made = {};
   const $req = (name) => {
     if (MODULES[name]) return MODULES[name];

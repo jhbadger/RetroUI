@@ -10,6 +10,11 @@ const MIRRORS = { plate: [[122, 60, 116], [70, 28, 74]], palette: { G: [236, 190
 const COUNTER = { plate: [[150, 178, 104], [98, 130, 70]], palette: { k: [28, 32, 40], b: [92, 132, 186], l: [150, 184, 224], w: [240, 238, 226], d: [48, 72, 112], s: [58, 76, 44, 150] }, rows: [
   "lllllllllllllllll.", "lbbbbbbbbbbbbbbbds", "lbbbbbbwbwbbbbbbds", "lbbbbbbbwbbbbbbbds", "lbbbbbbwbwbbbbbbds", "lbbkkkkkkkkkkkbbds", "lbbkwwwwwwwwwkbbds", "lbbkwkwwwwwkwkbbds", "lbbkwwkwwwkwwkbbds",
   "lbbkwwwkkkwwwkbbds", "lbbkwwkwwwkwwkbbds", "lbbkwkwwwwwkwkbbds", "lbbkkkkkkkkkkkbbds", "lbbbbbbbbbbbbbbbds", "lbbwbwbbbbbwwwbbds", "lbbwwwbbwbbwbbbbds", "lbbbbwbbbbbwwwbbds", "lddddddddddddddds.", ".sssssssssssssss.."] };
+// Penultimate's: Castle Canadian at dusk.
+const CASTLE = { plate: [[24, 32, 84], [140, 70, 120]], palette: { s: [168, 166, 176], d: [120, 118, 130], k: [34, 26, 20], r: [214, 40, 50], b: [60, 50, 40], g: [46, 122, 52] }, rows: [
+  "...........rrrr.......", "...........rrr........", "...........b..........", "...........b..........", "..s.s.s....b...s.s.s..", "..sssss....b...sssss..",
+  "..ssssd....b...ssssd..", "..skssd.ss.b.ssskssd..", "..skssdssssssssskssd..", "..ssssdssssssssssssd..", "..ssssdssssssssssssd..", "..ssssdssskkkssssssd..",
+  "..ssssdsskkkkksssssd..", "..ssssdsskkkkksssssd..", "..ssssdsskkkkksssssd..", "gggggggggkkkkkgggggggg", "gggggggggggggggggggggg"] };
 const IMAGES = [".png", ".gif", ".jpg", ".jpeg", ".webp", ".bmp", ".svg"];
 
 add("Office", "writer", "Writer", "writer", () => import("./writer.js"), { opens: [".html", ".htm", ".txt", ".md"], about: "A word processor with rulers, styles and pictures." });
@@ -34,6 +39,7 @@ add("Games", "solitaire", "Solitaire", "solitaire", () => import("./solitaire.js
 add("Games", "mines", "Mines", "mines", () => import("./mines.js"), { about: "Clear the field without stepping on a mine." });
 add("Games", "jigsaw", "Jigsaw", "jigsaw", () => import("./jigsaw.js"), { opens: [".jigsaw"], about: "Turns a picture, or a page of a PDF, into a jigsaw puzzle." });
 add("Games", "grognard", "Grognard", COUNTER, () => import("./grognard.js"), { single: true, about: "Wargames with hexagons and counters: thirty-six scenarios to choose from." });
+add("Games", "penultimate", "Penultimate", CASTLE, () => import("./penultimate.js"), { single: true, about: "Wander the realm of Lord Canadian, and win back what Moosedain the Wicked stole." });
 add("Games", "fittingroom", "Fitting Room", MIRRORS, () => import("./fittingroom.js"), { about: "A paper doll in the round: dress her, turn her, and take her somewhere." });
 add("Games", "buddy", "Desktop Buddy", "buddy", () => import("./buddy.js"), { single: true, about: "A little friend who lives on the desktop." });
 add("System", "files", "Files", "folder", () => import("./files.js"), { hidden: true, about: "Shows what is on the disk." });

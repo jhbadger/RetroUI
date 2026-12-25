@@ -55,6 +55,10 @@ it, visitors keep the old files.  (`serve.py` does this by itself.)
   window.  Choose one from the list, or from the Scenarios menu at any time; the
   game being played is saved, and each scenario keeps its own.  Quit, in a game,
   goes back to the list.  Speed, skill and sound carry over from one to the next.
+* Penultimate is the separate role-playing game of that name.  Its game is saved as
+  you go from place to place and when you close it, apart from the Python one's.
+  Keys, taps and a gamepad all work, and a tall window (or a phone) gets the tall
+  layout.
 * The Task Manager lists the desktop's programs, not the computer's.
 * In a browser tab, some shortcuts (Cmd+W, Cmd+N, Cmd+T) belong to the browser.
   They mostly reach the programs once the desktop is installed.
@@ -79,11 +83,14 @@ Only run ones you trust.
     js/apps/grognard.js               Grognard's window; its games and their engine are in
     js/apps/grognard/                   grognard/, written by tools/port_grognard.py, but for
                                         py.js (Python's ways, for them) and sounds.js
+    js/apps/penultimate.js            Penultimate's window and map; the game itself is in
+    js/apps/penultimate/                penultimate/, written by tools/port_penultimate.py, but
+                                        for shell.js and sounds.js.  It uses grognard/py.js
     vendor/acorn/                     the JavaScript parser script.js uses (MIT licence)
     vendor/pdfjs/                     PDF.js 6.2.108, draws PDF pages (Apache licence)
     vendor/three/                     three.js r180, 3D for the Fitting Room (MIT licence)
     tools/                            port_themes.py, port_icons.py, port_buddy.py, port_grognard.py,
-                                      check_grognard.py, make_sw.py
+                                      check_grognard.py, port_penultimate.py, check_penultimate.py, make_sw.py
 
 After changing a Python theme, run `python3 pwa/tools/port_themes.py` from the
 top folder, then `make_sw.py`.
@@ -93,3 +100,9 @@ After changing a Grognard game or its engine, run `python3 pwa/tools/port_grogna
 pwa/tools/check_grognard.py` plays every game in both languages, from the same
 random numbers, and says where they first differ; it needs node, opens no windows,
 and takes about a minute.
+
+After changing Penultimate, run `python3 pwa/tools/port_penultimate.py [the game]`
+(it looks in `~/lib/src/penultimate`), then `make_sw.py`.  `python3
+pwa/tools/check_penultimate.py` builds worlds and plays them in both languages, in
+the same way, in a few seconds.  Both games lean on `grognard/py.js`: check both
+after changing it.
