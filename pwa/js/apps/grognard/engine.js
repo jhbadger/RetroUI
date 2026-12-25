@@ -11216,43 +11216,57 @@ game($req, $M) {
       const self = this;
       return os.path.exists(self.save_path);
     },
+    save_on_leaving: function () {
+      const self = this;
+      if ((!$T(self.quit) && !$T(self.e.over) && !((($287) => {
+        let m;
+        for (const $288 of $287) {
+          m = $288;
+          if ($isa(m, TitleMode)) return true;
+        }
+        return false;
+      })(self.modes)))) {
+        self.save();
+      }
+      return null;
+    },
     save: function (path = null) {
       const self = this;
       let d, tmp, fh;
-      d = $d(["version", 1, "engine", self.e.to_json(), "controllers", self.controllers, "memory", (($287) => {
+      d = $d(["version", 1, "engine", self.e.to_json(), "controllers", self.controllers, "memory", (($289) => {
         const $r = new $D();
         let s, m;
-        for (const $288 of $287) {
-          const $289 = $u($288);
-          s = $289[0];
-          m = $289[1];
-          $r.set(s, (($290) => {
+        for (const $290 of $289) {
+          const $291 = $u($290);
+          s = $291[0];
+          m = $291[1];
+          $r.set(s, (($292) => {
             const $r = new $D();
             let uid, h;
-            for (const $291 of $290) {
-              const $292 = $u($291);
-              uid = $292[0];
-              h = $292[1];
+            for (const $293 of $292) {
+              const $294 = $u($293);
+              uid = $294[0];
+              h = $294[1];
               $r.set(uid, hid(h));
             }
             return $r;
           })(m.items()));
         }
         return $r;
-      })(self.memory.items()), "ai", (($293) => {
+      })(self.memory.items()), "ai", (($295) => {
         const $r = new $D();
         let s, ai;
-        for (const $294 of $293) {
-          const $295 = $u($294);
-          s = $295[0];
-          ai = $295[1];
-          $r.set(s, (($296) => {
+        for (const $296 of $295) {
+          const $297 = $u($296);
+          s = $297[0];
+          ai = $297[1];
+          $r.set(s, (($298) => {
             const $r = new $D();
             let uid, h;
-            for (const $297 of $296) {
-              const $298 = $u($297);
-              uid = $298[0];
-              h = $298[1];
+            for (const $299 of $298) {
+              const $300 = $u($299);
+              uid = $300[0];
+              h = $300[1];
               $r.set(uid, hid(h));
             }
             return $r;
@@ -11287,20 +11301,20 @@ game($req, $M) {
       }
       self.e = e;
       self.controllers = $get(d, "controllers");
-      self.memory = (($299) => {
+      self.memory = (($301) => {
         const $r = new $D();
         let s, m;
-        for (const $300 of $299) {
-          const $301 = $u($300);
-          s = $301[0];
-          m = $301[1];
-          $r.set(s, (($302) => {
+        for (const $302 of $301) {
+          const $303 = $u($302);
+          s = $303[0];
+          m = $303[1];
+          $r.set(s, (($304) => {
             const $r = new $D();
             let uid, h;
-            for (const $303 of $302) {
-              const $304 = $u($303);
-              uid = $304[0];
-              h = $304[1];
+            for (const $305 of $304) {
+              const $306 = $u($305);
+              uid = $306[0];
+              h = $306[1];
               $r.set(uid, parse(h));
             }
             return $r;
@@ -11309,18 +11323,18 @@ game($req, $M) {
         return $r;
       })(d.get("memory", $d([])).items());
       self.ais = $d([]);
-      for (const $305 of d.get("ai", $d([])).items()) {
-        const $306 = $u($305);
-        s = $306[0];
-        mem = $306[1];
+      for (const $307 of d.get("ai", $d([])).items()) {
+        const $308 = $u($307);
+        s = $308[0];
+        mem = $308[1];
         ai = self.ai_for(s);
-        ai.memory = (($307) => {
+        ai.memory = (($309) => {
           const $r = new $D();
           let uid, h;
-          for (const $308 of $307) {
-            const $309 = $u($308);
-            uid = $309[0];
-            h = $309[1];
+          for (const $310 of $309) {
+            const $311 = $u($310);
+            uid = $311[0];
+            h = $311[1];
             $r.set(uid, parse(h));
           }
           return $r;
@@ -11331,17 +11345,17 @@ game($req, $M) {
       self.anims = [];
       self.e.events = [];
       {
-        const $310 = d.get("view", [$attr(self.view, "zoom"), 0, 0]);
-        const $311 = $u($310);
-        z = $311[0];
-        cx = $311[1];
-        cy = $311[2];
+        const $312 = d.get("view", [$attr(self.view, "zoom"), 0, 0]);
+        const $313 = $u($312);
+        z = $313[0];
+        cx = $313[1];
+        cy = $313[2];
       }
       self.view.zoom = z;
       self.relayout();
-      { const $312 = cx, $313 = cy;
-        self.view.cx = $312;
-        self.view.cy = $313;
+      { const $314 = cx, $315 = cy;
+        self.view.cx = $314;
+        self.view.cy = $315;
       }
       self.view.clamp();
       if ($T(e.over)) {
@@ -11402,10 +11416,10 @@ game($req, $M) {
       e = g.e;
       Unit = $req("units").Unit;
       out = [];
-      for (const $314 of $getattr(g.d, "BUILDS", $d([])).items()) {
-        const $315 = $u($314);
-        kind = $315[0];
-        b = $315[1];
+      for (const $316 of $getattr(g.d, "BUILDS", $d([])).items()) {
+        const $317 = $u($316);
+        kind = $317[0];
+        b = $317[1];
         probe = Unit($dict($get(b, "unit"), $d(["side", e.side, "id", "?"])), e.types);
         $n.append(out, [kind, b, probe, e.build_reason(kind, self.hx)]);
       }
@@ -11414,9 +11428,9 @@ game($req, $M) {
     box: function (g, n) {
       const self = this;
       let W, H, w, h;
-      { const $316 = g.layout.W, $317 = g.layout.H;
-        W = $316;
-        H = $317;
+      { const $318 = g.layout.W, $319 = g.layout.H;
+        W = $318;
+        H = $319;
       }
       w = Math.min(420, (W - 16));
       h = Math.min((H - 20), ((24 + $mul(n, 24)) + 26));
@@ -11428,12 +11442,12 @@ game($req, $M) {
       e = g.e;
       rows = self.rows(g);
       {
-        const $318 = self.box(g, $b.len(rows));
-        const $319 = $u($318);
-        x = $319[0];
-        y = $319[1];
-        w = $319[2];
-        h = $319[3];
+        const $320 = self.box(g, $b.len(rows));
+        const $321 = $u($320);
+        x = $321[0];
+        y = $321[1];
+        w = $321[2];
+        h = $321[3];
       }
       s.rect((x + 4), (y + 4), w, h, [0, 0, 0]);
       s.rect(x, y, w, h, ch(g, "panel"));
@@ -11444,13 +11458,13 @@ game($req, $M) {
       self.rects = [];
       yy = (y + 22);
       tw = ((w - 24) - 62);
-      { let $322n = 0; for (const $322 of rows) {
-        i = $322n++;
-        const $323 = $u($322);
-        kind = $323[0];
-        b = $323[1];
-        probe = $323[2];
-        why = $323[3];
+      { let $324n = 0; for (const $324 of rows) {
+        i = $324n++;
+        const $325 = $u($324);
+        kind = $325[0];
+        b = $325[1];
+        probe = $325[2];
+        why = $325[3];
         if (((yy + 22) > ($add(y, h) - 24))) {
           break;
         }
@@ -11517,17 +11531,17 @@ game($req, $M) {
       const self = this;
       let e, W, H, w, h, x, y, cols, cw, tx, ty, i, c, r, row, yy, key, ln, swatch, classes, mc, used, name, extra, k, sp, res, t, sh, good, bad, col;
       e = g.e;
-      { const $324 = g.layout.W, $325 = g.layout.H;
-        W = $324;
-        H = $325;
+      { const $326 = g.layout.W, $327 = g.layout.H;
+        W = $326;
+        H = $327;
       }
-      { const $326 = Math.min(620, (W - 8)), $327 = Math.min(440, (H - 20));
-        w = $326;
-        h = $327;
+      { const $328 = Math.min(620, (W - 8)), $329 = Math.min(440, (H - 20));
+        w = $328;
+        h = $329;
       }
-      { const $328 = Math.floor((W - w) / 2), $329 = Math.floor((H - h) / 2);
-        x = $328;
-        y = $329;
+      { const $330 = Math.floor((W - w) / 2), $331 = Math.floor((H - h) / 2);
+        x = $330;
+        y = $331;
       }
       s.rect((x + 4), (y + 4), w, h, [0, 0, 0]);
       s.rect(x, y, w, h, ch(g, "panel"));
@@ -11539,19 +11553,19 @@ game($req, $M) {
       tx = (x + 10);
       ty = (y + 22);
       s.text(tx, ty, "Die", ch(g, "dim"));
-      { let $331n = 0; for (const $331 of cols) {
-        i = $331n++;
-        c = $331;
+      { let $333n = 0; for (const $333 of cols) {
+        i = $333n++;
+        c = $333;
         $K(s.text, s, [(((tx + 30) + (i * cw)) + Math.floor(cw / 2)), ty, c, ch(g, "accent")], {align: "center"});
       } }
-      { let $333n = 0; for (const $333 of e.table) {
-        r = $333n++;
-        row = $333;
+      { let $335n = 0; for (const $335 of e.table) {
+        r = $335n++;
+        row = $335;
         yy = ((ty + 12) + (r * 11));
         s.text((tx + 6), yy, $b.str((r + 1)), ch(g, "accent"));
-        { let $334n = 0; for (const $334 of row) {
-          i = $334n++;
-          res = $334;
+        { let $336n = 0; for (const $336 of row) {
+          i = $336n++;
+          res = $336;
           good = $or($get(res, "d"), () => $or($get(res, "de"), () => $get(res, "retreat")));
           bad = $or($get(res, "a"), () => $get(res, "ae"));
           col = (($T(good) && !$T(bad)) ? rgb("#80e080") : (($T(bad) && !$T(good)) ? rgb("#ff8060") : ch(g, "text")));
@@ -11560,45 +11574,45 @@ game($req, $M) {
       } }
       yy = ((ty + 16) + ($b.len(e.table) * 11));
       key = ($n.join(" ", crt_key(e)) + "  Odds round down; terrain and other shifts move the column.");
-      for (const $336 of font.wrap(key, (w - 20))) {
-        ln = $336;
+      for (const $338 of font.wrap(key, (w - 20))) {
+        ln = $338;
         s.text(tx, yy, ln, ch(g, "dim"));
         yy = (yy + 10);
       }
       yy = (yy + 6);
       swatch = $req("terrain").swatch;
-      classes = $b.sorted((($337) => {
+      classes = $b.sorted((($339) => {
         const $r = new $S();
         let t, mc;
-        for (const $338 of $337) {
-          t = $338;
-          for (const $339 of t.get("move", $d([]))) {
-            mc = $339;
+        for (const $340 of $339) {
+          t = $340;
+          for (const $341 of t.get("move", $d([]))) {
+            mc = $341;
             $r.add(mc);
           }
         }
         return $r;
       })(e.board.T.values()), null, null);
       s.text((tx + 22), yy, "Terrain", ch(g, "accent"));
-      { let $340n = 0; for (const $340 of classes) {
-        i = $340n++;
-        mc = $340;
+      { let $342n = 0; for (const $342 of classes) {
+        i = $342n++;
+        mc = $342;
         s.text(((tx + 150) + (i * 48)), yy, mc, ch(g, "accent"));
       } }
       s.text(((tx + 150) + ($b.len(classes) * 48)), yy, "Defence", ch(g, "accent"));
       yy = (yy + 12);
       used = $b.sorted(new $S(e.board.hexes.values()), ((n) => $get(e.board.T, n).get("z", 0)), null);
-      for (const $341 of used) {
-        name = $341;
+      for (const $343 of used) {
+        name = $343;
         t = $get(e.board.T, name);
         if ((yy > ((y + h) - 40))) {
           break;
         }
         s.blit(swatch(t, 10), (tx + 6), yy);
         s.text((tx + 22), yy, $get(t, "name"), ch(g, "text"));
-        { let $342n = 0; for (const $342 of classes) {
-          i = $342n++;
-          mc = $342;
+        { let $344n = 0; for (const $344 of classes) {
+          i = $344n++;
+          mc = $344;
           c = t.get("move", $d([])).get(mc);
           s.text(((tx + 150) + (i * 48)), yy, (((c == null) || $T(t.get("impassable"))) ? "-" : $fmt1("%g", c)), ch(g, "text"));
         } }
@@ -11607,25 +11621,25 @@ game($req, $M) {
         yy = (yy + 11);
       }
       extra = [];
-      for (const $343 of e.board.Rd.items()) {
-        const $344 = $u($343);
-        k = $344[0];
-        sp = $344[1];
-        if ((($345) => {
+      for (const $345 of e.board.Rd.items()) {
+        const $346 = $u($345);
+        k = $346[0];
+        sp = $346[1];
+        if ((($347) => {
           let v;
-          for (const $346 of $345) {
-            v = $346;
+          for (const $348 of $347) {
+            v = $348;
             if ($eq(v, k)) return true;
           }
           return false;
         })(e.board.roads.values())) {
-          $n.append(extra, $fmt("%s: %s", [$get(sp, "name"), $n.join(", ", (($347) => {
+          $n.append(extra, $fmt("%s: %s", [$get(sp, "name"), $n.join(", ", (($349) => {
             const $r = [];
             let m, c;
-            for (const $348 of $347) {
-              const $349 = $u($348);
-              m = $349[0];
-              c = $349[1];
+            for (const $350 of $349) {
+              const $351 = $u($350);
+              m = $351[0];
+              c = $351[1];
               if (!((c != null))) continue;
               $r.push($fmt("%s %g", [m, c]));
             }
@@ -11633,31 +11647,31 @@ game($req, $M) {
           })($get(sp, "cost").items()))]));
         }
       }
-      for (const $350 of e.board.S.items()) {
-        const $351 = $u($350);
-        k = $351[0];
-        sp = $351[1];
-        if ((($352) => {
+      for (const $352 of e.board.S.items()) {
+        const $353 = $u($352);
+        k = $353[0];
+        sp = $353[1];
+        if ((($354) => {
           let v;
-          for (const $353 of $352) {
-            v = $353;
+          for (const $355 of $354) {
+            v = $355;
             if ($eq(v, k)) return true;
           }
           return false;
         })(e.board.rivers.values())) {
-          $n.append(extra, $fmt("%s: crossing +%s%s", [$get(sp, "name"), $n.join("/", (($354) => {
+          $n.append(extra, $fmt("%s: crossing +%s%s", [$get(sp, "name"), $n.join("/", (($356) => {
             const $r = [];
             let c;
-            for (const $355 of $354) {
-              c = $355;
+            for (const $357 of $356) {
+              c = $357;
               $r.push(((c == null) ? "-" : $fmt1("%g", c)));
             }
             return $r;
           })($get(sp, "cost").values())), ($T(sp.get("halve")) ? ", attacks across at half" : "")]));
         }
       }
-      for (const $356 of extra) {
-        ln = $356;
+      for (const $358 of extra) {
+        ln = $358;
         if ((yy > ((y + h) - 30))) {
           break;
         }
@@ -11683,92 +11697,92 @@ game($req, $M) {
   $M.Charts = Charts;
   crt_key = (e) => {
     let rs, out;
-    rs = (($357) => {
+    rs = (($359) => {
       const $r = [];
       let row, r;
-      for (const $358 of $357) {
-        row = $358;
-        for (const $359 of row) {
-          r = $359;
+      for (const $360 of $359) {
+        row = $360;
+        for (const $361 of row) {
+          r = $361;
           $r.push(r);
         }
       }
       return $r;
     })(e.table);
     out = [];
-    if ((($360) => {
+    if ((($362) => {
       let r;
-      for (const $361 of $360) {
-        r = $361;
+      for (const $363 of $362) {
+        r = $363;
         if ($T($get(r, "a"))) return true;
       }
       return false;
     })(rs)) {
       $n.append(out, "A1, A2: the attacker loses steps.");
     }
-    if ((($362) => {
+    if ((($364) => {
       let r;
-      for (const $363 of $362) {
-        r = $363;
+      for (const $365 of $364) {
+        r = $365;
         if ($T($get(r, "d"))) return true;
       }
       return false;
     })(rs)) {
       $n.append(out, "D1, D2: the defender does.");
     }
-    if ((($364) => {
+    if ((($366) => {
       let r;
-      for (const $365 of $364) {
-        r = $365;
+      for (const $367 of $366) {
+        r = $367;
         if ($T($get(r, "retreat"))) return true;
       }
       return false;
     })(rs)) {
       $n.append(out, "R: the defender retreats.");
     }
-    if ((($366) => {
+    if ((($368) => {
       let r;
-      for (const $367 of $366) {
-        r = $367;
+      for (const $369 of $368) {
+        r = $369;
         if (($get(r, "text") === "EX")) return true;
       }
       return false;
     })(rs)) {
       $n.append(out, "EX: both lose one.");
     }
-    if ((($368) => {
+    if ((($370) => {
       let r;
-      for (const $369 of $368) {
-        r = $369;
+      for (const $371 of $370) {
+        r = $371;
         if ($T(r.get("disable"))) return true;
       }
       return false;
     })(rs)) {
       $n.append(out, "D: disabled; it can't move or fire in its next turn, and a second D destroys it.");
     }
-    if ((($370) => {
+    if ((($372) => {
       let r;
-      for (const $371 of $370) {
-        r = $371;
+      for (const $373 of $372) {
+        r = $373;
         if ($T($get(r, "de"))) return true;
       }
       return false;
     })(rs)) {
-      $n.append(out, $fmt1("%s: destroyed.", $n.join("/", $b.sorted((($372) => {
+      $n.append(out, $fmt1("%s: destroyed.", $n.join("/", $b.sorted((($374) => {
         const $r = new $S();
         let r;
-        for (const $373 of $372) {
-          r = $373;
+        for (const $375 of $374) {
+          r = $375;
           if (!($T($get(r, "de")))) continue;
           $r.add($get(r, "text"));
         }
         return $r;
       })(rs), null, null))));
     }
-    if ((($374) => {
+    if ((($376) => {
       let r;
-      for (const $375 of $374) {
-        r = $375;
+      for (const $377 of $376) {
+        r = $377;
         if ($T($get(r, "ae"))) return true;
       }
       return false;

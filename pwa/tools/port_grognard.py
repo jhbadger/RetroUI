@@ -34,12 +34,6 @@ SKIP = {"__init__": {"run", "simulate", "shot", "selftest", "home_dir"},
         "sound": {"write_wav", "ANDROID", "CommandPlayer", "MediaPlayer", "MixerPlayer", "WinsoundPlayer", "find_player", "Sound"}}
 # Written by hand in py.js: it needs whole numbers bigger than JavaScript's.
 BY_HAND = {("terrain", "hsh"): "$hsh"}
-# Mended on the way.  A unit of the computer's shot down as it moves has no hex to show.
-MENDED = {"game": [("""            if seen:
-                self.sel = [u.id]
-""", """            if seen and u.alive:
-                self.sel = [u.id]
-""")]}
 
 RESERVED = set("""arguments await break case catch class const continue debugger default delete do else enum eval export
 extends false finally for function if implements import in instanceof interface let new null package private protected public
@@ -1089,10 +1083,7 @@ def main(src):
     trees = {}
     for m in ENGINE:
         with open(os.path.join(src, "grognard", m + ".py"), encoding="utf-8") as fh:
-            text = fh.read()
-        for was, now in MENDED.get(m, []):
-            text = text.replace(was, now)
-        trees[m] = ast.parse(text)
+            trees[m] = ast.parse(fh.read())
     for g in names:
         with open(os.path.join(src, g), encoding="utf-8") as fh:
             trees[g] = ast.parse(fh.read())
