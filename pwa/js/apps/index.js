@@ -20,6 +20,11 @@ const TILES = { plate: [[88, 70, 150], [44, 34, 92]], palette: { g: [96, 158, 74
   "kkkkkkkkkkkkkkkkkkkk", "kggggGggggkwwwwWwwwk", "kgggGGGgggkwwWwwwwwk", "kggGGGGGggkwwwwwwWwk", "kgGGGGGGGgkwWwwwwwwk", "kgggGGGgggkwwwwWwwwk", "kggGGGGGggkwwwwwwwwk", "kgGGGGGGGgkwwWwwwWwk", "kggggtggggkwwwwwwwwk", "kggggtggggkwwwwWwwwk",
   "kkkkkkkkkkkkkkkkkkkk", "kpppphhpppkggggrgggk", "kppphhhhppkgggrrrggk", "kppphffhppkggrrrrrgk", "kppppffpppkgrrrrrrrk", "kppprrrrppkgccccccck", "kppfrrrrfpkgcbbcttck", "kppprrrrppkgcbbcttck", "kpppbppbppkgccccttck", "kkkkkkkkkkkkkkkkkkkk",
 ] };
+// Blobber's: a way down into the dark, between two torches.
+const PASSAGE = { plate: [[96, 90, 84], [44, 40, 40]], palette: { s: [150, 142, 130], S: [116, 108, 100], d: [82, 76, 72], D: [54, 50, 50], k: [16, 14, 18], f: [255, 190, 60], y: [255, 240, 150], r: [220, 90, 30], w: [110, 70, 36], p: [92, 84, 76], P: [66, 60, 56], e: [230, 60, 50] }, rows: [
+  "DDDDDDDDDDDDDDDDDDDD", "sDDDDDDDDDDDDDDDDDDs", "ssdDDDDDDDDDDDDDDdss", "SssdDDDDDDDDDDDDdssS", "sSssddddddddddddssSs", "ssfsdSSSdSSSdSSddfss", "sryrsSSSdSSSdSSsryrs", "ssfssddddddddddssfss", "sSwSsSkkkkkkkkSsSwSs", "sswssSkkkkkkkkSsswss",
+  "SSwSsdkkkkkkkkdsSwSS", "sssssSkekkekkkSsssss", "sSssdSkkkkkkkkSdssSs", "ssSsdSkkkkkkkkSdsSss", "SSssdPkkkkkkkkPdssSS", "sssdPPPkkkkkkPPPdsss", "sSdPPpppppppppppPdSs", "sdPPPPPPPPPPPPPPPPds", "dppppppppppppppppppd", "PPPPPPPPPPPPPPPPPPPP",
+] };
 const IMAGES = [".png", ".gif", ".jpg", ".jpeg", ".webp", ".bmp", ".svg"];
 
 add("Office", "writer", "Writer", "writer", () => import("./writer.js"), { opens: [".html", ".htm", ".txt", ".md"], about: "A word processor with rulers, styles and pictures." });
@@ -46,6 +51,7 @@ add("Games", "jigsaw", "Jigsaw", "jigsaw", () => import("./jigsaw.js"), { opens:
 add("Games", "grognard", "Grognard", COUNTER, () => import("./grognard.js"), { single: true, about: "Wargames with hexagons and counters: thirty-six scenarios to choose from." });
 add("Games", "penultimate", "Penultimate", CASTLE, () => import("./penultimate.js"), { single: true, about: "Wander the realm of Lord Canadian, and win back what Moosedain the Wicked stole." });
 add("Games", "tilerpg", "TileRPG", TILES, () => import("./tilerpg.js"), { single: true, about: "Role-playing games of tiles: seventeen to choose from, from Arkham in 1925 to a summer in Greece." });
+add("Games", "blobber", "BlobberRPG", PASSAGE, () => import("./blobber.js"), { single: true, about: "Dungeons seen through the eyes of a party of six: seven games to choose from, from a haunted crypt to Port Valencia, Florida." });
 add("Games", "fittingroom", "Fitting Room", MIRRORS, () => import("./fittingroom.js"), { about: "A paper doll in the round: dress her, turn her, and take her somewhere." });
 add("Games", "buddy", "Desktop Buddy", "buddy", () => import("./buddy.js"), { single: true, about: "A little friend who lives on the desktop." });
 add("System", "files", "Files", "folder", () => import("./files.js"), { hidden: true, about: "Shows what is on the disk." });

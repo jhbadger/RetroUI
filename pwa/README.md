@@ -64,6 +64,12 @@ it, visitors keep the old files.  (`serve.py` does this by itself.)
   being played is saved, and each keeps its own.  "Other games", in a game's menu,
   goes back to the list.  Sound, music, zoom and the size of the text carry over.
   Kalokairi reads its Greek aloud if the browser has a Greek voice.
+* BlobberRPG is the seven dungeon crawls of the separate blobberrpg project in one
+  window.  Choose one from the list, or from the Games menu at any time; the game being
+  played is saved, and each keeps its own, with six slots besides.  "Other games", in a
+  game's menu, goes back to the list.  Sound, music and the speed of fights carry over.
+  The Grey Hush and the second Sunshine Squad can take on a party saved here in the game
+  before.  A tall window (or a phone) gets the upright layout.
 * The Task Manager lists the desktop's programs, not the computer's.
 * In a browser tab, some shortcuts (Cmd+W, Cmd+N, Cmd+T) belong to the browser.
   They mostly reach the programs once the desktop is installed.
@@ -95,12 +101,15 @@ Only run ones you trust.
     js/apps/tilerpg/                    tilerpg/, written by tools/port_tilerpg.py, but for
                                         shell.js, sounds.js, dialogs.js, and table.js, the
                                         window round the map, which Penultimate has too
+    js/apps/blobber.js                BlobberRPG's window; its games and their engine are in
+    js/apps/blobber/                    blobber/, written by tools/port_blobber.py, but for
+                                        shell.js and sounds.js
     vendor/acorn/                     the JavaScript parser script.js uses (MIT licence)
     vendor/pdfjs/                     PDF.js 6.2.108, draws PDF pages (Apache licence)
     vendor/three/                     three.js r180, 3D for the Fitting Room (MIT licence)
     tools/                            port_themes.py, port_icons.py, port_buddy.py, port_grognard.py,
                                       check_grognard.py, port_penultimate.py, check_penultimate.py, port_tilerpg.py,
-                                      check_tilerpg.py, make_sw.py
+                                      check_tilerpg.py, port_blobber.py, check_blobber.py, make_sw.py
 
 After changing a Python theme, run `python3 pwa/tools/port_themes.py` from the
 top folder, then `make_sw.py`.
@@ -122,4 +131,11 @@ pwa/tools/check_tilerpg.py` compares every tile, sound and tune, plays every gam
 random in both languages, and runs the games' own tests in both; name `tiles`, `play`
 or `tested`, or some games, for less.  All of it takes a minute and a half.
 
-All three lean on `grognard/py.js`: check them all after changing it.
+After changing a BlobberRPG game or its engine, run `python3 pwa/tools/port_blobber.py
+[folder]` (it looks in `~/lib/src/blobberrpg`), then `make_sw.py`.  `python3
+pwa/tools/check_blobber.py` compares every picture, texture, sound and tune, visits every
+level, shop, person and guardian, plays at random, and runs the games' own story tests,
+all in both languages and pixel for pixel; name `things`, `places`, `play` or `stories`,
+or some games, for less.  All of it takes a minute and a half.
+
+All four lean on `grognard/py.js`: check them all after changing it.
