@@ -277,7 +277,8 @@ const bands = (base, ...list) => sized(base.size, (x, y, z, s, t, side) => {
 });
 const over = (base, f) => sized(base.size, (...a) => f(...a) ?? base(...a));
 const edged = (base, inner, c) => over(base, (x, y, z) => (inner(x, y, z) ? c : null));
-const smalls = (c, d, name) => (/striped/.test(name) ? (x, y) => (mod(y, 3) < 1.3 ? d : c) : /lace/.test(name) ? lace(c, d) : /leopard/.test(name) ? leopard(c, d) : /kitten/.test(name) ? scatter(c, kitten(d), 6.4) : null);
+// (at: the middle of its front, and how big a kitten there is room for)
+const smalls = (c, d, name, [y0, size]) => (/striped/.test(name) ? (x, y) => (mod(y, 3) < 1.3 ? d : c) : /lace/.test(name) ? lace(c, d) : /leopard/.test(name) ? leopard(c, d) : /kitten/.test(name) ? ((face) => (x, y, z) => (z > 0 ? face(x / size, (y - y0) / size) : null) ?? c)(kitten(d)) : null);
 const collar = (k, c, { y0 = 36.4, y1 = 44, w = 11, ease = 1.7, open = 0.35, wave = 0, stuff = "cotton", square = 0, along = null, round = 0 } = {}) =>
   k.hang({ y0, y1: y1 + 2, paint: plain(c), ease, cling: 6, room: false, gap: 0.6, stuff, sharp: 10, cut: (x, y, z) => {
     const ax = abs(x);
@@ -665,12 +666,12 @@ const CUTS = {
     k.hang({ y0: 36.6, y1: 91, sharp: 11, ease: 0.45, cling: 1.6, stuff: "satin", cut: strapless(ax - 7.5, 1.4), paint: over(k.main(), (x, y, z) => (y < ax - 5.6 || y > 89.4 ? c2 : z > 0 && y > ax + 6 && [0, 5, 9.5].some((a) => abs(abs(x) - a) < 0.3) ? seam : z < 0 && abs(abs(x) - (mod(y, 4) < 2 ? mod(y, 4) : 4 - mod(y, 4)) * 0.9) < 0.3 ? c2 : null)) });
   },
   bra(k, c1, c2, kind, name) {
-    const sports = kind === "sports", ax = k.fig.apex, low = ax + (sports ? 11 : kind === "bralette" ? 9.6 : 8.6), p = k.main(smalls(c1, c2, name));
+    const sports = kind === "sports", ax = k.fig.apex, low = ax + (sports ? 11 : kind === "bralette" ? 9.6 : 8.6), p = k.main(smalls(c1, c2, name, [ax + 0.4, 2.1]));
     const top = strappy(ax, sports ? -10 : -8.5, { width: sports ? 1.8 : 0.9, back: sports ? 50 : 58.5 });
     k.hang({ y0: 36.6, y1: ax + 13, sharp: 11, ease: sports ? 0.45 : 0.4, cling: 2, cut: (x, y, z) => top(x, y, z) || y > low, paint: over(p, (x, y) => (y > low - 1.5 ? c2 : null)) });
   },
   briefs(k, c1, c2, kind, name) {
-    const p = k.main(smalls(c1, c2, name)), short = kind === "boyshorts";
+    const p = k.main(smalls(c1, c2, name, [95, 4])), short = kind === "boyshorts";
     const leg = (x, y, z) => !short && y > 97 && y - 97 > (abs(x) < 1.4 ? 30 : (z > 0 ? 11.5 : 13) * sqrt(max(0, 1 - ((abs(x) - 1.2) / k.fig.lower(98)[0]) ** 2)));
     k.hang({ y0: 82, y1: 105.4, close: true, sharp: 11, ease: 0.3, cling: 2, stuff: /velvet/.test(name) ? "velvet" : "cotton", cut: leg, paint: bands(p, [82, 83.6, c2]) });
     if (short) k.legs({ y0: 99, y1: 110, ease: 0.3, paint: bands(p, [109, 111, c2]) });
@@ -1237,7 +1238,7 @@ b_stripes|blue-and-white striped bra (it matches the knickers)|c|f8f8f8 6aa0e8|b
 b_pink|pink bra with a paler edge|c|f8b0c8 fff0f6|bra|0|42
 b_sports|grey sports bra|s|9a9aa8 6a6a78|sports|0|45
 b_bralette|lavender bralette|e|c8a8f0 f4ecff|bralette|0|32
-b_kitty|pink bra, printed with Mochi-Neko kittens|c|f498bc ffffff|bra|0|38
+b_kitty|pink bra with a Mochi-Neko kitten on the front|c|f498bc ffffff|bra|0|38
 b_lace_white|white lace bra, lined|e|fbf8f4 d0bfae|bra|0|48
 b_black|black lace bra, lined|b|1e1a22 6a5874|bra|0|48
 b_leopard|leopard-print bra|b|d8a050 3a2414|bra|0|42
@@ -1248,7 +1249,7 @@ p_white|white cotton briefs||f8f8f8 e0e0e8|briefs|0|10
 p_bow|pink briefs with a tiny bow|c|f8b0c8 e04a7a|briefs|0|12
 p_stripes|blue-and-white striped knickers|c|f8f8f8 6aa0e8|briefs|0|12
 p_boyshorts|grey boyshorts|s|9a9aa8 7a7a88|boyshorts|0|14
-p_kitty|pink knickers, printed with Mochi-Neko kittens|c|f498bc ffffff|briefs|0|14
+p_kitty|pink knickers with a big Mochi-Neko kitten on the front|c|f498bc ffffff|briefs|0|14
 p_lace_white|white lace knickers, lined|e|fbf8f4 d0bfae|briefs|0|18
 p_lace_black|black lace knickers, lined|b|1e1a22 6a5874|briefs|0|18
 p_lace_lav|lavender lace knickers, lined|e|c8a8f0 f4ecff|briefs|0|18

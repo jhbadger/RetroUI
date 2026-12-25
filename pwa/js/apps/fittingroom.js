@@ -145,6 +145,10 @@ export default async function fittingroom(app) {
   }
   function wearing(key, wear = look.wear) { // what she'd have on, with this put on or taken off
     const w = { ...wear }, { slot } = CLOTHES[key];
+    if (slot === "bra" && w.cami) { // it would go on where nobody could see it
+      delete w.cami;
+      delete w.bra;
+    }
     if (w[slot] === key) {
       delete w[slot];
       return w;
