@@ -5,7 +5,7 @@
 // a point for every two that have it, and one off for each that hasn't.  Some
 // pieces are better together.
 import { TIED } from "./doll-figure.js";
-import { CLOTHES, DRESSES, HEEL, NIGHTWEAR } from "./doll-wardrobe.js";
+import { CLOTHES, DRESSES, HEEL, NIGHTWEAR, UNDER } from "./doll-wardrobe.js";
 
 const THEMES = ["cute", "cool", "elegant", "sporty", "casual", "bold", "boyish", "cosplay"];
 // Better together: what it's called, the pieces, and what that's worth
@@ -18,7 +18,7 @@ const cut = (look, slot) => CLOTHES[look.wear[slot]]?.cut;
 const TROUSERS = new Set(["jeans", "slacks", "track", "long", "pjlegs", "cargo"]), LONG = new Set(["gown", "yukata", "nightgown", "onesie", "wedding"]);
 // Can nobody see it, so that it doesn't count?  (What's under a coat counts:
 // it comes off indoors.)
-const hidden = (slot, wear) => (slot === "legs" || slot === "warmers" ? TROUSERS.has(CLOTHES[wear.bottom]?.cut) || LONG.has(CLOTHES[wear.top]?.cut) : slot === "swim" && !!wear.top);
+const hidden = (slot, wear) => UNDER.includes(slot) || (slot === "legs" || slot === "warmers" ? TROUSERS.has(CLOTHES[wear.bottom]?.cut) || LONG.has(CLOTHES[wear.top]?.cut) : slot === "swim" && !!wear.top);
 export const shown = (wear) => Object.entries(wear).filter(([s, p]) => p && !hidden(s, wear)).map(([, p]) => p);
 export const dressed = (wear) => !!(wear.swim || DRESSES.has(wear.top) || (wear.top && wear.bottom));
 

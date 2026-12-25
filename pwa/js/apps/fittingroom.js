@@ -14,7 +14,7 @@ import { popup } from "../menus.js";
 import { activeWindow } from "../windows.js";
 import { Choice, helpWindow, toBlob } from "./common.js";
 import { BUILDS, EYES, FACES, HAIRS, MOODS, POSES, SKINS, STYLES } from "./doll-figure.js";
-import { CLOTHES, DRESSES, HEADINGS, OUTFITS, PATTERNS, colours, printColour } from "./doll-wardrobe.js";
+import { CLOTHES, DRESSES, HEADINGS, OUTFITS, PATTERNS, UNDER, colours, printColour } from "./doll-wardrobe.js";
 import { SIZES } from "./doll-kit.js";
 import { OCCASIONS, dressed, mark, price, score } from "./doll-rules.js";
 import { PLACES, Stage } from "./doll-scene.js";
@@ -43,7 +43,7 @@ function sound(got) {
   return out;
 }
 
-const HELP = `Pick a heading on the right, and press things to put them on; press again to take them off.  A dress replaces a top and a skirt.  A swimsuit goes on instead of everything but shoes and accessories, though shorts or a skirt can go over it.
+const HELP = `Pick a heading on the right, and press things to put them on; press again to take them off.  A dress replaces a top and a skirt.  A swimsuit goes on instead of everything but shoes and accessories, though shorts or a skirt can go over it.  Under Underwear her clothes come off while you choose, and she is never without a plain bra and briefs.
 
 Drag her to turn her round.  The wheel, or two fingers, brings you nearer; then drag up and down as well.  Press something she is wearing to find it in the list.  Press twice to step back again.
 
@@ -111,7 +111,10 @@ export default async function fittingroom(app) {
   // ----------------------------------------------------------------- changing
   const best = (o) => (app.get("stars") || {})[o.name] || 0;
   // She changes in the fitting room, and goes out when she has enough on.
-  const where = () => (going && !away ? HOME : dressed(look.wear) ? (going ? going.place : look.place) : HOME);
+  const choosing = () => SECTIONS[section].key === "under"; // her clothes come off while you look at her underwear
+  const where = () => (choosing() ? HOME : going && !away ? HOME : dressed(look.wear) ? (going ? going.place : look.place) : HOME);
+  const seen = () => (choosing() ? Object.fromEntries(Object.entries(look.wear).filter(([s]) => !["top", "bottom", "outer", "swim", "legs", "warmers", "shoes", "bag"].includes(s))) : look.wear);
+  const beneath = (wear) => (wear.swim ? {} : Object.fromEntries(UNDER.filter((s) => look.wear[s]).map((s) => [s, look.wear[s]])));
   function change(fn, { undoable = true, redo = true } = {}) {
     if (undoable) {
       past.push(JSON.stringify(look));
@@ -129,8 +132,8 @@ export default async function fittingroom(app) {
     drawing = requestAnimationFrame(() => (drawing = requestAnimationFrame(() => {
       stage.go(where());
       if (going) place.pick(where());
-      stage.dress({ ...look, place: where() });
-      host.setAttribute("aria-label", `The doll, wearing: ${Object.values(look.wear).map((p) => CLOTHES[p].name).join("; ") || "a white vest and shorts"}`);
+      stage.dress({ ...look, wear: seen(), place: where() });
+      host.setAttribute("aria-label", `The doll, wearing: ${Object.values(seen()).map((p) => CLOTHES[p].name).join("; ") || "a plain white bra and briefs"}`);
     })));
   }
   function undo() {
@@ -151,7 +154,8 @@ export default async function fittingroom(app) {
       delete w.swim;
       if (DRESSES.has(key)) delete w.bottom;
     }
-    if (slot === "swim") for (const s of ["top", "bottom", "outer", "legs", "warmers"]) delete w[s];
+    if (slot === "swim") for (const s of ["top", "bottom", "outer", "legs", "warmers", ...UNDER]) delete w[s];
+    if (UNDER.includes(slot)) delete w.swim;
     w[slot] = key;
     return w;
   }
@@ -161,7 +165,7 @@ export default async function fittingroom(app) {
   };
   const putAll = (wear) => change((l) => {
     chosen = null;
-    l.wear = { ...wear };
+    l.wear = { ...beneath(wear), ...wear };
     for (const p of Object.values(wear)) {
       delete l.dyed[p];
       delete l.prints[p];
@@ -184,7 +188,7 @@ export default async function fittingroom(app) {
     for (const [what, odds] of [["outer", 0.28], ["legs", 0.35], ["hair", 0.6], ["extras", 0.5], ["jewels", 0.7], ["makeup", 0.4]]) if (Math.random() < odds) on(one(what));
     chosen = null;
     change((l) => {
-      l.wear = wear;
+      l.wear = { ...beneath(wear), ...wear };
       l.mood = Object.keys(MOODS)[Math.floor(Math.random() * 2)];
       if (Math.random() < 0.3) l.hairdo = pick(STYLES);
     });
@@ -269,17 +273,19 @@ export default async function fittingroom(app) {
   // --------------------------------------------------------- the right-hand side
   let list = null, pot = null;
   function show(i) {
+    const was = choosing();
     section = (i + SECTIONS.length) % SECTIONS.length;
     sections.pick(section);
     list = pot = null;
     refresh();
+    if (was !== choosing()) draw();
   }
   const chip = (c, label, on, act) => h("button.fr-chip" + (on ? ".on" : ""), { title: label, ariaLabel: label, ariaPressed: on, style: { background: c }, onclick: act });
   const chips = (pairs, value, set) => h("div.fr-chips", pairs.map(([label, c]) => chip(c, label, c === value, () => set(c))));
   const change1 = (k) => (v) => change((l) => (l[k] = v));
   const labelled = (text, ...kids) => [h("div.label.fr-label", text), ...kids];
   const PANES = {
-    outfits: () => simple(OUTFITS, (o) => [o.name, `Style ${score(o.wear).total}`], (o) => putAll(o.wear), (o) => Object.keys(look.wear).length === Object.keys(o.wear).length && Object.entries(o.wear).every(([s, p]) => look.wear[s] === p)),
+    outfits: () => simple(OUTFITS, (o) => [o.name, `Style ${score(o.wear).total}`], (o) => putAll(o.wear), (o) => Object.keys(look.wear).filter((s) => !UNDER.includes(s)).length === Object.keys(o.wear).length && Object.entries(o.wear).every(([s, p]) => look.wear[s] === p)),
     looks: () => {
       const looks = app.get("looks") || [];
       if (!looks.length) return [h("div.fr-note", "There are none yet.  Save This Look, in the File menu, keeps what she has on, her hair and face, and where she is."), h("div.row", Button("Save This Look…", keep))];

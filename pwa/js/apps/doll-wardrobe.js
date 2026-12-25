@@ -646,6 +646,22 @@ const CUTS = {
   warmers(k, c1, c2) {
     k.legs({ y0: 152, y1: 185, paint: k.main(ribs(c1, 1.6)), ease: 1.8, cling: 0.02, wide: (y) => 1.3 * smooth(172, 183, y), fold: (t, y) => 0.7 * sin(y * 1.15 + 1.2 * cos(t + y)), stuff: "knit" });
   },
+  // ---- underwear: ordinary cotton things, and nothing you can see through
+  bra(k, c1, c2, kind, name) {
+    const sports = kind === "sports", ax = k.fig.apex, low = ax + (sports ? 11 : kind === "bralette" ? 9.6 : 8.6), p = k.main(/striped/.test(name) ? (x, y) => (mod(y, 3) < 1.3 ? c2 : c1) : null);
+    const top = strappy(ax, sports ? -10 : -8.5, { width: sports ? 1.8 : 0.9, back: sports ? 50 : 58.5 });
+    k.hang({ y0: 36.6, y1: ax + 13, sharp: 11, ease: sports ? 0.45 : 0.4, cling: 2, cut: (x, y, z) => top(x, y, z) || y > low, paint: over(p, (x, y) => (y > low - 1.5 ? c2 : null)) });
+  },
+  briefs(k, c1, c2, kind, name) {
+    const p = k.main(/striped/.test(name) ? (x, y) => (mod(y, 3) < 1.3 ? c2 : c1) : null), short = kind === "boyshorts";
+    const leg = (x, y, z) => !short && y > 97 && y - 97 > (abs(x) < 1.4 ? 30 : (z > 0 ? 11.5 : 13) * sqrt(max(0, 1 - ((abs(x) - 1.2) / k.fig.lower(98)[0]) ** 2)));
+    k.hang({ y0: 82, y1: 105.4, close: true, sharp: 11, ease: 0.3, cling: 2, cut: leg, paint: bands(p, [82, 83.6, c2]) });
+    if (short) k.legs({ y0: 99, y1: 110, ease: 0.3, paint: bands(p, [109, 111, c2]) });
+    if (/bow/.test(name)) k.bow([0, 83.4, frontAt(k, 0, 84) + 0.4], 1.5, c2, dark(c2, 0.12), { bone: "hips" });
+  },
+  camisole(k, c1, c2, kind, name) {
+    k.hang({ y0: 36.6, y1: 90, sharp: 11, ease: 0.55, cling: 0.9, stuff: /silk/.test(name) ? "satin" : "cotton", cut: strappy(k.fig.apex, -9, { width: 0.9, back: 50 }), paint: bands(k.main(), [88.6, 91, c2]) });
+  },
   // ---- swimsuits
   onepiece(k, c1, c2, kind, name) {
     const halter = /halter/.test(name), p = k.main(), ax = k.fig.apex, hole = halter ? (x, y, z) => (z > 0 ? y < 49 + abs(x) * 0.1 && (abs(abs(x) - 5.5 + (49 - y) * 0.08) > 1.5 || y < 37) : y < 66) : strappy(ax, -8.5, { width: 1.3, back: 62 }), trim = halter ? () => false : strappy(ax + 1.1, -8.5, { width: 0.5, back: 63.2 });
@@ -1096,7 +1112,7 @@ function furHem(k, y, c, n, amp) {
 }
 // The things several names share
 const SAME = { plaintee: "tee", printtee: "tee", croptee: "tee", crophoodie: "hoodie", croptank: "tank", camitop: "tank", blazer: "jacket", shorts: "jeans", trench: "coat", woolcoat: "coat", bathrobe: "coat", pjshorts: "trousers", pjlegs: "trousers", slacks: "trousers", track: "trousers", cargo: "trousers",
-  pleated: "skirt", mini: "skirt", pencil: "skirt", long: "skirt", skater: "skirt", bowskirt: "skirt", ruffleskirt: "skirt", santaskirt: "skirt", overknee: "tights", haltersuit: "onepiece", lbd: "slip", strawhat: "hat", floppyhat: "hat", buckethat: "hat", sweatband: "headband", startopper: "headband", catears: "ears", bunnyears: "ears", antlers: "ears",
+  pleated: "skirt", mini: "skirt", pencil: "skirt", long: "skirt", skater: "skirt", bowskirt: "skirt", ruffleskirt: "skirt", santaskirt: "skirt", overknee: "tights", haltersuit: "onepiece", sports: "bra", bralette: "bra", boyshorts: "briefs", lbd: "slip", strawhat: "hat", floppyhat: "hat", buckethat: "hat", sweatband: "headband", startopper: "headband", catears: "ears", bunnyears: "ears", antlers: "ears",
   round: "glasses", square: "glasses", cateye: "glasses", shades: "glasses", hearts_: "glasses", rednose: "glasses", knitscarf: "scarf", plaidscarf: "scarf", neckerchief: "scarf", choker: "necklace", neckbow: "necklace", pearlstrand: "necklace", locket: "necklace", heart: "necklace",
   hoops: "earrings", studs: "earrings", drops: "earrings", stars: "earrings", cherries: "earrings", hearts: "earrings", beads: "wrist", bangles: "wrist", gloves: "wrist", bubble: "umbrella" };
 for (const s of Object.keys(HEEL)) SAME[s] = "shoes";
@@ -1198,6 +1214,19 @@ z_robe|fluffy pink dressing gown|ca|f6b8cc fdf4f4|bathrobe|1|55
 z_bunny|bunny slippers|ca|f8f4f2 f490b4|bunnyslipper|1|28
 z_mules|satin mules with a puff of swansdown|ebc|f0a0bc fdf2f4|mule|2|55
 z_mask|satin sleep mask, with eyelashes|ce|4a3a78 f4d8e8|sleepmask|1|18
+under
+b_white|plain white bra||f8f8f8 e0e0e8|bra|0|35
+b_stripes|blue-and-white striped bra (it matches the knickers)|c|f8f8f8 6aa0e8|bra|0|35
+b_pink|pink bra with a paler edge|c|f8b0c8 fff0f6|bra|0|42
+b_sports|grey sports bra|s|9a9aa8 6a6a78|sports|0|45
+b_bralette|lavender bralette|e|c8a8f0 f4ecff|bralette|0|32
+c_cami|white cotton camisole||f8f8f4 e8e8e0|camisole|0|25
+c_silk|champagne silk camisole||f0dcc0 fff4e4|camisole|0|85
+p_white|white cotton briefs||f8f8f8 e0e0e8|briefs|0|10
+p_bow|pink briefs with a tiny bow|c|f8b0c8 e04a7a|briefs|0|12
+p_stripes|blue-and-white striped knickers|c|f8f8f8 6aa0e8|briefs|0|12
+p_boyshorts|grey boyshorts|s|9a9aa8 7a7a88|boyshorts|0|14
+p_period|period knickers (black, very sensible)||2a2a32 4a4a56|briefs|0|28
 swim
 w_navy|navy one-piece, white piping, low at the back|se|26356e f8f8f8|onepiece|2|80
 w_red|red halter one-piece, ruched, like a 1950s film star|be|d01c34 f8f4f0|haltersuit|3|95
@@ -1288,7 +1317,7 @@ k_natural|natural make-up (a bit of tint, a bit of mascara)|ca|e88a98 f4a0b0|nat
 k_boldlip|a bold red lip (and nothing else: that's the point)|be|c8102e 8a0a20|boldlip|2|25
 k_glam|full glam (winged liner, shimmer, gloss)|bke|d04870 8a5ac8|glam|2|110`;
 
-export const HEADINGS = [["top", "Tops"], ["dress", "Dresses"], ["bottom", "Skirts & trousers"], ["outer", "Jackets & coats"], ["night", "Nightwear"], ["swim", "Swimsuits"], ["legs", "Tights & socks"], ["shoes", "Shoes"], ["hair", "Hats & bows"], ["extras", "Glasses, scarves, bags"], ["jewels", "Jewellery"], ["makeup", "Make-up"]];
+export const HEADINGS = [["top", "Tops"], ["dress", "Dresses"], ["bottom", "Skirts & trousers"], ["outer", "Jackets & coats"], ["night", "Nightwear"], ["under", "Underwear"], ["swim", "Swimsuits"], ["legs", "Tights & socks"], ["shoes", "Shoes"], ["hair", "Hats & bows"], ["extras", "Glasses, scarves, bags"], ["jewels", "Jewellery"], ["makeup", "Make-up"]];
 export const CLOTHES = {};
 {
   let heading = "";
@@ -1296,6 +1325,7 @@ export const CLOTHES = {};
     if (heading === "dress") return "top";
     if (heading === "night") return cut === "bathrobe" ? "outer" : /slipper|mule/.test(cut) ? "shoes" : cut === "sleepmask" ? "hair" : /legs|shorts/.test(cut) ? "bottom" : "top";
     if (heading === "legs") return key[0] === "m" ? "warmers" : "legs";
+    if (heading === "under") return { b: "bra", c: "cami", p: "briefs" }[key[0]];
     if (heading === "extras") return { v: "specs", n: "scarf", g: "bag" }[key[0]];
     if (heading === "jewels") return SAME[cut] === "earrings" ? "ears" : SAME[cut] === "wrist" ? "wrist" : cut === "heart" || cut === "locket" ? "pendant" : "jewel";
     return heading === "makeup" ? "face" : heading;
@@ -1307,6 +1337,7 @@ export const CLOTHES = {};
   }
 }
 export const DRESSES = new Set(Object.values(CLOTHES).filter((c) => c.heading === "dress" || ["z_long", "z_shirt", "z_bear"].includes(c.key)).map((c) => c.key));
+export const UNDER = ["briefs", "bra", "cami"];
 export const NIGHTWEAR = new Set(Object.keys(CLOTHES).filter((k) => k[0] === "z"));
 
 export const OUTFITS = [
@@ -1350,13 +1381,23 @@ function make(k, look, piece) {
 export function wear(k, look, makeHair) {
   const w = look.wear, on = (slot) => w[slot] && make(k, look, w[slot]);
   k.skinColour = hex(SKINS[look.skin]);
-  // she is never without these
-  k.start("under", 0xf6f3f0, 0xe4dde2);
+  // She is never without a plain white bra and briefs, whatever she has or hasn't got on.
   if (!w.swim) {
-    const over = w.bottom || DRESSES.has(w.top);
-    k.hang({ y0: 80, y1: over ? 98 : 105.4, close: true, belt: over ? 200 : 78, room: !over, ease: over ? 0.12 : 0.28, cling: 2, paint: bands(plain(0xf6f3f0), [80, 82, 0xe4dde2]) });
-    if (!over) k.legs({ y0: 99, y1: 112, ease: 0.28, paint: bands(plain(0xf6f3f0), [111, 113, 0xe4dde2]) });
-    if (!w.top) k.hang({ y0: 36.6, y1: 80, sharp: 11, ease: 0.3, cling: 1.6, cut: strappy(k.fig.apex, -9, { width: 1, back: 50 }), paint: bands(plain(0xf6f3f0), [78.6, 82, 0xe4dde2]) });
+    const plainly = (cut) => {
+      k.start("under", 0xf8f8f8, 0xe0e0e8, null);
+      CUTS[cut](k, 0xf8f8f8, 0xe0e0e8, cut, "");
+    };
+    if (w.bottom || DRESSES.has(w.top)) { // under a skirt all that matters is that there's something, and that it's out of the way
+      const [c1, c2] = w.briefs ? colours(look, w.briefs).map(hex) : [0xf8f8f8, 0xe0e0e8];
+      k.start(w.briefs || "under", c1, c2);
+      k.hang({ y0: 80, y1: 98, close: true, belt: 200, room: false, ease: 0.12, cling: 2, paint: bands(plain(c1), [80, 82, c2]) });
+    } else if (w.briefs) on("briefs");
+    else plainly("briefs");
+    if (!w.top) {
+      if (w.bra) on("bra");
+      else if (!w.cami) plainly("bra");
+      on("cami");
+    }
   }
   for (const s of ["swim", "legs", "shoes", "warmers"]) on(s);
   const tucked = w.bottom && w.top && TUCKED.has(CLOTHES[w.top].cut);

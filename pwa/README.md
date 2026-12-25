@@ -49,7 +49,7 @@ it, visitors keep the old files.  (`serve.py` does this by itself.)
 * Music plays files, internet radio and the Internet Archive.
 * The Fitting Room has no Python twin.  It is a paper doll as a solid figure, with
   the wardrobe, Style and occasions of the separate fitting-room program.  It
-  needs WebGL.  Everything about her is made in code: there are no models or
+  needs WebGL.  Underwear is the plain, opaque pieces only.  Everything about her is made in code: there are no models or
   pictures to load.
 * Grognard is the thirty-six wargames of the separate grognard program in one
   window.  Choose one from the list, or from the Scenarios menu at any time; the
