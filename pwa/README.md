@@ -8,8 +8,9 @@ any current browser, can be installed as an app, and works without a network.
 then use the browser's Install command (Safari: File > Add to Dock; on a phone:
 Share > Add to Home Screen).  Everything is a plain file, with nothing to build,
 so any web server will do; away from `localhost` it has to be https for the
-installing and offline parts.  `serve.py` also passes CEEFAX on to Teletext,
-which no plain web server does, and listens to this computer only.
+installing and offline parts.  `serve.py` also passes CEEFAX on to Teletext
+and Project Gutenberg's books on to the Reader, which no plain web server does,
+and listens to this computer only.
 
 **After changing any file** run `python3 pwa/tools/make_sw.py` before putting it
 on a server.  It renews the list of files and the version in `sw.js`; without
@@ -42,6 +43,9 @@ it, visitors keep the old files.  (`serve.py` does this by itself.)
 * Viewer shows PDFs with the browser's own PDF viewer.  Present (the button, or in
   the View menu) shows one as slides on the whole screen: S puts two pages side
   by side, and ? shows the keys.
+* Reader finds and downloads books from Project Gutenberg (Get Books…), and keeps
+  them in Documents, in Books.  Searching works anywhere; downloading needs
+  `serve.py`, as the site does not let other web pages fetch its books.
 * Music plays files, internet radio and the Internet Archive.
 * The Task Manager lists the desktop's programs, not the computer's.
 * In a browser tab, some shortcuts (Cmd+W, Cmd+N, Cmd+T) belong to the browser.

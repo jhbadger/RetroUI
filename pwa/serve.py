@@ -4,28 +4,47 @@
     python3 serve.py [port] [--open]
 
 Any web server will do, as everything here is a plain file.  This one adds a
-way through for the Teletext program: /teletext passes what a page sends on to
-the CEEFAX service at teletext.matrixnetwork.co.uk, which a web page cannot
-call by itself.  Nothing else is passed on.  It also keeps sw.js (the list of
-files for use without a network) up to date with the files as they are now.
+way through to two places a web page cannot reach by itself: /teletext passes
+what the Teletext program sends on to the CEEFAX service at
+teletext.matrixnetwork.co.uk, and /gutenberg/11.epub3.images fetches that book
+from Project Gutenberg for the Reader.  Nothing else is passed on.  It also
+keeps sw.js (the list of files for use without a network) up to date with the
+files as they are now.
 """
 import base64
 import hashlib
 import http.server
 import os
+import re
+import shutil
 import socket
 import struct
 import sys
 import threading
+import urllib.error
+import urllib.parse
+import urllib.request
 import webbrowser
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CEEFAX = ("teletext.matrixnetwork.co.uk", 48065)
+BOOK = re.compile(r"/gutenberg/([1-9]\d{0,6}\.(?:epub3\.images|epub\.images|epub\.noimages))")
 sys.path.insert(0, os.path.join(HERE, "tools"))
 sys.dont_write_bytecode = True
 import make_sw  # noqa: E402
 
 TYPES = {".js": "text/javascript", ".mjs": "text/javascript", ".webmanifest": "application/manifest+json", ".css": "text/css"}
+
+
+
+class GutenbergOnly(urllib.request.HTTPRedirectHandler):
+    """Goes where Project Gutenberg sends us, as long as that is still theirs."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        to = urllib.parse.urlsplit(newurl)
+        if to.scheme != "https" or to.hostname not in ("www.gutenberg.org", "gutenberg.org"):
+            raise urllib.error.URLError("sent somewhere else")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
@@ -54,7 +73,36 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return self.relay()
         if self.path.split("?")[0] == "/sw.js":
             return self.worker()
+        book = BOOK.fullmatch(self.path)
+        if book:
+            return self.book(book[1])
         super().do_GET()
+
+    def book(self, name):
+        if self.headers.get("Sec-Fetch-Site", "same-origin") != "same-origin":
+            return self.send_error(403)
+        ask = urllib.request.Request("https://www.gutenberg.org/ebooks/" + name, headers={"User-Agent": "RetroUI-Reader"})
+        try:
+            far = urllib.request.build_opener(GutenbergOnly).open(ask, timeout=30)
+        except (OSError, ValueError) as e:
+            print(f"Project Gutenberg, {name}: {e}", file=sys.stderr)
+            return self.send_error(502)
+        with far:
+            size = far.headers.get("Content-Length")
+            if "epub" not in far.headers.get("Content-Type", ""):
+                return self.send_error(502)
+            self.send_response(200)
+            self.send_header("Content-Type", "application/epub+zip")
+            if size:
+                self.send_header("Content-Length", size)
+            else:
+                self.send_header("Connection", "close")
+                self.close_connection = True
+            self.end_headers()
+            try:
+                shutil.copyfileobj(far, self.wfile)
+            except OSError:
+                self.close_connection = True  # one end went away: the page sees a short book
 
     def worker(self):
         body = make_sw.worker().encode()

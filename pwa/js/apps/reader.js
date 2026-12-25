@@ -5,6 +5,7 @@ import { alert, askFont, confirm, openFile } from "../dialogs.js";
 import { beep } from "../sound.js";
 import { copyText, helpWindow } from "./common.js";
 import { Book } from "./epub.js";
+import { gutenberg } from "./gutenberg.js";
 
 const LOOKS = {
   Light: { bg: "#fbfbf9", fg: "#1c1c1c", dim: "#7a7a7a", link: "#0a58ca", code: "#eeeeea", rule: "#c8c8c0", hit: "#ffe58a", cur: "#ffad33" },
@@ -25,7 +26,7 @@ T                     show or hide the contents
 Click a link to follow it; Back returns.`;
 
 export default async function reader(app, file) {
-  app.aboutText = "Reads EPUB books.  It remembers your place in each of them.";
+  app.aboutText = "Reads EPUB books.  It remembers your place in each of them.\n\nGet Books… finds free ones at Project Gutenberg.";
   let book = null, path = null, at = 0, past = [], hits = null;
   const prefs = { look: "Light", font: "Serif", size: 16, measure: "Medium", contents: true, recent: [], places: {}, ...app.get("prefs", {}) };
   const save = () => app.set({ prefs });
@@ -217,9 +218,14 @@ export default async function reader(app, file) {
     const p = await openFile({ exts: [".epub"], title: "Open a Book" });
     if (p) load(p);
   }
+  let shop = null;
+  const getBooks = () => (shop && !shop.closed ? shop.activate() : (shop = gutenberg(app, win, async (p) => {
+    await load(p);
+    win.activate();
+  })));
   const it = (label, command, accel, more) => ({ label, command, accel, ...more });
   const win = app.window({ title: "Reader", width: 760, height: 520, menus: [
-    ["File", () => [it("Open…", choose, "Cmd+O"), { label: "Open Recent", menu: prefs.recent.filter((p) => fs.exists(p)).map((p) => it(fs.stem(p), () => load(p))) }, "-", it("Close", () => win.close(), "Cmd+W")].filter((m) => m === "-" || !m.menu || m.menu.length)],
+    ["File", () => [it("Open…", choose, "Cmd+O"), it("Get Books from Project Gutenberg…", getBooks, "Cmd+Shift+O"), { label: "Open Recent", menu: prefs.recent.filter((p) => fs.exists(p)).map((p) => it(fs.stem(p), () => load(p))) }, "-", it("Close", () => win.close(), "Cmd+W")].filter((m) => m === "-" || !m.menu || m.menu.length)],
     ["Edit", [it("Copy", () => copyText(String(getSelection())), "Cmd+C"), it("Select All", () => getSelection().selectAllChildren(page), "Cmd+A")]],
     ["View", [{ label: "Contents", check: contents, accel: "Cmd+B", command: () => set("contents", contents.value) }, "-", it("Larger Text", () => zoom(1), "Cmd+="), it("Smaller Text", () => zoom(-1), "Cmd+-"), it("Default Text Size", () => zoom(0), "Cmd+0"), "-",
       { label: "Page", menu: Object.keys(LOOKS).map((k) => ({ label: k, radio: look, value: k, command: () => set("look", k) })) },
@@ -232,7 +238,7 @@ export default async function reader(app, file) {
       })] },
       { label: "Line Length", menu: Object.entries(MEASURES).map(([k, n]) => ({ label: `${k} (${n} characters)`, radio: measure, value: k, command: () => set("measure", k) })) }]],
     ["Go", [it("Next Chapter", () => step(1)), it("Previous Chapter", () => step(-1)), it("Back", back, "Cmd+["), "-", it("Find…", () => showFind(true), "Cmd+F"), it("Find Next", () => find(true), "Cmd+G"), it("Find Previous", () => find(false), "Cmd+Shift+G"), "-", it("Keyboard Shortcuts", () => helpWindow(app, "Keyboard Shortcuts", KEYS, win))]],
-  ] }, row(Button("Open…", choose), Button("Contents", toggle), Button("◀", () => step(-1), { minWidth: 30, tip: "Previous chapter" }), Button("▶", () => step(1), { minWidth: 30, tip: "Next chapter" }), title, spring(), Button("A−", () => zoom(-1), { minWidth: 30 }), Button("A+", () => zoom(1), { minWidth: 30 }), Button("Find", () => showFind(finder.hidden))),
+  ] }, row(Button("Open…", choose), Button("Get Books…", getBooks, { tip: "Free books from Project Gutenberg" }), Button("Contents", toggle), Button("◀", () => step(-1), { minWidth: 30, tip: "Previous chapter" }), Button("▶", () => step(1), { minWidth: 30, tip: "Next chapter" }), title, spring(), Button("A−", () => zoom(-1), { minWidth: 30 }), Button("A+", () => zoom(1), { minWidth: 30 }), Button("Find", () => showFind(finder.hidden))),
   finder, Separator(), h("div.book-main", toc, scroller));
   win.body.firstChild.classList.add("toolbar");
   title.style.flex = "0 1 auto";
@@ -253,5 +259,5 @@ export default async function reader(app, file) {
   dress();
   const last = file || prefs.recent.find((p) => fs.exists(p));
   if (last) await load(last);
-  else page.append(h("h2", "No book is open"), h("p", "Choose Open… to pick an EPUB book, from this disk or from your computer.  Many free ones are at Project Gutenberg and Standard Ebooks."));
+  else page.append(h("h2", "No book is open"), h("p", "Choose Open… to pick an EPUB book, from this disk or from your computer.  Choose Get Books… to find free ones at Project Gutenberg."));
 }

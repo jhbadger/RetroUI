@@ -258,3 +258,9 @@ body.dragging iframe { pointer-events: none; }
 .show-help { position: absolute; display: grid; grid-template-columns: auto auto; gap: 7px 18px; padding: 18px 22px; border-radius: 8px; background: #222e; color: #eee; }
 .show-dot { position: absolute; left: -8px; top: -8px; width: 16px; height: 16px; border-radius: 50%; background: #ff2a1a; box-shadow: 0 0 10px 3px #ff2a1a90; pointer-events: none; }
 .show-note { position: absolute; top: max(env(safe-area-inset-top), 24px); padding: 8px 14px; border-radius: 8px; background: #222d; color: #eee; }
+
+/* Project Gutenberg, in the Reader */
+.pg-main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 6px; padding: 6px 8px 0; } .pg-main > * { min-height: 0; min-width: 0; }
+.pg-row { display: flex; gap: 8px; } .pg-row > span { flex: 2 2 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .pg-row > span + span { flex: 1 1 0; }
+.pg-card { display: flex; flex-direction: column; gap: 5px; padding: 4px 8px 8px; } .pg-card > * { flex: none; white-space: normal; overflow-wrap: anywhere; } .pg-card p { margin: 4px 0 0; line-height: 1.4; user-select: text; -webkit-user-select: text; } .pg-cover img { display: block; max-width: 100%; max-height: 170px; }
+@container win (max-width: 600px) { .pg-main { grid-template-columns: 1fr; grid-template-rows: 3fr 2fr; } .pg-top { flex-wrap: wrap; } .pg-top > .field { flex: 1 1 100%; } .pg-cover img { max-height: 72px; } }
