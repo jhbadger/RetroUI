@@ -2,7 +2,7 @@
 // VERSION and FILES are written by tools/make_sw.py: run it after changing
 // anything, or pages that were visited before will not see the change.
 // (serve.py does the same by itself, each time it is asked for this file.)
-const VERSION = "f3d1750122a4";
+const VERSION = "14abfe1c5270";
 const FILES = [
   "./",
   "buddy/clip.png",
@@ -118,6 +118,30 @@ const FILES = [
   "js/apps/terminal-editor.js",
   "js/apps/terminal-worker.js",
   "js/apps/terminal.js",
+  "js/apps/tilerpg.js",
+  "js/apps/tilerpg/dialogs.js",
+  "js/apps/tilerpg/engine.js",
+  "js/apps/tilerpg/games/ashenclover.js",
+  "js/apps/tilerpg/games/brokenmoon.js",
+  "js/apps/tilerpg/games/clovervale.js",
+  "js/apps/tilerpg/games/daffodil.js",
+  "js/apps/tilerpg/games/deaddrop.js",
+  "js/apps/tilerpg/games/ghostgambit.js",
+  "js/apps/tilerpg/games/goodhomes.js",
+  "js/apps/tilerpg/games/handmedowns.js",
+  "js/apps/tilerpg/games/homeroom.js",
+  "js/apps/tilerpg/games/kalokairi.js",
+  "js/apps/tilerpg/games/larkspur.js",
+  "js/apps/tilerpg/games/lazarus.js",
+  "js/apps/tilerpg/games/miskatonic.js",
+  "js/apps/tilerpg/games/ninelives.js",
+  "js/apps/tilerpg/games/sametuesday.js",
+  "js/apps/tilerpg/games/sixpetals.js",
+  "js/apps/tilerpg/games/wishful.js",
+  "js/apps/tilerpg/index.js",
+  "js/apps/tilerpg/shell.js",
+  "js/apps/tilerpg/sounds.js",
+  "js/apps/tilerpg/table.js",
   "js/apps/tour.js",
   "js/apps/viewer.js",
   "js/apps/writer-doc.js",

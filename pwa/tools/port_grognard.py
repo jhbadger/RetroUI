@@ -100,7 +100,7 @@ def bound(body):
                     targets(i.optional_vars, out)
         elif isinstance(n, ast.ExceptHandler) and n.name:
             out.append(n.name)
-        elif isinstance(n, ast.Global):
+        elif isinstance(n, (ast.Global, ast.Nonlocal)):
             free.update(n.names)
     return [n for n in dict.fromkeys(out) if n not in free], free
 
@@ -378,7 +378,7 @@ class Porter:
 
     def x_Attribute(self, e):
         v = self.expr(e.value)
-        if e.attr in self.methods and not (isinstance(e.value, ast.Name) and e.value.id in self.imported):
+        if (e.attr in self.methods or e.attr in ("append", "get", "index") and ast.unparse(e.value) != "self") and not (isinstance(e.value, ast.Name) and e.value.id in self.imported):
             return "$attr(%s, %s)" % (v, js(e.attr))
         return "%s.%s" % (self.object(v), e.attr)
 
@@ -423,7 +423,7 @@ class Porter:
             out.append(name(a.arg) + (" = " + self.expr(args.defaults[i - n]) if i >= n else ""))
         if args.vararg:
             out.append("..." + name(args.vararg.arg))
-        if args.kwarg:
+        if args.kwarg and not args.vararg:
             out.append(name(args.kwarg.arg) + " = new $D()")
         return ", ".join(out)
 
@@ -635,11 +635,13 @@ class Porter:
     def s_Global(self, s):
         pass
 
+    s_Nonlocal = s_Global
+
     def s_Return(self, s):
         self.put("return %s;" % (self.expr(s.value) if s.value else "null"))
 
     def s_Raise(self, s):
-        self.put("throw %s;" % self.expr(s.exc))
+        self.put("throw %s;" % (self.expr(s.exc) if isinstance(s.exc, ast.Call) else self.expr(ast.Call(s.exc, [], [])) if s.exc else "$e"))
 
     def s_Continue(self, s):
         self.put("continue;")
@@ -814,19 +816,22 @@ class Porter:
     def s_Try(self, s):
         if any("tkinter" in ast.unparse(x) for x in s.body):
             return
-        if s.finalbody or s.orelse or len(s.handlers) != 1:
+        if s.orelse or len(s.handlers) > 1:
             self.fail(s, "try")
-        h = s.handlers[0]
-        kinds = [ast.unparse(k) for k in (h.type.elts if isinstance(h.type, ast.Tuple) else [h.type])]
         self.put("try {")
         self.block(s.body)
-        self.put("} catch ($e) {")
-        self.depth += 1
-        self.put("if (!$caught($e, %s)) throw $e;" % js(kinds))
-        if h.name:
-            self.put("%s = $e;" % name(h.name))
-        self.depth -= 1
-        self.block(h.body)
+        for h in s.handlers:
+            kinds = [ast.unparse(k) for k in (h.type.elts if isinstance(h.type, ast.Tuple) else [h.type])]
+            self.put("} catch ($e) {")
+            self.depth += 1
+            self.put("if (!$caught($e, %s)) throw $e;" % js(kinds))
+            if h.name:
+                self.put("%s = $e;" % name(h.name))
+            self.depth -= 1
+            self.block(h.body)
+        if s.finalbody:
+            self.put("} finally {")
+            self.block(s.finalbody)
         self.put("}")
 
     def s_With(self, s):
@@ -918,6 +923,8 @@ class Porter:
             self.depth += 1
             if method:
                 self.put("const %s = this;" % name(args.args[0].arg))
+            if args.vararg and args.kwarg:      # (the last of them is what came by name)
+                self.put("const %s = $rest(%s);" % (name(args.kwarg.arg), name(args.vararg.arg)))
             for a, d in zip(args.kwonlyargs, args.kw_defaults):
                 self.put("const %s = %s;" % (name(a.arg), self.expr(d)))
             if names:
@@ -931,7 +938,7 @@ class Porter:
         self.scope, self.loops = old, loops
         fn = "%s {\n%s\n%s}" % ("function (%s)" % heads if method else "(%s) =>" % heads, body, "  " * self.depth)
         if s.name in self.called or s.name == "__init__" or args.kwarg:
-            fn = "$f(%s, %s%s)" % (fn, js([a.arg for a in args.args[skip:]]), ", true" if args.kwarg else "")
+            fn = "$f(%s, %s%s)" % (fn, js([a.arg for a in args.args[skip:]]), ', "last"' if args.kwarg and args.vararg else ", true" if args.kwarg else "")
         return fn
 
     def decorated(self, s, value):
@@ -956,6 +963,8 @@ class Porter:
                     self.put("get %s() %s," % (x.name, self.function(x, True)[len("function () "):]))
                 elif kinds == ["classmethod"]:
                     after.append((x.name, self.function(x, True)))
+                elif kinds == ["staticmethod"]:
+                    self.put("%s: $static(%s)," % (x.name, self.function(x)))
                 elif kinds:
                     self.fail(x, "decorator")
                 else:
@@ -1011,8 +1020,8 @@ class Porter:
 
 
 HEAD = "// Written by tools/port_grognard.py from the Python game%s: change that instead.\n"
-IMPORTS = "import { $D, $K, $S, $T, $add, $and, $attr, $b, $bits, $bytes, $caught, $class, $d, $del, $dels, $dict, $eq, $err, $f, $fmt, $fmt1, $ge, $get, " \
-    "$getattr, $gt, $hsh, $iadd, $in, $isa, $isint, $le, $lt, $max2, $min2, $mod, $modn, $mul, $n, $open, $or, $put, $set, $setattr, $slice, $stop, " \
+IMPORTS = "import { $D, $K, $S, $T, $add, $and, $attr, $b, $bits, $bytes, $caught, $class, $d, $del, $dels, $dict, $eq, $err, $f, $fmt, $fmt1, $format, $ge, $get, " \
+    "$getattr, $gt, $hsh, $iadd, $in, $isa, $isint, $le, $lt, $max2, $min2, $mod, $modn, $mul, $n, $open, $or, $put, $rest, $set, $setattr, $slice, $static, $stop, " \
     "$sub, $super, $u, $view } from \"%s\";\n"
 
 

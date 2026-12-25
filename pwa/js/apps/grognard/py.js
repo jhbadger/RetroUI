@@ -6,7 +6,7 @@
 // things were put in.
 
 // ---------------------------------------------------------------- keys
-let serial = 0;
+let serial = Math.floor(Math.random() * 2 ** 40); // (as Python's ids: no telling what they will be)
 const ids = new WeakMap();
 const idOf = (o) => {
   if (!ids.has(o)) ids.set(o, ++serial);
@@ -205,12 +205,18 @@ export const $super = (C, method) => {
   const fn = Object.getPrototypeOf(C.$made.prototype)[method];
   return { call: (self, ...a) => fn.apply(self, a) };
 };
+// A method that isn't given the object it is called on.
+export const $static = (fn) => {
+  fn.$free = true;
+  return fn;
+};
 export const $isa = (x, C) => !!C.$made && x instanceof C.$made;
 export const $isint = (x) => typeof x === "boolean" || Number.isInteger(x);
 
 // An attribute that may be a method: Python hands it over tied to its object.
 export function $attr(o, name) {
   const v = o[name];
+  if (v === undefined && $n[name] && (Array.isArray(o) || typeof o === "string")) return (...a) => $n[name](o, ...a);
   if (typeof v === "function" && !own.call(o, name) && (o instanceof Base || o instanceof $D || o instanceof $S || Array.isArray(o))) return Array.isArray(o) ? (...a) => $n[name](o, ...a) : v.bind(o);
   if (v === undefined) throw $err("AttributeError", name);
   return v;
@@ -233,6 +239,7 @@ export function $f(fn, names, rest = false) {
   fn.$rest = rest;
   return fn;
 }
+export const $rest = (args) => (args.at(-1) instanceof $D ? args.pop() : new $D());
 export function $K(fn, self, args, named, ...more) {
   const told = fn.$made ? fn.$made.prototype.__init__ : fn;
   const names = told.$names;
@@ -252,7 +259,7 @@ export function $K(fn, self, args, named, ...more) {
   };
   for (const k in named) give(k, named[k]);
   for (const d of more) d.$v.forEach((v, k) => give(k, v));
-  if (rest) out[at] = rest;
+  if (rest) out[told.$rest === "last" ? out.length : at] = rest;
   for (let i = 0; i < out.length; i++) if (!(i in out)) out[i] = undefined; // (its default)
   return fn.apply(self, out);
 }
@@ -296,6 +303,7 @@ export function $eq(a, b) {
   }
   if (a instanceof $D) return b instanceof $D && a.size === b.size && a.items().every(([k, v]) => b.has(k) && $eq(v, b.get(k)));
   if (a instanceof $S) return b instanceof $S && a.size === b.size && [...a].every((k) => b.has(k));
+  if (a instanceof Time) return a.constructor === b.constructor && a.t === b.t;
   return false;
 }
 // Less than nothing, nothing, or more: for numbers, strings, and lists of them.
@@ -306,6 +314,7 @@ export function $cmp(a, b) {
     for (let i = 0; i < n; i++) if (!$eq(a[i], b[i])) return $cmp(a[i], b[i]);
     return a.length - b.length;
   }
+  if (a instanceof Time && b instanceof Time) return a.t - b.t;
   if (a === null || b === null || typeof a === "object" || typeof b === "object" || (typeof a === "string") !== (typeof b === "string"))
     throw $err("TypeError", `can't compare ${$repr(a)} with ${$repr(b)}`);
   return a < b ? -1 : a > b ? 1 : 0;
@@ -337,7 +346,7 @@ export function $add(a, b) {
   if (Array.isArray(a) && Array.isArray(b)) return a.concat(b);
   if (isBytes(a) && isBytes(b)) return joinBytes([a, b]);
   if (typeof a === "boolean") return +a + b;
-  if (a instanceof Day) return new Day(a.n + b);
+  if (a instanceof Time) return a.plus(b, 1);
   throw $err("TypeError", `can't add ${$repr(a)} and ${$repr(b)}`);
 }
 export function $iadd(a, b) {
@@ -346,7 +355,7 @@ export function $iadd(a, b) {
   return a;
 }
 export function $sub(a, b) {
-  if (!(a instanceof $S)) return a - b;
+  if (!(a instanceof $S)) return a instanceof Time ? a.plus(b, -1) : a - b;
   const out = new $S();
   for (const k of a) if (!b.has(k)) out.add(k);
   return out;
@@ -379,6 +388,11 @@ export function $modn(a, b) {
 }
 export const $mod = (a, b) => (typeof a === "string" ? $fmt1(a, b) : $modn(a, b));
 export function $bits(op, a, b) {
+  if (a instanceof $D && op[0] === "|") {
+    if (op.length === 1) return $dict(a, b);
+    a.update(b);
+    return a;
+  }
   if (!(a instanceof $S)) return op[0] === "&" ? a & b : op[0] === "|" ? a | b : a ^ b;
   let out;
   if (op[0] === "&") {
@@ -406,7 +420,10 @@ export const $u = (x) => (Array.isArray(x) || typeof x === "string" ? x : [...x]
 export function $get(o, k) {
   if (Array.isArray(o) || typeof o === "string" || isBytes(o)) {
     const v = o[k < 0 ? k + o.length : k];
-    if (v === undefined) throw $err("IndexError", `no item ${$repr(k)}`);
+    if (v === undefined) {
+      if (typeof k === "boolean") return $get(o, +k);
+      throw $err("IndexError", `no item ${$repr(k)}`);
+    }
     return v;
   }
   const v = o.$v.get(filed(k));
@@ -522,7 +539,22 @@ export function $fmt(s, args) {
     return flags.includes("0") ? sign + out.padStart(width - sign.length, "0") : (sign + out).padStart(width);
   });
 }
+// "{0} and {name}".format(a, name=b)
+export const $format = (s, args, ...named) => {
+  let n = 0;
+  return s.replace(/\{\{|\}\}|\{(\w*)\}/g, (m, k) => {
+    if (k === undefined) return m[0];
+    if (k === "" || /^\d+$/.test(k)) return $str($get(args, k === "" ? n++ : +k));
+    const d = named.findLast((o) => o.has(k));
+    if (!d) throw $err("KeyError", $repr(k));
+    return $str(d.get(k));
+  });
+};
 export function $fmt1(s, x) {
+  if (x instanceof $D && s.includes("%(")) {
+    const all = [];
+    return $fmt(s.replace(/%%|%\((.*?)\)/g, (m, k) => (m === "%%" ? m : (all.push($get(x, k)), "%"))), all);
+  }
   const spots = [...s.matchAll(FORMAT)].filter((m) => m[4] !== "%").length;
   return $fmt(s, Array.isArray(x) && (spots !== 1 || x.length === 1) ? x : [x]);
 }
@@ -732,7 +764,7 @@ export const $n = {
     const all = s.split(sep), cut = all.length - most;
     return most >= 0 && cut > 1 ? [all.slice(0, cut).join(sep), ...all.slice(cut)] : all;
   },
-  splitlines: (s) => s.split("\n"),
+  splitlines: (s) => (s ? s.replace(/\n$/, "").split("\n") : []),
   strip: text("strip", (s, chars = null) => strip(s, chars, true, true)),
   lstrip: (s, chars = null) => strip(s, chars, true, false),
   rstrip: (s, chars = null) => strip(s, chars, false, true),
@@ -742,9 +774,25 @@ export const $n = {
   capitalize: (s) => s.slice(0, 1).toUpperCase() + s.slice(1).toLowerCase(),
   startswith: (s, x) => (Array.isArray(x) ? x.some((y) => s.startsWith(y)) : s.startsWith(x)),
   endswith: (s, x) => (Array.isArray(x) ? x.some((y) => s.endsWith(y)) : s.endsWith(x)),
-  replace: text("replace", (s, a, b) => s.replaceAll(a, () => b)),
+  replace: text("replace", (s, a, b, most = -1) => {
+    if (most < 0) return s.replaceAll(a, () => b);
+    for (let i = 0; most > 0 && (i = s.indexOf(a, i)) >= 0; most--, i += b.length) s = s.slice(0, i) + b + s.slice(i + a.length);
+    return s;
+  }),
   isdigit: (s) => /^\d+$/.test(s),
   isalpha: (s) => /^\p{L}+$/u.test(s),
+  isalnum: (s) => /^[\p{L}\p{N}]+$/u.test(s),
+  isspace: (s) => /^\s+$/.test(s),
+  isupper: (s) => s === s.toUpperCase() && s !== s.toLowerCase(),
+  islower: (s) => s === s.toLowerCase() && s !== s.toUpperCase(),
+  partition: (s, x) => {
+    const i = s.indexOf(x);
+    return i < 0 ? [s, "", ""] : [s.slice(0, i), x, s.slice(i + x.length)];
+  },
+  rpartition: (s, x) => {
+    const i = s.lastIndexOf(x);
+    return i < 0 ? ["", "", s] : [s.slice(0, i), x, s.slice(i + x.length)];
+  },
   ljust: (s, n, c = " ") => s.padEnd(n, c),
   rjust: (s, n, c = " ") => s.padStart(n, c),
   zfill: (s, n) => s.padStart(n, "0"),
@@ -828,6 +876,19 @@ class Random {
   choice(seq) {
     if (!seq.length) throw $err("IndexError", "a choice of nothing");
     return seq[this.below(seq.length)];
+  }
+  choices(from, weights = null, k = 1) {
+    const n = from.length, out = [], sums = [];
+    let sum = 0;
+    if (weights) for (const w of weights) sums.push((sum += w));
+    for (let i = 0; i < k; i++) {
+      if (!weights) out.push(from[Math.floor(this.random() * n)]);
+      else {
+        const x = this.random() * sum, at = sums.findIndex((s) => s > x);
+        out.push(from[at < 0 || at >= n ? n - 1 : at]);
+      }
+    }
+    return out;
   }
   shuffle(l) {
     for (let i = l.length - 1; i > 0; i--) {
@@ -938,10 +999,11 @@ function spelledOut(s) {
   for (const b of bytes) n = (n << 8n) | BigInt(b);
   return (n << 512n) | sha512(bytes);
 }
+$f(Random.prototype.choices, ["population", "weights", "k"]);
 // The numbers everybody shares: random.random() and the rest.
 let shared = new Random();
 const RANDOM = { Random: Object.assign((seed) => new Random(seed), { $names: ["seed"] }), seed: (s) => ((shared = new Random(s)), null) };
-for (const k of ["random", "randrange", "randint", "uniform", "choice", "shuffle", "sample"]) RANDOM[k] = (...a) => shared[k](...a);
+for (const k of ["random", "randrange", "randint", "uniform", "choice", "choices", "shuffle", "sample"]) RANDOM[k] = (...a) => shared[k](...a);
 
 // ------------------------------------------------------------- modules
 class Deque extends Array {
@@ -1000,24 +1062,165 @@ const heapq = {
   },
 };
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-// A date is the days since 1970, in a box that can be added to and written out.
-class Day {
-  constructor(n) {
-    this.n = n;
-  }
-  strftime(how) {
-    const t = new Date(this.n * 86400000);
-    return how.replace("%d", String(t.getUTCDate()).padStart(2, "0")).replace("%b", MONTHS[t.getUTCMonth()]).replace("%Y", t.getUTCFullYear());
+// Dates and times of day, in seconds since 1970, and the time between two of them.
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+class Time {
+  constructor(t) {
+    this.t = t;
   }
 }
-const DATES = {
-  date(y, m, d) {
-    const t = new Date(0);
-    t.setUTCFullYear(y, m - 1, d);
-    return new Day(Math.round(t / 86400000));
-  },
+class Delta extends Time {
+  plus(b, sign) {
+    return b instanceof Delta ? new Delta(this.t + sign * b.t) : b.plus(this, 1);
+  }
+  total_seconds() {
+    return this.t;
+  }
+  get days() {
+    return Math.floor(this.t / 86400);
+  }
+  get seconds() {
+    return $modn(this.t, 86400);
+  }
+}
+class Moment extends Time {
+  plus(b, sign) {
+    return b instanceof Delta ? new Moment(this.t + sign * b.t) : new Delta(this.t - b.t);
+  }
+  get at() {
+    return new Date(this.t * 1000);
+  }
+  get year() {
+    return this.at.getUTCFullYear();
+  }
+  get month() {
+    return this.at.getUTCMonth() + 1;
+  }
+  get day() {
+    return this.at.getUTCDate();
+  }
+  get hour() {
+    return this.at.getUTCHours();
+  }
+  get minute() {
+    return this.at.getUTCMinutes();
+  }
+  get second() {
+    return this.at.getUTCSeconds();
+  }
+  weekday() {
+    return (this.at.getUTCDay() + 6) % 7;
+  }
+  date() {
+    return new Moment(this.t - $modn(this.t, 86400));
+  }
+  toString() {
+    return this.strftime("%Y-%m-%d %H:%M:%S");
+  }
+  strftime(how) {
+    const two = (n) => String(n).padStart(2, "0"), day = DAYS[this.weekday()], month = MONTHS[this.month - 1], h = this.hour;
+    const parts = { d: two(this.day), m: two(this.month), Y: this.year, y: two(this.year % 100), b: month.slice(0, 3), B: month, a: day.slice(0, 3), A: day, H: two(h), I: two(h % 12 || 12), M: two(this.minute), S: two(this.second), p: h < 12 ? "AM" : "PM", "%": "%" };
+    return how.replace(/%(.)/g, (m, k) => {
+      if (!(k in parts)) throw $err("ValueError", "strftime " + m);
+      return parts[k];
+    });
+  }
+}
+const moment = (year, month, day, hour = 0, minute = 0, second = 0) => {
+  const t = new Date(0);
+  t.setUTCFullYear(year, month - 1, day);
+  t.setUTCHours(hour, minute, second);
+  return new Moment(Math.round(t / 1000));
 };
+const PARTS = ["year", "month", "day", "hour", "minute", "second"];
+Moment.prototype.replace = $f(function (...to) {
+  return moment(...PARTS.map((p, i) => to[i] ?? this[p]));
+}, PARTS);
+const DATES = {
+  date: (y, m, d) => moment(y, m, d),
+  datetime: $f(moment, PARTS),
+  timedelta: $f((days = 0, seconds = 0, minutes = 0, hours = 0, weeks = 0) => new Delta((days + weeks * 7) * 86400 + hours * 3600 + minutes * 60 + seconds), ["days", "seconds", "minutes", "hours", "weeks"]),
+};
+
+// Python's patterns, as JavaScript's: its letters are everybody's, not only English ones.
+const WORD = "\\p{L}\\p{N}_", patterns = new Map();
+function pattern(re, flags = 0) {
+  if (typeof re !== "string") return re;
+  const key = flags + " " + re;
+  if (patterns.has(key)) return patterns.get(key);
+  let how = "u" + (flags & 2 ? "i" : "") + (flags & 8 ? "m" : "") + (flags & 16 ? "s" : ""), out = "", inside = false;
+  const src = re.replace(/^\(\?([ims]+)\)/, (m, f) => ((how += f), ""));
+  for (let i = 0; i < src.length; i++) {
+    const c = src[i], n = src[i + 1];
+    if (c === "\\") {
+      i++;
+      if (n === "w") out += inside ? WORD : `[${WORD}]`;
+      else if (n === "W" && !inside) out += `[^${WORD}]`;
+      else if (n === "b" && !inside) out += `(?:(?<=[${WORD}])(?![${WORD}])|(?<![${WORD}])(?=[${WORD}]))`;
+      else if (n === "Z") out += "(?![^])";
+      else out += /[A-Za-z0-9^$\\.*+?()[\]{}|/]/.test(n) || (n === "-" && inside) ? c + n : n;
+    } else if (c === "[" && !inside) {
+      inside = true;
+      out += c;
+      if (n === "^") out += src[++i];
+      if (src[i + 1] === "]") out += "\\" + src[++i];
+    } else if (c === "[") out += "\\[";
+    else if (c === "]" && inside) {
+      inside = false;
+      out += c;
+    } else if (c === "(" && n === "?" && src[i + 2] === "P") {
+      out += "(?";
+      i += 2;
+    } else out += c;
+  }
+  const exec = (how, src) => (s, from = 0) => {
+    const r = new RegExp(src, how);
+    r.lastIndex = from;
+    return matched(r.exec(s));
+  };
+  const all = (s) => [...s.matchAll(new RegExp(out, how + "g"))].map(matched);
+  const made = {
+    search: exec(how + "g", out), match: exec(how + "y", out), fullmatch: exec(how.replace("m", "") + "y", `(?:${out})$`),
+    finditer: all,
+    findall: (s) => all(s).map((m) => (m.length === 1 ? m[0] : m.length === 2 ? m[1] ?? "" : m.slice(1).map((x) => x ?? ""))),
+    sub(to, s, count = 0) {
+      let n = 0;
+      const fill = typeof to === "string" ? (m) => to.replace(/\\(?:g<(\w+)>|(\d)|(n)|(.))/g, (x, name, d, nl, c) => (nl ? "\n" : c ?? m.group(name === undefined ? +d : /^\d+$/.test(name) ? +name : name) ?? "")) : to;
+      return s.replace(new RegExp(out, how + "g"), (...a) => {
+        if (count && n >= count) return a[0];
+        n++;
+        const cut = a.findIndex((x, i) => i && typeof x === "number"), m = a.slice(0, cut);
+        m.index = a[cut];
+        m.groups = a[cut + 2];
+        return fill(matched(m));
+      });
+    },
+    split: (s, most = 0) => {
+      const parts = [];
+      let from = 0;
+      for (const m of all(s)) {
+        if (most && parts.length >= most * m.length) break;
+        parts.push(s.slice(from, m.index), ...m.slice(1));
+        from = m.index + m[0].length;
+      }
+      return [...parts, s.slice(from)];
+    },
+  };
+  patterns.set(key, made);
+  return made;
+}
+function matched(m) {
+  if (!m) return null;
+  const named = m.groups;
+  for (let i = 0; i < m.length; i++) m[i] ??= null;
+  const one = (k) => (typeof k === "number" ? m[k] : named?.[k] ?? null);
+  return Object.assign(m, { group: (...k) => (k.length > 1 ? k.map(one) : one(k[0] ?? 0)), groups: () => m.slice(1), start: () => m.index, end: () => m.index + m[0].length, span: () => [m.index, m.index + m[0].length] });
+}
+const RE = { compile: pattern, escape: (s) => s.replace(/[^\p{L}\p{N}_]/gu, "\\$&"), I: 2, IGNORECASE: 2, M: 8, MULTILINE: 8, S: 16, DOTALL: 16 };
+for (const k of ["search", "match", "fullmatch", "findall", "finditer"]) RE[k] = $f((re, s, flags = 0) => pattern(re, flags)[k](s), ["pattern", "string", "flags"]);
+RE.sub = $f((re, to, s, count = 0, flags = 0) => pattern(re, flags).sub(to, s, count), ["pattern", "repl", "string", "count", "flags"]);
+RE.split = $f((re, s, most = 0, flags = 0) => pattern(re, flags).split(s, most), ["pattern", "string", "maxsplit", "flags"]);
 
 // Saved games are JSON, but with dictionaries as lists: JavaScript would put
 // keys that look like numbers ("1207") first.
@@ -1053,13 +1256,10 @@ export function $open(path, mode = "r") {
 // (Math.hypot may miss a whole number by a hair, and Python's doesn't)
 const hypot = (x, y) => (Number.isInteger(x) && Number.isInteger(y) ? Math.sqrt(x * x + y * y) : Math.hypot(x, y));
 const MODULES = {
-  math: { pi: Math.PI, sin: Math.sin, cos: Math.cos, sqrt: Math.sqrt, hypot, ceil: Math.ceil, floor: Math.floor, exp: Math.exp, atan2: Math.atan2, radians: (a) => a * (Math.PI / 180), degrees: (a) => a * (180 / Math.PI) },
+  math: { pi: Math.PI, sin: Math.sin, cos: Math.cos, sqrt: Math.sqrt, hypot, ceil: Math.ceil, floor: Math.floor, exp: Math.exp, log: Math.log, pow: Math.pow, asin: Math.asin, acos: Math.acos, atan: Math.atan, tan: Math.tan, inf: Infinity, tau: 2 * Math.PI, atan2: Math.atan2, radians: (a) => a * (Math.PI / 180), degrees: (a) => a * (180 / Math.PI) },
   random: RANDOM,
   heapq,
-  re: { fullmatch: (re, s) => {
-    const m = new RegExp(`^(?:${re})$`).exec(s);
-    return m && { group: (i) => m[i] ?? null };
-  }, findall: (re, s) => s.match(new RegExp(re, "g")) || [] },
+  re: RE,
   collections: { deque: (it = []) => Deque.from(it), namedtuple },
   time: { time: () => Date.now() / 1000, monotonic: () => performance.now() / 1000 },
   json: {
@@ -1073,7 +1273,6 @@ const MODULES = {
   unicodedata: { normalize: (form, s) => s.normalize(form) },
   datetime: DATES,
 };
-DATES.timedelta = $f((days = 0) => days, ["days"]);
 
 // ----------------------------------------------------------- one game
 // A fresh engine: $req(name) gives a module, made the first time it's wanted.

@@ -59,6 +59,11 @@ it, visitors keep the old files.  (`serve.py` does this by itself.)
   you go from place to place and when you close it, apart from the Python one's.
   Keys, taps and a gamepad all work, and a tall window (or a phone) gets the tall
   layout.
+* TileRPG is the seventeen role-playing games of the separate tilerpgs project in one
+  window.  Choose one from the list, or from the Games menu at any time; the game
+  being played is saved, and each keeps its own.  "Other games", in a game's menu,
+  goes back to the list.  Sound, music, zoom and the size of the text carry over.
+  Kalokairi reads its Greek aloud if the browser has a Greek voice.
 * The Task Manager lists the desktop's programs, not the computer's.
 * In a browser tab, some shortcuts (Cmd+W, Cmd+N, Cmd+T) belong to the browser.
   They mostly reach the programs once the desktop is installed.
@@ -86,11 +91,16 @@ Only run ones you trust.
     js/apps/penultimate.js            Penultimate's window and map; the game itself is in
     js/apps/penultimate/                penultimate/, written by tools/port_penultimate.py, but
                                         for shell.js and sounds.js.  It uses grognard/py.js
+    js/apps/tilerpg.js                TileRPG's window; its games and their engine are in
+    js/apps/tilerpg/                    tilerpg/, written by tools/port_tilerpg.py, but for
+                                        shell.js, sounds.js, dialogs.js, and table.js, the
+                                        window round the map, which Penultimate has too
     vendor/acorn/                     the JavaScript parser script.js uses (MIT licence)
     vendor/pdfjs/                     PDF.js 6.2.108, draws PDF pages (Apache licence)
     vendor/three/                     three.js r180, 3D for the Fitting Room (MIT licence)
     tools/                            port_themes.py, port_icons.py, port_buddy.py, port_grognard.py,
-                                      check_grognard.py, port_penultimate.py, check_penultimate.py, make_sw.py
+                                      check_grognard.py, port_penultimate.py, check_penultimate.py, port_tilerpg.py,
+                                      check_tilerpg.py, make_sw.py
 
 After changing a Python theme, run `python3 pwa/tools/port_themes.py` from the
 top folder, then `make_sw.py`.
@@ -104,5 +114,12 @@ and takes about a minute.
 After changing Penultimate, run `python3 pwa/tools/port_penultimate.py [the game]`
 (it looks in `~/lib/src/penultimate`), then `make_sw.py`.  `python3
 pwa/tools/check_penultimate.py` builds worlds and plays them in both languages, in
-the same way, in a few seconds.  Both games lean on `grognard/py.js`: check both
-after changing it.
+the same way, in a few seconds.
+
+After changing a TileRPG game or its engine, run `python3 pwa/tools/port_tilerpg.py
+[folder]` (it looks in `~/lib/src/tilerpgs`), then `make_sw.py`.  `python3
+pwa/tools/check_tilerpg.py` compares every tile, sound and tune, plays every game at
+random in both languages, and runs the games' own tests in both; name `tiles`, `play`
+or `tested`, or some games, for less.  All of it takes a minute and a half.
+
+All three lean on `grognard/py.js`: check them all after changing it.
