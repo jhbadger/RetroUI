@@ -47,6 +47,10 @@ it, visitors keep the old files.  (`serve.py` does this by itself.)
   them in Documents, in Books.  Searching works anywhere; downloading needs
   `serve.py`, as the site does not let other web pages fetch its books.
 * Music plays files, internet radio and the Internet Archive.
+* The Fitting Room has no Python twin.  It is a paper doll as a solid figure, with
+  the wardrobe, Style and occasions of the separate fitting-room program.  It
+  needs WebGL.  Everything about her is made in code: there are no models or
+  pictures to load.
 * The Task Manager lists the desktop's programs, not the computer's.
 * In a browser tab, some shortcuts (Cmd+W, Cmd+N, Cmd+T) belong to the browser.
   They mostly reach the programs once the desktop is installed.
@@ -67,8 +71,10 @@ Only run ones you trust.
     js/app.js, js/shell.js            starting programs; the desktop and its bar
     js/script.js                      runs user scripts, with stepping and breakpoints
     js/apps/                          the programs; from-python.js is the translator
+    js/apps/doll-*.js                 the Fitting Room's doll, wardrobe, rules and places
     vendor/acorn/                     the JavaScript parser script.js uses (MIT licence)
     vendor/pdfjs/                     PDF.js 6.2.108, draws PDF pages (Apache licence)
+    vendor/three/                     three.js r180, 3D for the Fitting Room (MIT licence)
     tools/                            port_themes.py, port_icons.py, port_buddy.py, make_sw.py
 
 After changing a Python theme, run `python3 pwa/tools/port_themes.py` from the

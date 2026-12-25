@@ -38,8 +38,9 @@ export function drawPixelIcon({ rows, palette, plate }, size = 128) {
   return c;
 }
 export function iconImage(name) {
-  if (!ICONS[name]) return null;
-  if (!drawn.has(name)) drawn.set(name, drawPixelIcon(ICONS[name]));
+  const art = typeof name === "object" ? name : ICONS[name]; // (a program with no Python twin brings its own)
+  if (!art) return null;
+  if (!drawn.has(name)) drawn.set(name, drawPixelIcon(art));
   return drawn.get(name);
 }
 

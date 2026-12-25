@@ -2,7 +2,7 @@
 // VERSION and FILES are written by tools/make_sw.py: run it after changing
 // anything, or pages that were visited before will not see the change.
 // (serve.py does the same by itself, each time it is asked for this file.)
-const VERSION = "c85d9ab8b455";
+const VERSION = "cbf714a0725f";
 const FILES = [
   "./",
   "buddy/clip.png",
@@ -33,12 +33,18 @@ const FILES = [
   "js/apps/deck-model.js",
   "js/apps/deck-view.js",
   "js/apps/deck-windows.js",
+  "js/apps/doll-figure.js",
+  "js/apps/doll-kit.js",
+  "js/apps/doll-rules.js",
+  "js/apps/doll-scene.js",
+  "js/apps/doll-wardrobe.js",
   "js/apps/drafting-objects.js",
   "js/apps/drafting.js",
   "js/apps/easel-art.js",
   "js/apps/easel.js",
   "js/apps/epub.js",
   "js/apps/files.js",
+  "js/apps/fittingroom.js",
   "js/apps/from-python.js",
   "js/apps/genbank.js",
   "js/apps/genome-map.js",
@@ -119,6 +125,9 @@ const FILES = [
   "vendor/acorn/acorn.js",
   "vendor/pdfjs/pdf.min.mjs",
   "vendor/pdfjs/pdf.worker.min.mjs",
+  "vendor/three/Reflector.js",
+  "vendor/three/three.core.min.js",
+  "vendor/three/three.module.min.js",
 ];
 
 const CACHE = "retroui-" + VERSION, HOME = new URL("./", self.location).href;
