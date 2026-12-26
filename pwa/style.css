@@ -303,3 +303,29 @@ body.dragging iframe { pointer-events: none; }
 .who-columns { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px 20px; } .who-column { display: flex; flex-direction: column; gap: 8px; } .who-sheet { display: flex; flex-direction: column; gap: 10px; flex: 1 1 260px; min-width: 0; }
 .who-pick { display: flex; align-items: center; gap: 5px; } .who-pick > input { margin: 2px; flex: none; accent-color: var(--pen-accent); } .who-look { padding: 3px 5px; border-radius: 4px; } .who-picture { image-rendering: pixelated; background: var(--pen-field); }
 @media (pointer: coarse) { .pen-entry { font-size: max(16px, var(--pen-mono)); } }
+
+/* the Drawing School */
+.school { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 260px; grid-template-rows: minmax(0, 1fr); }
+.school > .stage { width: 100%; height: 100%; }
+.school-lobby { padding: 8px; } .school-lobby > .scroller { flex: 1; } .school-room { gap: 0; }
+.school-chapter { font-weight: bold; margin: 10px 4px 4px; }
+.school-shelf { overflow: auto; scrollbar-width: none; background: var(--field); color: var(--field-fg); padding: 0 6px 10px; } .school-shelf .label { color: inherit; }
+.school-cards { display: flex; flex-wrap: wrap; gap: 8px; }
+.school-card { width: 128px; padding: 4px; text-align: center; cursor: pointer; border: 1px solid transparent; } .school-card:focus-visible, .school-card:hover { border-color: var(--field-fg); }
+.school-card > canvas { width: 118px; height: 142px; border: 1px solid var(--border); margin-bottom: 3px; }
+.school-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; padding: 6px; }
+.school-size { display: flex; align-items: center; gap: 4px; } .school-size > .slider { width: 90px; }
+.school-swatches { display: flex; flex-wrap: wrap; gap: 2px; max-width: 280px; }
+.school-swatch { width: 20px; height: 20px; border: 1px solid #777; cursor: pointer; } .school-swatch.on { outline: 2px solid var(--select); outline-offset: -1px; box-shadow: inset 0 0 0 2px #fff; } .school-swatch.more { text-align: center; line-height: 12px; background: var(--field); color: var(--field-fg); }
+.school-side { display: flex; flex-direction: column; gap: 8px; padding: 8px; min-height: 0; min-width: 0; }
+.school-side > .stage { width: 200px !important; height: 240px !important; align-self: center; flex: none; border: 1px solid var(--border); cursor: pointer; }
+.school-side > .scroller { flex: 1; }
+.school-text { overflow: auto; scrollbar-width: none; padding-right: 4px; } .school-text > * { white-space: pre-wrap; margin-bottom: 8px; }
+.school-title { font-weight: bold; } .school-why { padding-left: 8px; border-left: 3px solid var(--border); } .school-acts .row { flex-wrap: wrap; }
+@container win (max-width: 640px) {
+  .school { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(150px, 34%); }
+  .school-side { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; padding: 5px; gap: 5px; }
+  .school-side > .stage { width: 80px !important; height: 96px !important; align-self: start; } .school-side > .scroller { grid-column: 2; }
+  .school-side:has(> .stage[style*="none"]) > .scroller { grid-column: 1 / -1; }
+  .school-acts { grid-column: 1 / -1; flex-direction: row !important; flex-wrap: wrap; } .school-bar { padding: 3px; gap: 3px; } .school-swatches { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; scrollbar-width: none; } .school-swatch { flex: none; width: 24px; height: 24px; }
+}

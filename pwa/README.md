@@ -65,6 +65,10 @@ it, visitors keep the old files.  (`serve.py` does this by itself.)
   the wardrobe, Style and occasions of the separate fitting-room program.  It
   needs WebGL.  Underwear is all lined and opaque.  Everything about her is made in code: there are no models or
   pictures to load.
+* The Drawing School has no Python twin.  It teaches drawing in seventeen lessons, from
+  straight lines to whole anime girls, a step at a time, by tracing, copying or from
+  memory.  Check compares what was drawn in a step with the lesson, gives up to three
+  stars, and marks what is missing.  Drawings are kept in `/Documents/.drawing`.
 * Grognard is the thirty-six wargames of the separate grognard program in one
   window.  Choose one from the list, or from the Scenarios menu at any time; the
   game being played is saved, and each scenario keeps its own.  Quit, in a game,
@@ -106,6 +110,8 @@ Only run ones you trust.
     js/script.js                      runs user scripts, with stepping and breakpoints
     js/apps/                          the programs; from-python.js is the translator
     js/apps/doll-*.js                 the Fitting Room's doll, wardrobe, rules and places
+    js/apps/drawschool*.js            the Drawing School: its window, its lessons, how drawings are
+                                        compared, the people in them, and the lines they are made of
     js/apps/grognard.js               Grognard's window; its games and their engine are in
     js/apps/grognard/                   grognard/, written by tools/port_grognard.py, but for
                                         py.js (Python's ways, for them) and sounds.js

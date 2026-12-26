@@ -25,6 +25,10 @@ const PASSAGE = { plate: [[96, 90, 84], [44, 40, 40]], palette: { s: [150, 142, 
   "DDDDDDDDDDDDDDDDDDDD", "sDDDDDDDDDDDDDDDDDDs", "ssdDDDDDDDDDDDDDDdss", "SssdDDDDDDDDDDDDdssS", "sSssddddddddddddssSs", "ssfsdSSSdSSSdSSddfss", "sryrsSSSdSSSdSSsryrs", "ssfssddddddddddssfss", "sSwSsSkkkkkkkkSsSwSs", "sswssSkkkkkkkkSsswss",
   "SSwSsdkkkkkkkkdsSwSS", "sssssSkekkekkkSsssss", "sSssdSkkkkkkkkSdssSs", "ssSsdSkkkkkkkkSdsSss", "SSssdPkkkkkkkkPdssSS", "sssdPPPkkkkkkPPPdsss", "sSdPPpppppppppppPdSs", "sdPPPPPPPPPPPPPPPPds", "dppppppppppppppppppd", "PPPPPPPPPPPPPPPPPPPP",
 ] };
+// The Drawing School's: a girl's face on a sheet of paper, and a pencil.
+const SKETCH = { plate: [[126, 188, 214], [72, 112, 170]], palette: { w: [255, 253, 246], h: [214, 104, 140], H: [168, 64, 104], s: [255, 226, 210], e: [52, 40, 70], b: [250, 176, 170], y: [246, 196, 70], Y: [208, 150, 40], t: [240, 214, 176], k: [52, 40, 50], r: [230, 110, 120] }, rows: [
+  "wwwwwwwwwwwwwww...rr", "wwwwwhhhhhwwwww..yyr", "wwwhhhhhhhhhwww.yyYr", "wwhhhhhhhhhhhw.yyYy.", "wwhhhhhhhhhhh.yyYy..", "whhhhshhhshh.yyYyw..", "whhhsshhsshhyyYyww..", "whhsssssssstyYyhww..", "whhseesssettYyhhww..", "whhseessskttyhhhww..",
+  "whhseesssektshhhww..", "whhbsssssssbshhhww..", "whhssssrrsssshhhww..", "whhhsssssssshhhw....", "whhwwsssssswwhhw....", "wHhwwwssswwwwhHw....", "wHwwwssssswwwwHw....", "wwwwhhhhhhhwwwww....", "wwwhhhhhhhhhwwww....", "wwwwwwwwwwwwwwww...."] };
 const IMAGES = [".png", ".gif", ".jpg", ".jpeg", ".webp", ".bmp", ".svg"];
 
 add("Office", "writer", "Writer", "writer", () => import("./writer.js"), { opens: [".html", ".htm", ".txt", ".md"], about: "A word processor with rulers, styles and pictures." });
@@ -34,6 +38,7 @@ add("Office", "sliderule", "Slide Rule", "sliderule", () => import("./sliderule.
 add("Office", "abacus", "Abacus", "abacus", () => import("./abacus.js"), { about: "A soroban and a suanpan to use and to learn on." });
 add("Art", "paint", "Paint", "paint", () => import("./paint.js"), { opens: [], about: "A simple paint program in colour." });
 add("Art", "easel", "Easel", "easel", () => import("./easel.js"), { opens: [".pntg", ".mac", ".macp"], about: "Black-and-white painting in the manner of 1984." });
+add("Art", "drawschool", "Drawing School", SKETCH, () => import("./drawschool.js"), { single: true, about: "Learn to draw, from straight lines to anime girls." });
 add("Art", "drafting", "Drafting", "drafting", () => import("./drafting.js"), { opens: [".draft"], about: "Drawing with shapes, in the manner of 1984." });
 add("Art", "iconedit", "Icon Editor", "iconedit", () => import("./iconedit.js"), { about: "Draw icons pixel by pixel." });
 add("Art", "viewer", "Viewer", "viewer", () => import("./viewer.js"), { opens: [...IMAGES, ".pdf"], about: "Looks at pictures and PDF documents." });
