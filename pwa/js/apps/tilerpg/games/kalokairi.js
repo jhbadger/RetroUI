@@ -2838,7 +2838,7 @@ export default function ($req, $M) {
     toggle_voice: function () {
       const self = this;
       if ((self.voice.cmd == null)) {
-        self.say("This computer hasn't got a Greek voice. (On macOS, add one in System Settings, Accessibility, Spoken Content; on Linux, install espeak-ng.)", "info");
+        self.say("There is no Greek voice here yet. Greek Voice File… in the Game menu adds one: recordings, made by record_kalokairi.py.", "info");
         return null;
       }
       self.voice.off = !$T(self.voice.off);

@@ -68,7 +68,8 @@ it, visitors keep the old files.  (`serve.py` does this by itself.)
   window.  Choose one from the list, or from the Games menu at any time; the game
   being played is saved, and each keeps its own.  "Other games", in a game's menu,
   goes back to the list.  Sound, music, zoom and the size of the text carry over.
-  Kalokairi reads its Greek aloud if the browser has a Greek voice.
+  Kalokairi reads its Greek aloud, from recordings if you make them (see below), and
+  otherwise if the browser has a Greek voice.
 * BlobberRPG is the seven dungeon crawls of the separate blobberrpg project in one
   window.  Choose one from the list, or from the Games menu at any time; the game being
   played is saved, and each keeps its own, with six slots besides.  "Other games", in a
@@ -104,7 +105,8 @@ Only run ones you trust.
                                         for shell.js and sounds.js.  It uses grognard/py.js
     js/apps/tilerpg.js                TileRPG's window; its games and their engine are in
     js/apps/tilerpg/                    tilerpg/, written by tools/port_tilerpg.py, but for
-                                        shell.js, sounds.js, dialogs.js, and table.js, the
+                                        shell.js, sounds.js, dialogs.js, voice.js (Kalokairi's
+                                        Greek, read aloud), and table.js, the
                                         window round the map, which Penultimate has too
     js/apps/blobber.js                BlobberRPG's window; its games and their engine are in
     js/apps/blobber/                    blobber/, written by tools/port_blobber.py, but for
@@ -114,7 +116,9 @@ Only run ones you trust.
     vendor/three/                     three.js r180, 3D for the Fitting Room (MIT licence)
     tools/                            port_themes.py, port_icons.py, port_buddy.py, port_grognard.py,
                                       check_grognard.py, port_penultimate.py, check_penultimate.py, port_tilerpg.py,
-                                      check_tilerpg.py, port_blobber.py, check_blobber.py, make_sw.py
+                                      check_tilerpg.py, port_blobber.py, check_blobber.py, make_sw.py,
+                                      kalokairi_lines.py, record_kalokairi.py
+    voice/                            Kalokairi's recordings, if you make them; not in git
 
 After changing a Python theme, run `python3 pwa/tools/port_themes.py` from the
 top folder, then `make_sw.py`.
@@ -135,6 +139,27 @@ After changing a TileRPG game or its engine, run `python3 pwa/tools/port_tilerpg
 pwa/tools/check_tilerpg.py` compares every tile, sound and tune, plays every game at
 random in both languages, and runs the games' own tests in both; name `tiles`, `play`
 or `tested`, or some games, for less.  All of it takes a minute and a half.
+
+### Kalokairi's Greek voice
+
+The recordings are about 20 MB, so they are not in git.  To make them, on any computer
+with [uv](https://docs.astral.sh/uv/):
+
+    uv run pwa/tools/record_kalokairi.py
+
+It fetches a Greek voice for Piper (63 MB) the first time, takes a few minutes, and
+writes `pwa/voice/kalokairi.voice`.  Without a network, copy the folder
+`pwa/tools/voice` over from a computer that has it, or name the voice with `--voice
+FILE.onnx`.
+
+Then either put `pwa/voice/` on the server with the rest, where the game finds it by
+itself, or copy `kalokairi.voice` to the phone or tablet and choose it there: Greek
+Voice File…, in TileRPG's Game menu while Kalokairi is being played.  The browser keeps
+the recordings (but only over https, or from `localhost`), and then needs no network.
+
+The script reads what to record from `tools/kalokairi_lines.json`.  After changing the
+Python game, renew that with `python3 pwa/tools/kalokairi_lines.py`; with `--check` it
+also plays the game through, and says if anything spoken is missing.
 
 After changing a BlobberRPG game or its engine, run `python3 pwa/tools/port_blobber.py
 [folder]` (it looks in `~/lib/src/blobberrpg`), then `make_sw.py`.  `python3

@@ -42,7 +42,9 @@ DESKTOP = {"os", "sys", "json", "tempfile", "tkinter", "zlib", "queue", "threadi
 # What the games say that isn't so in a browser, where quitting one goes back to the list.
 WORDS = [(re.compile(r"^Ctrl-Q / Cmd-Q( +)quit \(saved\)$", re.M), r"Closing the window   quits (saved)"),
          (re.compile(r" +Ctrl-Q / Cmd-Q +quit(?: \(saved\))?$", re.M), ""),
-         (re.compile(r'\("Quit", self\.quit\)'), '("Other games", self.quit)')]
+         (re.compile(r'\("Quit", self\.quit\)'), '("Other games", self.quit)'),
+         (re.compile(r'"This computer hasn\'t got a Greek voice\. \(On macOS, "(\s+"[^"]*")+'),
+          '"There is no Greek voice here yet. Greek Voice File… in the Game menu adds one: recordings, made by record_kalokairi.py."')]
 
 port.SKIP = {}       # (its own, here)
 port.MODULES |= {"time", "textwrap"}

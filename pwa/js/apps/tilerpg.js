@@ -6,6 +6,7 @@
 // from, and what each has that the others mustn't touch: its saved game.
 import { Button, List, Scroller, clamp, h, row, spring } from "../ui.js";
 import { alert } from "../dialogs.js";
+import { pickFromDevice } from "../fs.js";
 import { activeWindow, area } from "../windows.js";
 import { menuOpen } from "../menus.js";
 import { $D, engine, fromText, toText } from "./grognard/py.js";
@@ -14,6 +15,7 @@ import { games } from "./tilerpg/index.js";
 import { hooks, textwrap, tilerpg } from "./tilerpg/shell.js";
 import { askers } from "./tilerpg/dialogs.js";
 import { Screen, Sound, Table } from "./tilerpg/table.js";
+import { Voice, hush, useRecordings } from "./tilerpg/voice.js";
 
 // ---------------------------------------------------------------- the disk
 // How a person likes to play (these) goes with them from one game to the next.
@@ -102,30 +104,6 @@ class Tiles extends Screen {
   }
 }
 
-// Reads Greek aloud, for Kalokairi, if the browser has a voice for it.
-function Voice() {
-  const speech = window.speechSynthesis, greek = () => speech?.getVoices().find((v) => /^el\b/i.test(v.lang));
-  greek(); // (which has some browsers go and look for them)
-  return {
-    off: false,
-    get cmd() {
-      return greek() ? "voice" : null;
-    },
-    ready() {
-      return !this.off && !!greek();
-    },
-    stop: () => (speech?.cancel(), null),
-    speak(text) {
-      this.stop();
-      text = text.replace(/[«»_[\]←→↑↓]/g, " ").trim();
-      if (!this.ready() || !/\p{Script=Greek}/u.test(text)) return null;
-      if (text === text.toUpperCase()) text = text.toLowerCase(); // (capitals get spelt out)
-      speech.speak(Object.assign(new SpeechSynthesisUtterance(text), { voice: greek(), lang: "el-GR", rate: 0.85 }));
-      return null;
-    },
-  };
-}
-
 // ------------------------------------------------------------- the program
 export default async function tilerpgs(app) {
   app.aboutText = `Role-playing games of tiles: ${games.length} of them, from Arkham in 1925 to a Greek island's summer, each with its own rules.\n\nThe worlds, their people and the rules are those of the Python TileRPG games.`;
@@ -158,17 +136,28 @@ export default async function tilerpgs(app) {
   const win = app.window({ title: "TileRPG", width: tiny ? room.w : Math.min(1180, room.w * 0.92), height: tiny ? room.h - 50 : Math.min(860, room.h * 0.88), minWidth: 300, minHeight: 300, menus: [
     ["Game", () => [{ label: "Choose a Game…", command: back, disabled: !table }, { label: "New Game…", accel: "Cmd+N", command: asked((g) => g.ask_new_game()), disabled: !table?.started },
       { label: "Save", accel: "Cmd+S", command: () => table?.save(), disabled: !table?.started }, "-",
-      { label: "Sound Effects", check: () => !!table && !table.sound.muted, command: act((g) => g.toggle_mute()), disabled: !table }, { label: "Music", check: () => !!table && !table.sound.music_off, command: act((g) => g.toggle_music()), disabled: !table }, "-",
+      { label: "Sound Effects", check: () => !!table && !table.sound.muted, command: act((g) => g.toggle_mute()), disabled: !table }, { label: "Music", check: () => !!table && !table.sound.music_off, command: act((g) => g.toggle_music()), disabled: !table },
+      ...(playing?.id === "kalokairi" ? [{ label: "Greek Voice File…", command: recordings }] : []), "-",
       { label: "How to Play", command: asked((g) => g.show_help()), disabled: !table?.started }, { label: "Close", accel: "Cmd+W", command: () => win.close() }]],
     ["Games", () => games.map((g) => ({ label: g.title, check: () => playing === g, command: () => open(g) }))],
     ["View", () => [["Map", asked((g) => g.toggle_map())], ["Journal", asked((g) => g.journal())], null, ["Zoom In", act((g) => g.zoom(1))], ["Zoom Out", act((g) => g.zoom(-1))], null,
       ["Bigger Text", act((g) => g.text_size(1))], ["Smaller Text", act((g) => g.text_size(-1))]].map((m) => (m ? { label: m[0], command: m[1], disabled: !table?.started } : "-"))],
   ] }, chooser, host);
 
+  async function recordings() {
+    const [file] = await pickFromDevice();
+    if (!file) return;
+    try {
+      const kept = await useRecordings(file);
+      alert(kept ? "Kalokairi will read its Greek from these recordings. They are kept here, so the file isn't needed any more." : "Kalokairi will read its Greek from these recordings, but only until this page is closed: the browser would not keep them.");
+    } catch (e) {
+      alert(e instanceof SyntaxError ? "That is not a file of recordings for Kalokairi." : e.message, { icon: "stop" });
+    }
+  }
   const put = () => {
+    hush();
     table?.end();
     table = playing = null;
-    window.speechSynthesis?.cancel();
     host.replaceChildren();
   };
   function back() {
