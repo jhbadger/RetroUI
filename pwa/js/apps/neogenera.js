@@ -123,7 +123,7 @@ export default async function neogenera(app, file) {
     entry.setSelectionRange(pos, pos);
     fit();
   };
-  const show = () => (win.title = "NeoGenera" + (note ? `: ${note}` : state === "busy" ? ": running" : ""));
+  const show = () => (win.title = "NeoGenera" + (note ? `: ${note}` : ""));
 
   // ---- the window system's screen
   const screen = makeScreen((m) => worker?.postMessage(m), copyText);
