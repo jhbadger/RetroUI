@@ -338,19 +338,32 @@ function parseEvents(b) {
 }
 prim("%TERM-PARSE", s => s instanceof Str ? parseEvents(utf8.encode(jsOf(s)).subarray(0, 8192)) : typeError("STRING", s), 1);
 const nothing = () => NIL;
-prim("%TERM-ISATTY", nothing, 0); prim("%TERM-INIT", nothing, 0); prim("%TERM-RESTORE", nothing, 0); prim("%TERM-KITTY-KEYS", nothing, 1);
-prim("%TERM-MOUSE", x => bool(x !== NIL), 1); prim("%TERM-GRAPHICS-PROBE", nothing, 1); prim("%TERM-IMAGE-DELETE", nothing, 1);
-primMV("%TERM-SIZE", () => values2(24, 80), 0);
+// The terminal is HOST.screen (term.js), when there is one: { start(), stop(), mouse(on), size() -> [rows, columns], cell: [width, height] of a
+// character in pixels, name, write(codes), image(id, rgb, w, h, columns, rows), forget(id) }
+const onScreen = (f, none = NIL) => (...a) => HOST.screen ? f(HOST.screen, ...a) : none;
+prim("%TERM-ISATTY", onScreen(() => T), 0);
+prim("%TERM-INIT", onScreen(s => { s.start(); return T; }), 0);
+prim("%TERM-RESTORE", onScreen(s => { s.stop(); return NIL; }), 0);
+prim("%TERM-KITTY-KEYS", x => bool(HOST.screen && x !== NIL), 1);      // (modified keys always come as what they are)
+prim("%TERM-MOUSE", x => { if (HOST.screen) HOST.screen.mouse(x !== NIL); return bool(x !== NIL); }, 1);
+prim("%TERM-GRAPHICS-PROBE", onScreen(s => listOf([T, mkStr(s.name), ...s.cell])), 1);
+prim("%TERM-IMAGE-DELETE", id => { if (HOST.screen) HOST.screen.forget(isFix(id) ? id : 0); return NIL; }, 1);
+primMV("%TERM-SIZE", () => values2(...(HOST.screen ? HOST.screen.size() : [24, 80])), 0);
+/** for HOST.screen's events: (:KEY code mods), code a character's or a name; (:MOUSE kind column row button mods); (:RESIZE rows columns); (:PASTE string) */
+export const EVENT = {
+  key, mouse: (kind, col, row, button, mods) => listOf([kw("MOUSE"), kw(kind), col, row, button, mods]),
+  resize: (rows, cols) => listOf([kw("RESIZE"), rows, cols]), paste: text => list2(kw("PASTE"), mkStr(text)),
+};
 prim("%TERM-CLIPBOARD-SET", s => { if (!(s instanceof Str)) typeError("STRING", s); if (HOST.clipboard) HOST.clipboard(jsOf(s)); return s; }, 1);
 prim("%TERM-WRITE-CODES", v => {
   const d = isVec(v) ? v : v instanceof Advec && v.disp === NIL && isVec(v.data) ? v.data.slice(0, v.fill) : typeError("VECTOR", v);
+  if (HOST.screen) return HOST.screen.write(d);
   const text = d.filter(c => typeof c === "number" && c >= 0 && c < 0x110000).map(c => String.fromCodePoint(c)).join("");
   HOST.write(1, text);
   return utf8.encode(text).length;
 }, 1);
-prim("%TERM-READ-EVENT", () => list1(kw("EOF")), 1);
 const needImage = (s, w, h) => { if (!(s instanceof Str)) typeError("STRING", s); pos(w, h); if (strLen(s) < w * h * 3) lispError("image pixel string too short"); };
-prim("%TERM-IMAGE-SEND", (id, s, w, h) => { needImage(s, w, h); return NIL; }, 6);
+prim("%TERM-IMAGE-SEND", (id, s, w, h, cols, rows) => { needImage(s, w, h); if (HOST.screen) HOST.screen.image(id, strBytes(s).slice(0, w * h * 3), w, h, cols, rows); return NIL; }, 6);
 prim("%TERM-IMAGE-INLINE", (s, w, h, cols, rows) => { needImage(s, w, h); if (HOST.image) HOST.image(strBytes(s).slice(0, w * h * 3), w, h, cols, rows); return NIL; }, 5);
 
 prim("%RUN-TIME", () => HOST.cpuTime ? HOST.cpuTime() : Math.floor(performance.now() * 1000), 0);

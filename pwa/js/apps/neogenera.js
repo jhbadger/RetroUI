@@ -1,14 +1,41 @@
-// NeoGenera: A Lisp system in the manner of the Lisp Machines, on a kernel in JavaScript, with a plain Listener.
+// NeoGenera: a Lisp system in the manner of the Lisp Machines, on a kernel in JavaScript.
 //
 // The kernel is js/apps/neogenera/; the Lisp is NeoGenera's own heap image, made into one file by
-// tools/build_neogenera.py.  It runs in a worker (neogenera/worker.js); this is its window.
+// tools/build_neogenera.py.  It runs in a worker (neogenera/worker.js); this is its window,
+// which shows NeoGenera's own window system (neogenera/screen.js), or the plain Listener.
 import * as fs from "../fs.js";
-import { Scroller, clamp, h } from "../ui.js";
+import { Scroller, Var, clamp, h } from "../ui.js";
 import { popup } from "../menus.js";
 import { alert, confirm, openFile } from "../dialogs.js";
 import { copyText, helpWindow, pasteText } from "./common.js";
+import { makeScreen } from "./neogenera/screen.js";
 import { findWorld, forgetWorld, newerWorld, useWorld } from "./neogenera/world.js";
 
+const SCREEN_KEYS = `F6, Alt+O        next window
+F7, Alt+T        tile the windows another way
+F8               next colors: classic, green, amber, mono
+F9, then a letter   an activity: L Listener, E Editor, F Files, P Peek,
+                 D Documentation, I Inspector, S Settings (with Ctrl: a new one)
+F10              leave the window system, for the plain Listener
+F11              select text with the mouse, which copies it; any key ends that
+Tab              finish a command or a name
+Ctrl+C           stop what the Listener is doing (while it is busy)
+Ctrl+O           choose what is printed in the window with the keys
+
+Most of these are in the Windows menu too.  Alt is Meta: the Editor's keys are those of
+Emacs.  Where the browser keeps a key for itself (often Ctrl+N, Ctrl+T and Ctrl+W), it
+gets through if the desktop has been installed as an app.
+
+With a mouse: left does what the line at the bottom says, middle copies to the input,
+right opens a menu.  With a finger: a tap is a click; hold for a moment and lift for
+the menu; move to scroll.  Drag a window by its title, and its corner to size it.
+
+Lines that begin with a colon are commands: :help lists them, :demo has pictures and
+:games has games.
+
+Files are on the desktop's disk, and names without a folder are in Documents.
+Settings are kept there too.  Other programs, sockets, and saving a world do not work
+here.`;
 const KEYS = `Return          evaluate, once every parenthesis is closed
 Ctrl+Return     send it as it is, closed or not
 Shift+Return    a new line
@@ -26,8 +53,7 @@ An error opens NeoGenera's own debugger.  Type a number to choose a way out,
 Files are on the desktop's disk, and names without a folder are in Documents:
 (load "test.lisp").  Files in /tmp last until NeoGenera is closed.
 
-The window system is not here yet, nor are other programs, sockets, and saving a
-world.`;
+Other programs, sockets, and saving a world do not work here.`;
 const NONE = `There is no NeoGenera system here yet.
 
 On the computer that has NeoGenera's Lisp, run
@@ -61,7 +87,7 @@ export function scan(text) {
 
 export default async function neogenera(app, file) {
   app.aboutText = "A Lisp system in the manner of the Lisp Machines, on a kernel written in JavaScript.\n\nAll of its Lisp is NeoGenera's own.";
-  let worker = null, state = "", world = null, past = app.get("history", []), at = past.length, draft = "", px = app.get("px", 13), last = "", asked = 0, note = "", toLoad = file || null;
+  let worker = null, state = "", world = null, past = app.get("history", []), at = past.length, draft = "", px = app.get("px", 13), last = "", asked = 0, note = "", toLoad = file || null, windows = false;
   const prompt = h("span"), entry = h("textarea", { spellcheck: false, autocomplete: "off", ariaLabel: "Lisp", rows: 1 }), line = h("div.term-line.ng-line", prompt, entry), text = h("div"), page = h("div.term-page", text, line), el = Scroller(page);
   entry.setAttribute("autocapitalize", "off");
   entry.setAttribute("autocorrect", "off");
@@ -97,10 +123,37 @@ export default async function neogenera(app, file) {
   };
   const show = () => (win.title = "NeoGenera" + (note ? `: ${note}` : state === "busy" ? ": running" : ""));
 
+  // ---- the window system's screen
+  const screen = makeScreen((m) => worker?.postMessage(m), copyText);
+  screen.el.hidden = true;
+  function toScreen(on) {
+    windows = on;
+    screen.el.hidden = !on;
+    el.hidden = on;
+    win.focusEl = on ? screen.entry : entry;
+    if (on) screen.fit();
+    else {
+      fit();
+      el.sync();
+      bottom();
+    }
+    if (!app.ended) win.focusEl.focus({ preventScroll: true });
+    show();
+  }
+  // which of the two to begin with, and go on with
+  const useWindows = (on) => {
+    app.set({ windows: on });
+    if (!worker || on === windows) return;
+    if (on) return atPrompt() ? send("(ng-ui)") : alert("The Listener is busy.  Try again when it has its prompt.", { owner: win });
+    screen.key("F10");
+    screen.key("F10");
+  };
+  const press = (label, key, mods = 0) => ({ label, command: () => screen.key(key, mods), disabled: () => !windows });
+
   // ---- the system
   let done = Promise.resolve(), ops = 0;
   const disk = () => { // (everything but the Trash)
-    const out = [], go = (d) => fs.list(d).forEach((e) => {
+    const out = [], go = (d) => fs.list(d, true).forEach((e) => {
       out.push({ path: e.path, dir: !!e.dir, size: e.size || 0, time: e.time || 0 });
       if (e.dir) go(e.path);
     });
@@ -110,11 +163,16 @@ export default async function neogenera(app, file) {
   const OPS = { write: (p, b) => fs.write(p, b), trash: (p) => fs.exists(p) && fs.trash(p), rename: (a, b) => fs.rename(a, b), mkdir: (p) => fs.mkdir(p) };
   const names = new Map();
   function hear(w, m) {
-    if (m.out) put(m.out);
+    if (m.cells) screen.cells(m);
+    else if (m.out) put(m.out);
+    else if (m.screen !== undefined) {
+      toScreen(m.screen);
+      if (m.screen && toLoad) loadThere();
+    } else if (m.mouse !== undefined) screen.mouse(m.mouse);
     else if (m.state) {
       state = m.state;
       show();
-      if (toLoad && state === "input") {
+      if (toLoad && !windows && atPrompt()) {
         send(`(load ${JSON.stringify(toLoad)})`);
         toLoad = null;
       }
@@ -141,10 +199,25 @@ export default async function neogenera(app, file) {
   const tellDisk = () => worker?.postMessage({ disk: disk(), after: ops });
   function stop() {
     worker?.terminate(); // what was defined goes with it
+    screen.clear();
+    if (windows) toScreen(false);
     worker = null;
     state = "";
     show();
   }
+  // how big the screen will be when it is shown
+  const room = () => {
+    const was = [el.hidden, screen.el.hidden];
+    [el.hidden, screen.el.hidden] = [true, false];
+    const s = screen.size();
+    [el.hidden, screen.el.hidden] = was;
+    return s;
+  };
+  const loadThere = () => { // type it into the Listener there
+    screen.paste(`(load ${JSON.stringify(toLoad)})`);
+    screen.key(13);
+    toLoad = null;
+  };
   async function begin() {
     stop();
     note = "starting";
@@ -164,7 +237,7 @@ export default async function neogenera(app, file) {
     w.onerror = (e) => w === worker && hear(w, { failed: e.message || "the kernel could not be started." });
     const image = await world.image.arrayBuffer();
     if (w !== worker) return;
-    w.postMessage({ start: { image, disk: disk() } }, [image]);
+    w.postMessage({ start: { image, disk: disk(), windows: app.get("windows", true), size: room() } }, [image]);
     const newer = await newerWorld(world);
     if (newer && w === worker) put(`\n; There is a newer NeoGenera now${newer.commit ? ` (${newer.commit})` : ""}: Lisp > Start Again uses it.\n${last}`);
   }
@@ -279,15 +352,23 @@ export default async function neogenera(app, file) {
 
   // ---- the window
   const it = (label, command, accel) => ({ label, command, accel }), chosen = () => getSelection().toString();
-  const copyIt = () => copyText(chosen() || entry.value.slice(entry.selectionStart, entry.selectionEnd)), pasteIt = async () => {
+  const copyIt = () => (windows ? copyScreen() : copyText(chosen() || entry.value.slice(entry.selectionStart, entry.selectionEnd))), pasteIt = async () => {
     const t = await pasteText();
+    if (windows) {
+      screen.paste(t);
+      return screen.entry.focus();
+    }
     if (t) entry.setRangeText(t.replace(/\r\n?/g, "\n").replace(/\n$/, ""), entry.selectionStart, entry.selectionEnd, "end");
     fit();
     entry.focus();
   };
+  const copyScreen = () => (screen.pickedText() ? copyText(screen.pickedText()) : screen.key("F11"));
   const loadIt = async () => {
     const p = await openFile({ title: "Load", exts: [".lisp", ".nfasl"], owner: win });
-    if (p) send(`(load ${JSON.stringify(p)})`);
+    if (!p) return;
+    if (!windows) return send(`(load ${JSON.stringify(p)})`);
+    toLoad = p;
+    loadThere();
   };
   const size = (n) => {
     px = clamp(n, 8, 32);
@@ -298,6 +379,8 @@ export default async function neogenera(app, file) {
     Object.assign(page.style, { color: "var(--field-fg)", background: "var(--field)", fontSize: px + "px" });
     fit();
     el.sync();
+    Object.assign(screen.el.style, { color: "var(--field-fg)", background: "var(--field)" });
+    screen.font(px);
   };
   const which = () => alert(world ? `NeoGenera ${world.info.commit || ""}\nMade ${new Date(world.info.made * 1000).toLocaleString()}\n${world.from === "device" ? "From a file on this device." : "From the server."}` : "No system has been found yet.", { owner: win });
   page.addEventListener("click", () => chosen() || entry.focus());
@@ -306,18 +389,24 @@ export default async function neogenera(app, file) {
     e.stopPropagation();
     popup([it("Copy", copyIt), it("Paste", pasteIt), it("Select All", () => getSelection().selectAllChildren(text)), "-", it("Clear", wipe)], e);
   });
-  const win = app.window({ title: "NeoGenera", width: 680, height: 460, menus: [
-    ["Lisp", [it("Load File…", loadIt), it("Interrupt (^C)", interrupt), "-", it("Start Again", again), it("System from a File…", choose), it("System from the Server", servers), it("Which System Is This?", which), "-", it("Close", () => win.close(), "Cmd+W")]],
+  const kind = new Var(app.get("windows", true) ? "windows" : "plain");
+  const win = app.window({ title: "NeoGenera", width: 860, height: 560, menus: [
+    ["Lisp", [it("Load File…", loadIt), it("Interrupt", () => (windows ? worker?.postMessage({ interrupt: true }) : interrupt())), "-", { label: "Window System", radio: kind, value: "windows", command: () => useWindows(true) }, { label: "Plain Listener", radio: kind, value: "plain", command: () => useWindows(false) }, "-", it("Start Again", again), it("System from a File…", choose), it("System from the Server", servers), it("Which System Is This?", which), "-", it("Close", () => win.close(), "Cmd+W")]],
     ["Edit", [it("Copy", copyIt, "Cmd+C"), it("Paste", pasteIt, "Cmd+V"), it("Select All", () => getSelection().selectAllChildren(text)), "-", it("Clear", wipe, "Cmd+K")]],
     ["View", [it("Bigger Text", () => size(px + 1), "Cmd+="), it("Smaller Text", () => size(px - 1), "Cmd+-"), it("Default Text Size", () => size(13), "Cmd+0")]],
-    ["Help", [it("Keys", () => helpWindow(app, "The Listener's Keys", KEYS, win))]],
-  ] }, h("div.fill.col.tight", el));
+    ["Windows", [press("Next Window (F6)", "F6"), press("Tile Another Way (F7)", "F7"), press("Next Colors (F8)", "F8"), "-", ...[["Listener", "l"], ["Editor", "e"], ["Files", "f"], ["Documentation", "d"], ["Peek", "p"], ["Settings", "s"]].map(([label, c]) => ({ ...press(`${label} (F9 ${c.toUpperCase()})`, "F9"), command: () => {
+      screen.key("F9");
+      screen.key(c.codePointAt(0));
+    } })), "-", press("Select Text (F11)", "F11")]],
+    ["Help", [it("Keys", () => (windows ? helpWindow(app, "The Window System's Keys", SCREEN_KEYS, win) : helpWindow(app, "The Listener's Keys", KEYS, win)))]],
+  ] }, h("div.fill.col.tight", el, screen.el));
   win.onresize = () => {
     fit();
     bottom();
   };
   win.focusEl = entry;
   app.onEnd(() => worker?.terminate());
+  app.onEnd(() => screen.end());
   app.onEnd(fs.onFiles(() => done.then(tellDisk)));
   app.onTheme(dress);
   dress();

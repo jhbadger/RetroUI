@@ -43,8 +43,9 @@ it, visitors keep the old files.  (`serve.py` does this by itself.)
   console.  It can't reach the computer it runs on, or start its programs.
   `emacs file.js` (or `edit`) opens a small editor with Emacs keys and coloured
   JavaScript; C-h in it lists the keys.
-* NeoGenera is a Lisp system with a Listener (Keys, in its Help menu, lists what a
-  keyboard can do there).  It has to be made first: see NeoGenera, below.
+* NeoGenera is a Lisp system with its own windows: a Listener, an editor, documentation,
+  demos and games (Keys, in its Help menu, lists what a keyboard, a mouse and a finger can
+  do there).  Plain Listener, in its Lisp menu, does without the windows.  It has to be made first: see NeoGenera, below.
 * The Browser shows only sites that allow themselves to be shown inside another
   page.  Many don't; In a Tab opens those.
 * Viewer shows PDFs with the browser's own PDF viewer.  Present (the button, or in
@@ -119,7 +120,7 @@ Only run ones you trust.
     js/apps/blobber.js                BlobberRPG's window; its games and their engine are in
     js/apps/blobber/                    blobber/, written by tools/port_blobber.py, but for
                                         shell.js and sounds.js
-    js/apps/neogenera.js              NeoGenera's Listener; the kernel that runs its Lisp is in
+    js/apps/neogenera.js              NeoGenera's window; the kernel that runs its Lisp is in
     js/apps/neogenera/                  neogenera/: worker.js runs it, world.js keeps the system
     vendor/acorn/                     the JavaScript parser script.js uses (MIT licence)
     vendor/pdfjs/                     PDF.js 6.2.108, draws PDF pages (Apache licence)
@@ -206,4 +207,9 @@ own program, so its tests run on it.  From NeoGenera's folder:
         --no-toplevel --load tests/lisp/run-all.lisp
 
 If the C kernel gets new primitives, `build_neogenera.py` names those the JavaScript one lacks.
-Saving a world, the window system, sockets and other programs do not work in the browser.
+
+Its window system is NeoGenera's own too.  It writes to a terminal, as it does elsewhere:
+`neogenera/term.js` reads the control codes and `neogenera/screen.js` draws the characters
+and pictures on a canvas and sends back the keys, the mouse and the finger.
+
+Saving a world, sockets and other programs do not work in the browser.

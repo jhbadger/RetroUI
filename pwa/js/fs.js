@@ -43,9 +43,9 @@ export const stem = (p) => base(p).replace(/\.[^.]+$/, "");
 export const stat = (p) => meta.get(p) || null;
 export const exists = (p) => meta.has(p);
 
-export function list(dir) {
+export function list(dir, hidden = false) { // (hidden: also those whose names begin with a dot)
   return [...meta.values()]
-    .filter((m) => m.path !== "/" && dirname(m.path) === dir && m.path !== TRASH && !base(m.path).startsWith("."))
+    .filter((m) => m.path !== "/" && dirname(m.path) === dir && m.path !== TRASH && (hidden || !base(m.path).startsWith(".")))
     .sort((a, b) => !!b.dir - !!a.dir || base(a.path).localeCompare(base(b.path), undefined, { numeric: true }));
 }
 

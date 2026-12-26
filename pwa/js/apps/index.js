@@ -44,7 +44,7 @@ add("Making Programs", "terminal", "Terminal", "terminal", () => import("./termi
 const LAMBDA = { plate: [[92, 44, 120], [40, 18, 70]], palette: { w: [250, 240, 214], o: [240, 170, 60] }, rows: [
   "...www..........", "..wwwww.........", "..w..www........", ".....www........", "......www.......", "......www.......", ".....wwwww......", ".....wwwww......", "....www.www.....", "....www.www.....",
   "...www...www....", "...www...www....", "..www.....www.w.", "..www.....wwwww.", ".www.......www..", "................", "oooooooooooooooo"] };
-add("Making Programs", "neogenera", "NeoGenera", LAMBDA, () => import("./neogenera.js"), { opens: [".lisp"], single: true, about: "A Lisp system in the manner of the Lisp Machines, with a Listener, on a kernel in JavaScript." });
+add("Making Programs", "neogenera", "NeoGenera", LAMBDA, () => import("./neogenera.js"), { opens: [".lisp"], single: true, about: "A Lisp system in the manner of the Lisp Machines, with windows of its own, on a kernel in JavaScript." });
 add("Reading & Listening", "browser", "Browser", "browser", () => import("./browser.js"), { about: "Shows web pages that allow themselves to be shown inside others, and pages from the disk." });
 add("Reading & Listening", "reader", "Reader", "reader", () => import("./reader.js"), { opens: [".epub"], about: "Reads EPUB books." });
 add("Reading & Listening", "music", "Music", "music", () => import("./music.js"), { opens: [".mp3", ".m4a", ".aac", ".flac", ".ogg", ".opus", ".wav", ".m3u", ".pls"], about: "Plays your files, internet radio and the Internet Archive." });

@@ -1,7 +1,9 @@
 // Runs NeoGenera for the Listener's window (../neogenera.js), beside the page so that a long
 // computation does not hold the desktop up.  It is told: start, input, interrupt, disk, file,
-// complete; and tells: out, state, read, disk operations (op), names, clipboard, picture, ended.
+// complete, key, pointer, paste, size; and tells: out, state, read, disk operations (op), names, clipboard, picture, ended,
+// and for the window system: screen, cells, mouse.
 import * as K from "./kernel.js";
+import { makeScreen } from "./term.js";
 
 const { HOST, STATUS, NIL } = K;
 const HOME = "/Documents", tell = (m, move) => postMessage(m, move);
@@ -24,7 +26,7 @@ const inside = p => [...(inTmp(p) ? tmp : there).values()].filter(m => m.path !=
 
 Object.assign(HOST, {
   write(fd, text) { shown += text; if (shown.length > 8192) HOST.flush(); },
-  flush() { if (shown) { tell({ out: shown }); shown = ""; } },
+  flush() { if (shown) { tell({ out: shown }); shown = ""; } HOST.screen.flush(); },
   readFile(path) {
     const p = plain(path), m = at(p);
     if (!m || m.dir) return null;
@@ -65,7 +67,8 @@ Object.assign(HOST, {
     return true;
   },
   realpath(path) { const p = plain(path); return at(p) ? p : null; },
-  cwd: () => HOME, getenv: n => ({ HOME, USER: "you" })[n] ?? null, args: ["neogenera"], tty: false,
+  cwd: () => HOME, getenv: n => ({ HOME, USER: "you", TERM: "xterm-256color", COLORTERM: "truecolor", NG_GRAPHICS: "on" })[n] ?? null, args: ["neogenera"], tty: false,
+  screen: makeScreen(tell),
   clipboard: text => tell({ clipboard: text }),
   image: (rgb, w, h) => { HOST.flush(); tell({ picture: { rgb, w, h } }, [rgb.buffer]); },
   debug: e => console.error(e),
@@ -95,13 +98,16 @@ async function run(fn, args) {
     else { say("busy"); await nextTurn(); }
   }
 }
-async function start({ image, disk }) {
+async function start({ image, disk, windows, size }) {
+  HOST.screen.resize(...size);
   know(disk);
   const t = performance.now(), { missing } = K.loadImage(await new Response(new Blob([image]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
   if (missing.length) tell({ out: "This kernel lacks what these need: " + missing.join(" ") + "\n" });
   await run(lisp("EVAL").fn, [form("(lambda () (cerror \"Go on with it.\" \"Interrupted from the keyboard.\"))")]);
   breakFn = STATUS.value;
   console.log(`NeoGenera started in ${Math.round(performance.now() - t)} ms`);
+  if (!HOST.heap) lisp("*WHOLINE-GAUGES*").value = K.findSymbol("OFF", K.P.keyword);   // (a browser does not say how full its memory is)
+  if (windows) await run(lisp("NG-UI").fn, []);          // (when it is left, the plain Listener goes on with the same Lisp)
   while (!(await run(lisp("NG-TOPLEVEL").fn, [])));       // (an error nobody handled: a new Listener)
   K.flushAll();
 }
@@ -125,8 +131,12 @@ onmessage = async ({ data: m }) => {
     try { await start(m.start); } catch (e) { K.flushAll(); HOST.flush(); if (!(e instanceof K.Exit)) { console.error(e); tell({ failed: e.message || String(e) }); return; } }
     tell({ ended: true });
   } else if (m.input !== undefined) { K.STD.out.col = 0; K.feedInput(m.input); wake(); }
-  else if (m.interrupt) { if (breakFn) { K.interruptMain(breakFn); wake(); } }
   else if (m.disk) { if (m.after === sent) know(m.disk); }   // (else it does not know what this has just done: another will come)
   else if (m.file) { if (m.data) arrived.set(m.file, m.data); else there.delete(m.file); K.fileArrived(m.file); wake(); }
+  else if (m.key && breakFn && m.key[1] === 4 && (m.key[0] === 99 || m.key[0] === 103) && HOST.screen.busy()) { K.interruptMain(breakFn); wake(); }  // ^C or ^G
+  else if (m.key) { HOST.screen.key(...m.key); wake(); }
+  else if (m.pointer) { HOST.screen.pointer(...m.pointer); wake(); }
+  else if (m.paste !== undefined) { HOST.screen.paste(m.paste); wake(); }
+  else if (m.size) { HOST.screen.resize(...m.size); wake(); }
   else if (m.complete !== undefined) tell({ names: complete(m.complete), id: m.id });
 };

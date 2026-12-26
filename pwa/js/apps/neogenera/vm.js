@@ -40,7 +40,7 @@ class Proc {
     this.S = [fn]; this.FC = []; this.FI = new Int32Array(1024); this.SY = []; this.SO = []; this.ctl = [];
     this.fp = 0; this.sp = 1; this.spsp = 0; this.act = CALLING; this.n = 0; this.tail = false; this.r = NIL; this.vals = null;
     this.arrested = false; this.waiting = false; this.interrupt = false; this.initial = false; this.parked = false; this.exitTo = null; this.dead = false;
-    this.wake = 0; this.input = 0; this.file = null; this.brk = null; this.noPreempt = 0; this.runUs = 0; this.tIn = 0; this.switches = 0;
+    this.wake = 0; this.input = 0; this.file = null; this.brk = null; this.event = false; this.until = -1; this.noPreempt = 0; this.runUs = 0; this.tIn = 0; this.switches = 0;
   }
 }
 let procs = [], me = null, nextId = 1, rr = 0;
@@ -66,10 +66,10 @@ function loadProc(p) {
   M.S = S; M.SY = SY; M.SO = SO; M.fp = p.fp; M.sp = p.sp; M.spsp = p.spsp; noPreempt = p.noPreempt;
   restoreMV(NIL, p.vals); resetLimits(); swapBindings(true);
   if (!ctl.length) ctl.push(new Entry(TOP, NIL, false, 0, 0));
-  p.tIn = nowMs(); p.switches++; p.input = 0;
+  p.tIn = nowMs(); p.switches++; p.input = 0; p.event = false; p.wake = 0;
   if (p.interrupt || p.arrested) attention = true;
 }
-const ready = (p, now) => !p.parked && !p.arrested && p.wake <= now && !p.file && (p.interrupt || !(p.input && p.input > INPUT.fed && !INPUT.eof));
+const ready = (p, now) => !p.parked && !p.arrested && (p.wake <= now || (p.event && EVENTS.length > 0)) && !p.file && (p.interrupt || !(p.input && p.input > INPUT.fed && !INPUT.eof));
 function pickReady(skip) {
   const now = nowMs(), n = procs.length;
   for (let k = 1; k <= n; k++) { const i = (rr + k) % n, q = procs[i]; if (q && q !== skip && ready(q, now)) { rr = i; return q; } }
@@ -424,8 +424,10 @@ function loop(stop, act, n, tail, r) {
             S[slot] = h; sp++; n++;
             continue;
           } else if (fn instanceof EvalFn) {
+            const given = S.slice(slot + 1, sp), on = fn.plain === null ? null : hooks.passedOn(fn, given);
+            if (on) { for (let i = 0; i < on.length; i++) S[slot + i] = on[i]; n = on.length - 1; sp = slot + n + 1; continue; }
             M.sp = sp; M.fp = fp;
-            r = hooks.applyEvalFn(fn, S.slice(slot + 1, sp));
+            r = hooks.applyEvalFn(fn, given);
             sp = slot;
             if (tail) { sp = FI[4 * (fp - 1) + 1] - 1; fp--; tail = false; }
             act = DELIVER; continue;
@@ -724,11 +726,11 @@ function loop(stop, act, n, tail, r) {
       while (ctl.length > bottom && ctl[ctl.length - 1].js) ctl.length--;      // whatever the primitive was waiting for, it is over
       if (e instanceof Unwinding) { u = e; act = THROWING; M.sp = sp; M.fp = fp; continue; }
       if (e instanceof Blocked) {
-        if (depth > 0) { if (e.kind !== "file") throw e; e = new LispError(`${e.until} has not been read from the disk yet: try again`); }
+        if (depth > 0) { if (e.kind === "event") { HOST.debug?.(e); e = new LispError("the terminal cannot be read here"); } else if (e.kind !== "file") throw e; else e = new LispError(`${e.until} has not been read from the disk yet: try again`); }
         else {
         M.sp = sp; M.fp = fp;                            // the call is done again when there is something to read
         me.act = CALLING; me.n = n; me.tail = tail; me.r = NIL;
-        if (e.kind === "file") me.file = e.until; else me.input = INPUT.fed + 1;          // (what is there already was not enough: wait for more)
+        if (e.kind === "file") me.file = e.until; else if (e.kind === "event") { me.event = true; me.wake = e.until; } else me.input = INPUT.fed + 1;          // (what is there already was not enough: wait for more)
         saveProc();
         const next = pickReady(null);
         if (next === null) { idle(); return NIL; }
@@ -805,7 +807,7 @@ function attend(act, n, tail, r) {
       p.interrupt = false;
     }
   }
-  if (profEvery > 0 && now >= profNext) profileSample(now);
+  if (profEvery > 0) { if (now >= profNext) profileSample(now); pauseAt = Math.min(pauseAt, profNext); }
   if (p.interrupt && !noPreempt) attention = true;
   if (depth > 0) return 0;
   p.act = act; p.n = n; p.tail = tail; p.r = r;
@@ -822,7 +824,7 @@ function attend(act, n, tail, r) {
 const begun = p => p.initial || M.fp > 12 || ctl.some(e => e.kind === CATCH);
 function idle() {                                        // nothing can run: say what to wait for
   let until = Infinity, input = false, reading = false;
-  for (const p of procs) if (p && !p.parked && !p.arrested) { if (p.file) reading = input = true; else if (p.input) input = true; else until = Math.min(until, p.wake); }
+  for (const p of procs) if (p && !p.parked && !p.arrested) { if (p.event) { input = true; until = Math.min(until, p.wake); } else if (p.file) reading = input = true; else if (p.input) input = true; else until = Math.min(until, p.wake); }
   STATUS.why = until < Infinity ? "sleep" : input ? "input" : "stuck"; STATUS.until = until; STATUS.input = input; STATUS.reading = reading;
 }
 /** the running process has returned (or failed): true when that was the initial one, else the state is another process's */
@@ -895,7 +897,7 @@ function profileSample(now) {
   for (let i = M.fp - 1; i >= 0 && names.length < 16; i--) if (FC[i] instanceof Clo) names.push(FC[i].code.name);
   profSamples = cons(listOf(names), profSamples); profNext = now + profEvery;
 }
-prim("%PROFILE-START", us => { profEvery = isFix(us) ? Number(us) / 1000 : 5; profNext = nowMs() + profEvery; profSamples = NIL; return T; }, 1);
+prim("%PROFILE-START", us => { profEvery = isFix(us) ? Number(us) / 1000 : 5; pauseAt = profNext = nowMs() + profEvery; profSamples = NIL; return T; }, 1);
 prim("%PROFILE-STOP", () => { const l = profSamples; profEvery = 0; profSamples = NIL; return l; }, 0);
 function busyWait(ms) { const t = nowMs() + ms; while (nowMs() < t); }
 
@@ -987,6 +989,19 @@ export function resume(budget) {
 }
 /** make the initial process call FN, a function of no arguments, wherever it is, and then go on (without FN: %PROCESS-RUN-INTERRUPTS) */
 export function interruptMain(fn = null) { const p = procs.find(q => q && q.initial); if (p) { p.brk = fn; p.interrupt = true; p.wake = 0; attention = true; } }
+/** the terminal's events, oldest first: each a function that makes the Lisp object */
+export const EVENTS = [];
+EVENTS.asked = 0;                                       // when the Lisp last looked at them
+prim("%TERM-READ-EVENT", ms => {
+  EVENTS.asked = nowMs();
+  if (EVENTS.length) { me.until = -1; return EVENTS.shift()(); }
+  if (!HOST.screen) return cons(kw("EOF"), NIL);
+  const now = nowMs();
+  if (me.until < 0) me.until = typeof ms === "number" && ms >= 0 ? now + ms : Infinity;
+  if (now >= me.until) { me.until = -1; return NIL; }
+  HOST.flush();
+  throw new Blocked("event", me.until);
+}, 1);
 /** the file that a process waits for (HOST.readFile threw Blocked("file", path)) can be read now, or is known not to be there */
 export function fileArrived(path) { for (const p of procs) if (p && p.file === path) p.file = null; }
 /** call a Lisp function now, from outside any process (while the image is set up) */

@@ -113,6 +113,34 @@ function applyEvalFn(fn, args) {
   } catch (e) { signalled(e); }
 }
 hooks.applyEvalFn = applyEvalFn;
+/** A function that only passes its parameters on to a global function, (lambda (&rest args) (f x args)), as every generic function's
+    is, needs no evaluator: the answer is [f, ...its arguments], for the machine to call without going deeper into JavaScript; or null */
+hooks.passedOn = (fn, args) => {
+  if (fn.plain === undefined) {
+    fn.plain = null;
+    const form = fn.body.a, own = [];
+    let ll = fn.lambda, rest = null;
+    if (fn.body.d !== NIL || !(form instanceof Cons) || !(form.a instanceof Sym) || form.a.flags >> 8 || lookup(form.a, fn.funs) || fn.simple === -2) return null;
+    for (; ll instanceof Cons && ll.a instanceof Sym && !LL.has(ll.a); ll = ll.d) own.push(ll.a);
+    if (ll instanceof Cons && ll.a === Q.rest && ll.d instanceof Cons && ll.d.a instanceof Sym && ll.d.d === NIL) { rest = ll.d.a; ll = NIL; }
+    const parts = toArray(form.d);
+    if (ll !== NIL || parts.some(x => x instanceof Cons) || [...own, rest].some(x => x && (x.flags & SF_SPECIAL))) return null;
+    fn.plain = { f: form.a, own, rest, parts };
+  }
+  const { f, own, rest, parts } = fn.plain;
+  if (f.fn === NIL || f.fn instanceof Cons || (rest ? args.length < own.length : args.length !== own.length)) return null;
+  const out = [f.fn];
+  for (const x of parts) {
+    let v = x, i;
+    if (x instanceof Sym && x !== NIL && x !== T) {
+      if (x === rest) v = listOf(args.slice(own.length));
+      else if ((i = own.indexOf(x)) >= 0) v = args[i];
+      else { const c = lookup(x, fn.vars); v = c ? c.d : x.value; if (v === UNBOUND) return null; }
+    }
+    out.push(v);
+  }
+  return out;
+};
 /** an error is signalled in the innermost evaluator frame it passes, before any exit of the evaluator's is undone */
 function signalled(e) { if (e instanceof Unwinding) throw e; const msg = errorText(e); if (msg === null || /exhausted/.test(msg)) throw e; signalNow(msg); }
 
