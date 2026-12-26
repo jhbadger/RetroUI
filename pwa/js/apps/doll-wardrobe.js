@@ -468,9 +468,13 @@ const CUTS = {
     collar(k, c1, { y1: 45.5, w: 10, square: 0.6, along: neckline(14, 0, 5.6, { vee: true }), stuff: "satin" });
     buttons(k, [54, 61, 68, 75].map((y) => [1, y]), c2, { stuff: "pearl" });
   },
-  tank(k, c1, c2, kind, name) {
+  tank(k, c1, c2, kind, name, look) {
     const crop = /crop|camisole/.test(name), cami = /camisole/.test(name), y1 = crop ? (cami ? 84 : 72) : 88, m = k.main(/ribbed/.test(name) ? ribs(c1) : null), hole = cami ? strappy(k.fig.apex, -9.5, { width: 0.9, back: 50 }) : sleeveless(neckline(9, 5, 7.6), 11.4), trim = cami ? strappy(k.fig.apex + 1.3, -9.5, { width: 0, back: 51.2 }) : sleeveless(neckline(10.4, 6.4, 9), 10.2, 56);
     k.hang({ y0: 36.6, y1, ease: 0.65, cling: 0.6, cut: hole, stuff: cami ? "satin" : "cotton", sharp: 11, paint: over(edged(m, trim, c2), (x, y, z, s, t) => (/track/.test(name) && abs(abs(t) - PI / 2) < 0.14 ? c2 : null)) });
+    if (cami && !BUTTONED.has(CLOTHES[look.wear.outer]?.cut)) { // the pink of the hair and neck bows, unless she has dyed it
+      const y = k.fig.apex - 8, [b1, b2] = k.dyed ? [dark(c1, 0.2), dark(c1, 0.4)] : [0xf070a4, 0xe03a6a];
+      k.bow([0, y, max(frontAt(k, 0, y), frontAt(k, 0, y + 4)) + 0.5], 3, b1, b2, { tails: 0.9 });
+    }
   },
   offshoulder(k, c1, c2) {
     const p = k.main();
@@ -1383,6 +1387,7 @@ export const OUTFITS = [
 // Getting dressed
 // --------------------------------------------------------------------------
 const TUCKED = new Set(["blouse", "silk", "tank", "scoopknit", "santatop", "turtleneck", "offshoulder", "plaintee", "printtee", "stripe", "camitop"]);
+const BUTTONED = new Set(["airjacket", "trench", "woolcoat"]); // coats that close over a bow in front
 const HATS = new Set(["strawhat", "floppyhat", "buckethat", "cap", "toque", "santahat", "pillbox"]);
 export const heelOf = (wear) => (wear.shoes ? HEEL[CLOTHES[wear.shoes].cut] : [0, 0]);
 export const wearsHat = (wear) => !!wear.hair && HATS.has(CLOTHES[wear.hair].cut);
