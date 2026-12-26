@@ -23,10 +23,10 @@ Stream.prototype.t = T_STREAM;
 export const STD = { in: new Stream(SK_STDIN, null), out: new Stream(SK_STDOUT, null), err: new Stream(SK_STDERR, null), errorStream: NIL };
 
 /** what the user has typed and the kernel has not read yet */
-export const INPUT = { text: "", pos: 0, eof: false };
+export const INPUT = { text: "", pos: 0, eof: false, fed: 0 };
 /** thrown by a primitive that has to wait; the interpreter does the primitive again when there is something new (see vm.js) */
 export class Blocked { constructor(kind, until) { this.kind = kind; this.until = until; } }
-export function feedInput(text) { INPUT.text = INPUT.text.slice(INPUT.pos) + text; INPUT.pos = 0; }
+export function feedInput(text) { INPUT.text = INPUT.text.slice(INPUT.pos) + text; INPUT.pos = 0; INPUT.fed++; }
 /** run a primitive that reads: if it has to wait for input, it has read nothing */
 export function rereadable(fn) {
   const p = INPUT.pos, s = STD.in, pk = s.peek, sp = s.pos;

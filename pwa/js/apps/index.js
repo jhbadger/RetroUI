@@ -40,6 +40,11 @@ add("Art", "viewer", "Viewer", "viewer", () => import("./viewer.js"), { opens: [
 add("Making Programs", "builder", "Builder", "builder", () => import("./builder.js"), { opens: [".rbp"], about: "Draw a window, then write the JavaScript behind it." });
 add("Making Programs", "magicdeck", "MagicDeck", "magicdeck", () => import("./magicdeck.js"), { opens: [".deck"], about: "Stacks of cards, with scripts in JavaScript." });
 add("Making Programs", "terminal", "Terminal", "terminal", () => import("./terminal.js"), { opens: [".js", ".json"], about: "A command line for the desktop's own disk, and for JavaScript." });
+// NeoGenera's: a lambda.
+const LAMBDA = { plate: [[92, 44, 120], [40, 18, 70]], palette: { w: [250, 240, 214], o: [240, 170, 60] }, rows: [
+  "...www..........", "..wwwww.........", "..w..www........", ".....www........", "......www.......", "......www.......", ".....wwwww......", ".....wwwww......", "....www.www.....", "....www.www.....",
+  "...www...www....", "...www...www....", "..www.....www.w.", "..www.....wwwww.", ".www.......www..", "................", "oooooooooooooooo"] };
+add("Making Programs", "neogenera", "NeoGenera", LAMBDA, () => import("./neogenera.js"), { opens: [".lisp"], single: true, about: "A Lisp system in the manner of the Lisp Machines, with a Listener, on a kernel in JavaScript." });
 add("Reading & Listening", "browser", "Browser", "browser", () => import("./browser.js"), { about: "Shows web pages that allow themselves to be shown inside others, and pages from the disk." });
 add("Reading & Listening", "reader", "Reader", "reader", () => import("./reader.js"), { opens: [".epub"], about: "Reads EPUB books." });
 add("Reading & Listening", "music", "Music", "music", () => import("./music.js"), { opens: [".mp3", ".m4a", ".aac", ".flac", ".ogg", ".opus", ".wav", ".m3u", ".pls"], about: "Plays your files, internet radio and the Internet Archive." });

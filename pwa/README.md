@@ -43,6 +43,8 @@ it, visitors keep the old files.  (`serve.py` does this by itself.)
   console.  It can't reach the computer it runs on, or start its programs.
   `emacs file.js` (or `edit`) opens a small editor with Emacs keys and coloured
   JavaScript; C-h in it lists the keys.
+* NeoGenera is a Lisp system with a Listener (Keys, in its Help menu, lists what a
+  keyboard can do there).  It has to be made first: see NeoGenera, below.
 * The Browser shows only sites that allow themselves to be shown inside another
   page.  Many don't; In a Tab opens those.
 * Viewer shows PDFs with the browser's own PDF viewer.  Present (the button, or in
@@ -117,14 +119,18 @@ Only run ones you trust.
     js/apps/blobber.js                BlobberRPG's window; its games and their engine are in
     js/apps/blobber/                    blobber/, written by tools/port_blobber.py, but for
                                         shell.js and sounds.js
+    js/apps/neogenera.js              NeoGenera's Listener; the kernel that runs its Lisp is in
+    js/apps/neogenera/                  neogenera/: worker.js runs it, world.js keeps the system
     vendor/acorn/                     the JavaScript parser script.js uses (MIT licence)
     vendor/pdfjs/                     PDF.js 6.2.108, draws PDF pages (Apache licence)
     vendor/three/                     three.js r180, 3D for the Fitting Room (MIT licence)
     tools/                            port_themes.py, port_icons.py, port_buddy.py, port_grognard.py,
                                       check_grognard.py, port_penultimate.py, check_penultimate.py, port_tilerpg.py,
                                       check_tilerpg.py, port_blobber.py, check_blobber.py, make_sw.py,
-                                      kalokairi_lines.py, record_kalokairi.py
+                                      kalokairi_lines.py, record_kalokairi.py,
+                                      build_neogenera.py, neogenera.mjs
     voice/                            Kalokairi's recordings, if you make them; not in git
+    neogenera/                        NeoGenera's system, once it is made; not in git
 
 After changing a Python theme, run `python3 pwa/tools/port_themes.py` from the
 top folder, then `make_sw.py`.
@@ -175,3 +181,29 @@ all in both languages and pixel for pixel; name `things`, `places`, `play` or `s
 or some games, for less.  All of it takes a minute and a half.
 
 All four lean on `grognard/py.js`: check them all after changing it.
+
+### NeoGenera
+
+Only NeoGenera's kernel is written again here, in JavaScript (`js/apps/neogenera/`).  Its
+Lisp is not copied: the kernel loads the heap image that NeoGenera's own build makes.  To
+make the browser's file from it, and again whenever the Lisp has changed:
+
+    python3 pwa/tools/build_neogenera.py [folder]
+
+It looks in `~/lib/src/NeoGenera`, and changes nothing there.  If the image in its `build/`
+is older than the Lisp, it builds a copy in `~/.cache/retroui/neogenera` first, which needs
+a C compiler and a minute or two.  With `--check` it only says whether the Lisp has changed.
+
+What it writes, `pwa/neogenera/neogenera.world`, is about 5 MB and not in git.  Put
+`pwa/neogenera/` on the server with the rest: the browser keeps the file, needs no network
+from then on, and says when there is a newer one.  Or copy the file to the tablet and
+choose it there, with System from a File… in the Lisp menu (over https or from `localhost`).
+
+`tools/neogenera.mjs` runs the same kernel under node, with the arguments of NeoGenera's
+own program, so its tests run on it.  From NeoGenera's folder:
+
+    node --stack-size=4000 --expose-gc …/pwa/tools/neogenera.mjs -i build/neogenera.img \
+        --no-toplevel --load tests/lisp/run-all.lisp
+
+If the C kernel gets new primitives, `build_neogenera.py` names those the JavaScript one lacks.
+Saving a world, the window system, sockets and other programs do not work in the browser.

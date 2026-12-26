@@ -2,7 +2,7 @@
 // VERSION and FILES are written by tools/make_sw.py: run it after changing
 // anything, or pages that were visited before will not see the change.
 // (serve.py does the same by itself, each time it is asked for this file.)
-const VERSION = "1586e6d85d19";
+const VERSION = "c8b0c53f148f";
 const FILES = [
   "./",
   "books/builder.epub",
@@ -131,6 +131,24 @@ const FILES = [
   "js/apps/magicdeck.js",
   "js/apps/mines.js",
   "js/apps/music.js",
+  "js/apps/neogenera.js",
+  "js/apps/neogenera/arrays.js",
+  "js/apps/neogenera/core.js",
+  "js/apps/neogenera/devices.js",
+  "js/apps/neogenera/eval.js",
+  "js/apps/neogenera/image.js",
+  "js/apps/neogenera/jit.js",
+  "js/apps/neogenera/kernel.js",
+  "js/apps/neogenera/numbers.js",
+  "js/apps/neogenera/packages.js",
+  "js/apps/neogenera/printer.js",
+  "js/apps/neogenera/reader.js",
+  "js/apps/neogenera/state.js",
+  "js/apps/neogenera/streams.js",
+  "js/apps/neogenera/types.js",
+  "js/apps/neogenera/vm.js",
+  "js/apps/neogenera/worker.js",
+  "js/apps/neogenera/world.js",
   "js/apps/paint-icons.js",
   "js/apps/paint.js",
   "js/apps/penultimate.js",

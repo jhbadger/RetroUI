@@ -17,7 +17,7 @@ export const RETURN = -1, TAILCALL = -2, RETREAT = -3, PAUSE = -4;
 export const JIT = { on: true, threshold: 200, count: 0 };
 
 /** the functions that may have to wait for typing: only the loop can call them, since only it can stop */
-const WAITS = /^(%C-)?(READ|PEEK|LISTEN|CLEAR)|^%READ|^%LOAD|LISTEN/;
+const WAITS = /^(%C-)?(READ|PEEK|LISTEN|CLEAR)|^%READ|^%LOAD|LISTEN|OPEN|FASL-READ/;
 const H = {
   NIL, T, UNBOUND, Cons, Flo, Clo, Str, Struct, M, add, sub, mul, cmp, numEqual, fxadd, fxsub, fxmul, fxash, iand, ior, ixor, aref2, md2, isType, isFix, mkChar, strLen, strRef, car, cdr, bindOverflow, etypeOk,
   G(s) { const f = s.fn; return f === NIL || f instanceof Cons ? undefinedFn(s) : f; },
