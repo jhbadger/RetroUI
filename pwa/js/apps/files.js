@@ -2,7 +2,7 @@
 import * as fs from "../fs.js";
 import { Scroller, h } from "../ui.js";
 import { popup } from "../menus.js";
-import { iconBehaviour, iconElement, programIcon, emptyTrash, runProgram, trashName } from "../shell.js";
+import { iconBehaviour, iconElement, programIcon, emptyTrash, runProgram, specialMenu, trashName } from "../shell.js";
 import { appFor, iconImage, launch, openPath } from "../app.js";
 import { alert, askString } from "../dialogs.js";
 import { getTheme } from "../theme.js";
@@ -113,6 +113,7 @@ export default function files(app, dir) {
     ["Go", () => [{ label: "Enclosing Folder", command: () => go(fs.dirname(dir)), disabled: dir === "/", accel: "Cmd+Up" }, "-",
       ...["/", "/Documents", "/Pictures", "/Programs", "/Stacks"].map((p) => ({ label: p === "/" ? "Disk" : fs.base(p), command: () => go(p) })),
       { label: trashName(), command: () => go("/Trash") }]],
+    ["Special", specialMenu],
   ] }, Scroller(grid), status);
   win.body.firstChild.classList.add("fill");
   win.onkey = (e) => {

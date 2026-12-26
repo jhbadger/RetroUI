@@ -32,6 +32,7 @@ button, input, textarea, select { font: inherit; color: inherit; margin: 0; }
   display: inline-block; max-width: 86px; margin-top: 3px; padding: 0 3px; font: var(--font-small);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--field); color: var(--field-fg);
 }
+.desk-icon.wraps span { white-space: normal; line-height: 1.1; max-height: 2.2em; }
 .desk-icon.on span { background: var(--select); color: var(--select-fg); }
 .icon-grid { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 6px 2px; padding: 8px 4px; background: var(--field); min-height: 100%; }
 .icon-grid .desk-icon { position: static; touch-action: pan-y; }

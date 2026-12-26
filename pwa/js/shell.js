@@ -9,7 +9,7 @@ import { getTheme, onTheme } from "./theme.js";
 import { Button, clamp, drag, h } from "./ui.js";
 import { menuHeight, popup } from "./menus.js";
 import { onWindows, startMainMenu, windows, activeWindow } from "./windows.js";
-import { apps, iconImage, launch, openPath, themeMenu } from "./app.js";
+import { apps, iconImage, launch, openPath, running, themeMenu } from "./app.js";
 import { alert, confirm } from "./dialogs.js";
 
 const $ = (id) => document.getElementById(id);
@@ -31,11 +31,11 @@ const isGrey = (c) => {
   const v = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
   return Math.max(...v) - Math.min(...v) < 24;
 };
-// kind: a drawing from shell-art; image: a picture; label
-export function iconElement({ kind, image, label, title }) {
+// kind: a drawing from shell-art; image: a picture; label; wrap: a long label takes two lines
+export function iconElement({ kind, image, label, title, wrap }) {
   const p = new Painter();
   p.size(32, 32);
-  const el = h("div.desk-icon", { tabIndex: 0, role: "button", ariaLabel: label, title: title || label }, p.el, h("span", label));
+  const el = h("div.desk-icon" + (wrap ? ".wraps" : ""), { tabIndex: 0, role: "button", ariaLabel: label, title: title || label }, p.el, h("span", label));
   el.draw = () => {
     const c = getTheme().colors, on = el.classList.contains("on");
     p.size(32, 32);
@@ -127,10 +127,8 @@ let items = [];
 
 async function desktopItems() {
   const out = [{ key: "home", kind: "disk", label: themed("home", "Disk"), open: () => launch("files", "/"), dropDir: "/Documents" }];
-  for (const a of apps) {
-    if (a.hidden || a.id === "settings") continue;
-    out.push({ key: a.id, image: iconImage(a.icon), label: a.name, open: () => launch(a.id) });
-  }
+  if (inFolders()) for (const g of groups()) out.push({ key: "group:" + g, kind: "apps", label: g, wrap: true, open: () => openGroup(g) });
+  else for (const a of apps.filter(shown)) out.push({ key: a.id, image: iconImage(a.icon), label: a.name, open: () => launch(a.id) });
   for (const m of fs.list("/Programs")) {
     if (fs.ext(m.path) !== ".rbp") continue;
     const p = await programIcon(m.path);
@@ -141,21 +139,43 @@ async function desktopItems() {
 }
 export const runProgram = (path) => import("./apps/program.js").then((m) => m.runFile(path));
 
+// The programs, by category: the submenus of the Programs menu, and the folders on the desktop.
+const shown = (a) => !a.hidden && a.id !== "settings";
+const groups = () => [...new Set(apps.filter(shown).map((a) => a.group))];
+export const groupApps = (g) => apps.filter((a) => a.group === g && shown(a));
+const inFolders = () => config.get("icon_folders", true);
+function openGroup(g) {
+  const open = [...running].find((a) => a.info.id === "group:" + g);
+  if (open?.windows.size) return [...open.windows].at(-1).activate();
+  return launch({ id: "group:" + g, name: g, icon: "folder", about: "A folder of programs.", load: () => import("./apps/folder.js") }, g);
+}
+
+// Icons stand in columns from the top left, with the trash in the far corner,
+// until one is dragged: from then on each stays where it is (icon_places).
+const cellAt = (col, row) => [6 + col * CELL_W, 8 + row * CELL_H];
+const overlap = ([x, y], [u, v]) => Math.abs(x - u) < CELL_W && Math.abs(y - v) < CELL_H;
+function gridSize() {
+  const box = $("icons"), W = box.clientWidth, H = box.clientHeight;
+  return { W, H, rows: Math.max(1, Math.floor((H - 10) / CELL_H)), cols: Math.max(1, Math.floor((W - 6) / CELL_W)) };
+}
+
 function layoutIcons() {
-  const box = $("icons"), W = box.clientWidth, H = box.clientHeight, moved = config.get("icon_places", {});
-  const per = Math.max(1, Math.floor((H - 10) / CELL_H));
-  let n = 0;
+  const { W, H, rows } = gridSize(), moved = config.get("icon_places", {});
+  const inside = ([x, y]) => [clamp(x, 0, Math.max(0, W - CELL_W)), clamp(y, 0, Math.max(0, H - CELL_H))];
+  const taken = [], rest = [];
   for (const it of items) {
-    let [x, y] = moved[it.key] || [];
-    if (x === undefined) {
-      if (it.corner) [x, y] = [W - CELL_W - 4, H - CELL_H - 4];
-      else {
-        [x, y] = [6 + Math.floor(n / per) * CELL_W, 8 + (n % per) * CELL_H];
-        n++;
-      }
-    }
-    it.x = clamp(x, 0, Math.max(0, W - CELL_W));
-    it.y = clamp(y, 0, Math.max(0, H - CELL_H));
+    const at = moved[it.key] || (it.corner && [W - CELL_W - 4, H - CELL_H - 4]);
+    if (at) taken.push(([it.x, it.y] = inside(at)));
+    else rest.push(it);
+  }
+  let n = 0;
+  for (const it of rest) {
+    let at;
+    do at = inside(cellAt(Math.floor(n / rows), n % rows));
+    while (n++ < 500 && taken.some((t) => overlap(t, at)));
+    [it.x, it.y] = at;
+  }
+  for (const it of items) {
     it.el.style.left = it.x + "px";
     it.el.style.top = it.y + "px";
   }
@@ -177,9 +197,11 @@ async function rebuildIcons() {
       menu: (e) => popup([{ label: "Open", command: it.open },
         it.trash && { label: `Empty ${trashName()}…`, command: emptyTrash, disabled: !fs.trashed().length },
         it.path && { label: "Edit in Builder", command: () => launch("builder", it.path) }, "-",
-        { label: "Clean Up Desktop", command: cleanUp }], e),
+        ...desktopMenu()], e),
       drop: (target, dx, dy) => {
-        config.set({ icon_places: { ...config.get("icon_places", {}), [it.key]: [it.x + dx, it.y + dy] } });
+        // the others stay put (but the trash keeps to its corner until it is dragged itself)
+        const still = items.filter((o) => !o.corner).map((o) => [o.key, [o.x, o.y]]);
+        config.set({ icon_places: { ...config.get("icon_places", {}), ...Object.fromEntries(still), [it.key]: [it.x + dx, it.y + dy] } });
         layoutIcons();
       },
     });
@@ -192,10 +214,44 @@ export async function emptyTrash() {
   const n = fs.trashed().length;
   if (n && (await confirm(`Delete the ${n} item${n > 1 ? "s" : ""} in the ${trashName()} for good?  This can't be undone.`, { yes: "Delete" }))) await fs.emptyTrash();
 }
+
+// Clean Up, as in the Finder: every icon goes to the nearest free place on the grid.
 function cleanUp() {
-  config.set({ icon_places: null });
+  const { rows, cols } = gridSize(), places = { ...config.get("icon_places", {}) };
+  const corner = items.find((it) => it.corner && !places[it.key]);
+  let free = [];
+  for (let c = 0; c < cols; c++) for (let r = 0; r < rows; r++) free.push(cellAt(c, r));
+  if (corner) free = free.filter((at) => !overlap(at, [corner.x, corner.y]));
+  const far = (it, at) => Math.hypot(it.x - at[0], it.y - at[1]);
+  const nearest = (it) => free.reduce((a, b) => (far(it, b) < far(it, a) ? b : a));
+  let left = items.filter((it) => it !== corner);
+  while (left.length && free.length) { // the icon nearest to a place has first claim to it
+    const [it, at] = left.map((i) => [i, nearest(i)]).reduce((a, b) => (far(...b) < far(...a) ? b : a));
+    places[it.key] = at;
+    free.splice(free.indexOf(at), 1);
+    left = left.filter((i) => i !== it);
+  }
+  config.set({ icon_places: places });
   layoutIcons();
 }
+// Back to the columns they started in.
+function putBack() {
+  const places = { ...config.get("icon_places", {}) };
+  for (const it of items) delete places[it.key];
+  config.set({ icon_places: places });
+  layoutIcons();
+}
+export const desktopMenu = () => [
+  { label: "Clean Up Desktop", command: cleanUp },
+  { label: "Put Icons Back in Order", command: putBack },
+  { label: "Folders by Category", check: inFolders, command: () => {
+    config.set({ icon_folders: !inFolders() });
+    rebuildIcons();
+  } },
+];
+// The Finder's old Special menu, for windows of icons.
+export const specialMenu = () => [...desktopMenu(), "-",
+  { label: `Empty ${trashName()}…`, command: emptyTrash, disabled: !fs.trashed().length }];
 
 const backdrop = new Painter($("backdrop"));
 function paintBackdrop() {
@@ -206,18 +262,18 @@ function paintBackdrop() {
 // --------------------------------------------------------------------------
 // The bar and the Programs menu
 // --------------------------------------------------------------------------
-export function programsMenu() {
-  const groups = [...new Set(apps.map((a) => a.group))];
+export function programsMenu(desktop = true) {
   const entry = (a) => ({ label: a.name, command: () => launch(a.id) });
   const mine = fs.list("/Programs").filter((m) => fs.ext(m.path) === ".rbp");
   return [
-    ...groups.map((g) => ({ label: g, menu: apps.filter((a) => a.group === g && !a.hidden && a.id !== "settings").map(entry) })),
+    ...groups().map((g) => ({ label: g, menu: groupApps(g).map(entry) })),
     mine.length && { label: "My Programs", menu: mine.map((m) => ({ label: fs.stem(m.path), command: () => runProgram(m.path) })) },
     "-",
     { label: "Files", command: () => launch("files", "/") },
     { label: "Documents", command: () => launch("files", "/Documents") },
     { label: trashName(), command: () => launch("files", "/Trash") },
     "-",
+    ...(desktop ? [...desktopMenu(), "-"] : []),
     { label: "Theme", menu: themeMenu },
     { label: themed("settings", "Settings"), command: () => launch("settings") },
     "-",
@@ -299,7 +355,7 @@ export function start() {
     if (e.target === $("icons")) items.forEach((it) => it.el.pick(false));
   });
   $("icons").addEventListener("contextmenu", (e) => {
-    if (e.target === $("icons")) popup([{ label: "Clean Up Desktop", command: cleanUp }, "-", ...programsMenu()], e);
+    if (e.target === $("icons")) popup([...desktopMenu(), "-", ...programsMenu(false)], e);
     e.preventDefault();
   });
   // files dragged in from the computer

@@ -20,6 +20,11 @@ it, visitors keep the old files.  (`serve.py` does this by itself.)
 
 * There is no dock.  The bar at the bottom has the Programs menu, a button for
   each open window, and the clock.
+* The programs' icons are in folders on the desktop, one for each category of the
+  Programs menu; Folders by Category, in that menu, turns this off and on.  Clean
+  Up Desktop sends every icon to the nearest free place on the grid, and Put Icons
+  Back in Order lines them up in columns again.  All three are also in the menu of
+  a right-click on the desktop, and in the Special menu of a folder.
 * Files are on a disk of the desktop's own, kept by the browser.  Drop files on
   the desktop, or press From This Device… in an Open window, to bring them in;
   Save a Copy to This Device, in a folder's File menu, gets them out.  Clearing the site's data in the
