@@ -6,7 +6,7 @@ import * as K from "./kernel.js";
 import { makeScreen } from "./term.js";
 
 const { HOST, STATUS, NIL } = K;
-const HOME = "/Documents", tell = (m, move) => postMessage(m, move);
+const HOME = "/Documents", SOURCE = HOME + "/NeoGenera", tell = (m, move) => postMessage(m, move);
 let shown = "", awake = null, breakFn = null;
 
 // ---- the desktop's disk.  What there is in it is known here; what is in a file is asked for when it is opened, and the
@@ -67,7 +67,7 @@ Object.assign(HOST, {
     return true;
   },
   realpath(path) { const p = plain(path); return at(p) ? p : null; },
-  cwd: () => HOME, getenv: n => ({ HOME, USER: "you", TERM: "xterm-256color", COLORTERM: "truecolor", NG_GRAPHICS: "on" })[n] ?? null, args: ["neogenera"], tty: false,
+  cwd: () => HOME, getenv: n => ({ HOME, NG_SOURCE_ROOT: there.has(SOURCE + "/lisp") ? SOURCE : null, USER: "you", TERM: "xterm-256color", COLORTERM: "truecolor", NG_GRAPHICS: "on" })[n] ?? null, args: ["neogenera"], tty: false,
   screen: makeScreen(tell),
   clipboard: text => tell({ clipboard: text }),
   image: (rgb, w, h) => { HOST.flush(); tell({ picture: { rgb, w, h } }, [rgb.buffer]); },

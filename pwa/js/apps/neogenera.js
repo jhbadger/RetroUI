@@ -9,6 +9,7 @@ import { popup } from "../menus.js";
 import { alert, confirm, openFile } from "../dialogs.js";
 import { copyText, helpWindow, pasteText } from "./common.js";
 import { makeScreen } from "./neogenera/screen.js";
+import { unzip } from "../zip.js";
 import { findWorld, forgetWorld, newerWorld, useWorld } from "./neogenera/world.js";
 
 const SCREEN_KEYS = `F6, Alt+O        next window
@@ -34,7 +35,8 @@ Lines that begin with a colon are commands: :help lists them, :demo has pictures
 :games has games.
 
 Files are on the desktop's disk, and names without a folder are in Documents.
-Settings are kept there too.  Other programs, sockets, and saving a world do not work
+Settings are kept there too.  For :edit to show NeoGenera's own Lisp, bring it in with
+Source from a Zip, in the Lisp menu.  Other programs, sockets, and saving a world do not work
 here.`;
 const KEYS = `Return          evaluate, once every parenthesis is closed
 Ctrl+Return     send it as it is, closed or not
@@ -259,6 +261,27 @@ export default async function neogenera(app, file) {
       await alert(e.message, { icon: "stop", owner: win });
     }
   }
+  // NeoGenera's own Lisp, for :edit and M-. to show: a zip of its folder, unpacked where the worker says the source is
+  const SOURCE = "/Documents/NeoGenera";
+  async function sources() {
+    const [f] = await fs.pickFromDevice();
+    if (!f) return;
+    try {
+      const zip = unzip(new Uint8Array(await f.arrayBuffer())), names = [...zip.keys()];
+      const top = names.map((n) => /^((?:[^/]+\/)*?)lisp\/core\/./.exec(n)?.[1]).find((n) => n !== undefined);
+      if (top === undefined) throw new Error("There is no lisp folder of NeoGenera's in it.");
+      const files = names.filter((n) => n.startsWith(top) && !n.endsWith("/")).map((n) => [n.slice(top.length), zip.get(n)])
+        .filter(([n]) => /^(lisp|docs|examples)\//.test(n) && !/(^|\/)\.|\.nfasl$/.test(n)).map(([n, get]) => [`${SOURCE}/${n}`, get().slice()]);
+      if (fs.exists(SOURCE)) {
+        if (!(await confirm("NeoGenera's source is on the disk already.  Replace it?  The old folder, with anything you have changed in it, goes to the Trash.", { yes: "Replace", owner: win }))) return;
+        await fs.trash(SOURCE);
+      }
+      await fs.writeAll(files);
+      await alert(`${files.length} files are in Documents, in the folder NeoGenera.  :edit and M-. show them now.`, { owner: win });
+    } catch (e) {
+      await alert(`“${f.name}” could not be unpacked.  ${e.message}`, { owner: win });
+    }
+  }
   async function servers() {
     await forgetWorld();
     await again();
@@ -391,7 +414,7 @@ export default async function neogenera(app, file) {
   });
   const kind = new Var(app.get("windows", true) ? "windows" : "plain");
   const win = app.window({ title: "NeoGenera", width: 860, height: 560, menus: [
-    ["Lisp", [it("Load File…", loadIt), it("Interrupt", () => (windows ? worker?.postMessage({ interrupt: true }) : interrupt())), "-", { label: "Window System", radio: kind, value: "windows", command: () => useWindows(true) }, { label: "Plain Listener", radio: kind, value: "plain", command: () => useWindows(false) }, "-", it("Start Again", again), it("System from a File…", choose), it("System from the Server", servers), it("Which System Is This?", which), "-", it("Close", () => win.close(), "Cmd+W")]],
+    ["Lisp", [it("Load File…", loadIt), it("Interrupt", () => (windows ? worker?.postMessage({ interrupt: true }) : interrupt())), "-", { label: "Window System", radio: kind, value: "windows", command: () => useWindows(true) }, { label: "Plain Listener", radio: kind, value: "plain", command: () => useWindows(false) }, "-", it("Start Again", again), it("System from a File…", choose), it("System from the Server", servers), it("Source from a Zip…", sources), it("Which System Is This?", which), "-", it("Close", () => win.close(), "Cmd+W")]],
     ["Edit", [it("Copy", copyIt, "Cmd+C"), it("Paste", pasteIt, "Cmd+V"), it("Select All", () => getSelection().selectAllChildren(text)), "-", it("Clear", wipe, "Cmd+K")]],
     ["View", [it("Bigger Text", () => size(px + 1), "Cmd+="), it("Smaller Text", () => size(px - 1), "Cmd+-"), it("Default Text Size", () => size(13), "Cmd+0")]],
     ["Windows", [press("Next Window (F6)", "F6"), press("Tile Another Way (F7)", "F7"), press("Next Colors (F8)", "F8"), "-", ...[["Listener", "l"], ["Editor", "e"], ["Files", "f"], ["Documentation", "d"], ["Peek", "p"], ["Settings", "s"]].map(([label, c]) => ({ ...press(`${label} (F9 ${c.toUpperCase()})`, "F9"), command: () => {

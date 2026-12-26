@@ -92,6 +92,27 @@ export async function write(path, data) {
   return path;
 }
 
+// Many files at once, [path, bytes] each, with the folders they need: all of them, or none.
+export async function writeAll(files) {
+  const time = Date.now(), dirs = new Set();
+  for (const [p] of files) for (let d = dirname(p); d !== "/" && !exists(d); d = dirname(d)) dirs.add(d);
+  const put = [...[...dirs].map((path) => [{ path, dir: true, size: 0, time }]), ...files.map(([path, data]) => [{ path, dir: false, size: data.byteLength, time }, data])];
+  if (db) {
+    const tx = db.transaction(["meta", "data"], "readwrite");
+    for (const [m, data] of put) {
+      tx.objectStore("meta").put(m);
+      if (data) tx.objectStore("data").put(data, m.path);
+    }
+    await new Promise((ok, no) => {
+      tx.oncomplete = ok;
+      tx.onerror = tx.onabort = () => no(tx.error || new Error("The disk is full."));
+    });
+  } else for (const [m, data] of put) if (data) fallback.set(m.path, data);
+  for (const [m] of put) meta.set(m.path, m);
+  navigator.storage?.persist?.();
+  changed();
+}
+
 async function raw(path) {
   if (!exists(path)) throw new Error(`There is no file called “${base(path)}”.`);
   return db ? ask(store("data").get(path)) : fallback.get(path);

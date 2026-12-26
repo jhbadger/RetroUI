@@ -208,6 +208,14 @@ own program, so its tests run on it.  From NeoGenera's folder:
 
 If the C kernel gets new primitives, `build_neogenera.py` names those the JavaScript one lacks.
 
+For `:edit` and M-. to show NeoGenera's own Lisp, the source has to be on the desktop's disk.
+Make a zip in NeoGenera's folder, take it to the tablet, and choose Source from a Zip… in the
+Lisp menu, which unpacks it into `Documents/NeoGenera`:
+
+    zip -rq ~/neogenera-source.zip lisp examples docs/manual -x '*.nfasl' '*.DS_Store'
+
+Make it when you make `neogenera.world`: definitions are found by their place in the file.
+
 Its window system is NeoGenera's own too.  It writes to a terminal, as it does elsewhere:
 `neogenera/term.js` reads the control codes and `neogenera/screen.js` draws the characters
 and pictures on a canvas and sends back the keys, the mouse and the finger.
