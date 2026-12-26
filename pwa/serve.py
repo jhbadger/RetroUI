@@ -33,7 +33,7 @@ sys.path.insert(0, os.path.join(HERE, "tools"))
 sys.dont_write_bytecode = True
 import make_sw  # noqa: E402
 
-TYPES = {".js": "text/javascript", ".mjs": "text/javascript", ".webmanifest": "application/manifest+json", ".css": "text/css"}
+TYPES = {".js": "text/javascript", ".mjs": "text/javascript", ".webmanifest": "application/manifest+json", ".css": "text/css", ".epub": "application/epub+zip"}
 
 
 

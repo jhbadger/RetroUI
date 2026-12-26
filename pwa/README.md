@@ -51,6 +51,12 @@ it, visitors keep the old files.  (`serve.py` does this by itself.)
 * Reader finds and downloads books from Project Gutenberg (Get Books…), and keeps
   them in Documents, in Books.  Searching works anywhere; downloading needs
   `serve.py`, as the site does not let other web pages fetch its books.
+* Two books come with the desktop, "Learn Builder in 24 Hours" and "Learn MagicDeck
+  in 24 Hours", in JavaScript editions.  `js/books.js` puts them in Documents, in
+  Books, once: one that is thrown away does not come back.  They are written in
+  `docs/builder_js_book` and `docs/magicdeck_js_book`; after a change run the
+  `build.sh` there, then `make_sw.py`.  `node pwa/tools/check_books.mjs` runs their
+  examples in a browser without a window.
 * Music plays files, internet radio and the Internet Archive.
 * The Fitting Room has no Python twin.  It is a paper doll as a solid figure, with
   the wardrobe, Style and occasions of the separate fitting-room program.  It

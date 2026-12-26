@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1600" viewBox="0 0 1200 1600">
+<rect width="1200" height="1600" fill="#1a3a7a"/>
+<rect width="1200" height="110" fill="#d4a017"/>
+<g font-family="DejaVu Sans, Verdana, sans-serif" font-weight="bold">
+<text x="60" y="69" font-size="38" textLength="952" fill="#000">RETRO PRESS  ·  LEARN IN 24 HOURS SERIES</text>
+<text x="72" y="340" font-size="150" textLength="550" lengthAdjust="spacingAndGlyphs" fill="#fff">LEARN</text>
+<text x="72" y="528" font-size="170" textLength="1040" lengthAdjust="spacingAndGlyphs" fill="#ffd24a">MagicDeck</text>
+<text x="72" y="672" font-size="112" textLength="710" lengthAdjust="spacingAndGlyphs" fill="#fff">in 24 Hours</text>
+<rect x="72" y="716" width="560" height="64" fill="#ffd24a"/>
+<text x="352" y="762" font-size="36" text-anchor="middle" fill="#000">The JavaScript Edition</text>
+<rect x="264" y="984" width="640" height="390" fill="#000"/><rect x="250" y="970" width="640" height="390" fill="#eae0ff" stroke="#000" stroke-width="6"/><rect x="204" y="944" width="640" height="390" fill="#000"/><rect x="190" y="930" width="640" height="390" fill="#ffeec8" stroke="#000" stroke-width="6"/><rect x="144" y="894" width="640" height="400" fill="#000"/><rect x="130" y="880" width="640" height="400" fill="#fff" stroke="#000" stroke-width="6"/><rect x="130" y="880" width="640" height="54" fill="#fff" stroke="#000" stroke-width="6"/><rect x="140" y="891" width="620" height="3"/><rect x="140" y="898" width="620" height="3"/><rect x="140" y="905" width="620" height="3"/><rect x="140" y="912" width="620" height="3"/><rect x="140" y="919" width="620" height="3"/><rect x="152" y="888" width="40" height="36" fill="#fff"/><rect x="158" y="893" width="27" height="27" fill="#fff" stroke="#000" stroke-width="4"/><rect x="361.5" y="886" width="177" height="42" fill="#fff"/><text x="450.0" y="918" font-size="30" text-anchor="middle">Welcome</text><text x="172" y="1030" font-size="62">Hello, deck!</text><rect x="172" y="1120" width="240" height="88" rx="24" fill="#fff" stroke="#000" stroke-width="5"/><text x="292.0" y="1179.12" font-size="42" text-anchor="middle">Next ▶</text><rect x="446" y="1130" width="190" height="68" rx="24" fill="#fff" stroke="#000" stroke-width="4"/><text x="541.0" y="1175.52" font-size="32" text-anchor="middle">0 clicks</text><line x1="975" y1="880" x2="800" y2="1070" stroke="#fff" stroke-width="20"/><polygon points="1000,750 1011,824 1065,785 1026,839 1100,850 1026,861 1065,915 1011,876 1000,950 989,876 935,915 974,861 900,850 974,839 935,785 989,824" fill="#ffd24a" stroke="#000" stroke-width="2"/>
+<text x="72" y="1488" font-size="38" textLength="1050" lengthAdjust="spacingAndGlyphs" fill="#fff">Make cards. Add buttons. Script them in JavaScript.</text>
+</g>
+<text x="72" y="1538" font-family="DejaVu Sans, Verdana, sans-serif" font-size="29" fill="#b9c8ea">Unofficial tutorial for the RetroUI project</text>
+</svg>

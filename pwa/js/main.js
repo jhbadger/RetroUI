@@ -3,6 +3,7 @@ import { restyle } from "./theme.js";
 import { h } from "./ui.js";
 import "./apps/index.js";
 import * as shell from "./shell.js";
+import { giveBooks } from "./books.js";
 
 // A new version was fetched in the background: offer it, never force it.
 function offerUpdate() {
@@ -25,3 +26,4 @@ if ("serviceWorker" in navigator) {
 restyle();
 await fs.start();
 shell.start();
+giveBooks();
