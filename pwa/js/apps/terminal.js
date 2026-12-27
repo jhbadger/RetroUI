@@ -24,6 +24,7 @@ gunzip [-c] file.gz            read [name]   a line that is typed
 open file|program theme [name] apps          kill program
 run file.js       JavaScript in a file (await, print, input, read, write, list)
 js                JavaScript typed line by line          js 6*7   one line of it
+foo words         runs foo.js, when it is in the folder /bin (or another that $PATH lists)
 obc file.mod      makes file.js from a program in Oberon    run file.mod  makes and runs it
 obc -x            puts sample programs in Oberon in Documents             obc  says more
 emacs [+line] [file]           the editor, also called edit (C-h in it shows the keys)
@@ -92,7 +93,7 @@ export default async function terminal(app, file) {
   app.aboutText = "A command line for the desktop's own disk, and for programs in JavaScript and Oberon.\n\nIt cannot reach the computer the desktop is running on: a web page is not allowed to. Type help to begin.";
   let cwd = file && !fs.stat(file)?.dir ? fs.dirname(file) : file || "/Documents", past = app.get("history", []), at = past.length, draft = "", px = app.get("px", 13), busy = null, js = false, worker = null, asking = null, onScreen = false, ed = null, stopped = false, status = 0, last = null;
   let shown = 0, runs = [], runsMade = 0; // characters on the page; scripts that are running, the last one started by the one before it
-  const vars = { HOME: "/Documents", USER: "you", SHELL: "retrosh", TERM: "xterm-256color" }, look = new Var(app.get("look", "theme"));
+  const vars = { HOME: "/Documents", PATH: "/bin", USER: "you", SHELL: "retrosh", TERM: "xterm-256color" }, look = new Var(app.get("look", "theme"));
   const prompt = h("span"), entry = h("input", { spellcheck: false, autocomplete: "off", ariaLabel: "Command line" }), line = h("div.term-line", prompt, entry), text = h("div"), page = h("div.term-page", text, line), el = Scroller(page);
   entry.setAttribute("autocapitalize", "off");
   entry.setAttribute("autocorrect", "off");
@@ -245,6 +246,10 @@ export default async function terminal(app, file) {
       for (const e of fs.list(from)) await copy(e.path, fs.join(to, fs.base(e.path)));
     } else await fs.write(to, await fs.bytes(from));
   }
+  /** the folders whose scripts are commands everywhere */
+  const pathDirs = () => [...new Set((vars.PATH ?? "").split(":").filter(Boolean).map(where))].filter((d) => fs.stat(d)?.dir);
+  const isScript = (p) => fs.ext(p) === ".js" && !!fs.stat(p) && !fs.stat(p).dir;
+  const onPath = (name) => (name.includes("/") ? undefined : pathDirs().flatMap((d) => [fs.join(d, name + ".js"), fs.join(d, name)]).find(isScript));
   const target = (from, to) => (fs.stat(to)?.dir ? fs.join(to, fs.base(from)) : to);
   const COMMANDS = {
     help: () => HELP + "\n",
@@ -690,10 +695,11 @@ export default async function terminal(app, file) {
       let out = "";
       if (set) vars[set[1]] = set[2];
       else if (name !== undefined) {
-        const pipe = i < parts.length - 1 || !!to || capture, err = errTo && ((s) => (errs += s)), file = [name, name + ".js"].find((n) => [".js", ".mod"].includes(fs.ext(n)) && fs.exists(where(n)));
+        const pipe = i < parts.length - 1 || !!to || capture, err = errTo && ((s) => (errs += s)), file = [name, name + ".js"].find((n) => [".js", ".mod"].includes(fs.ext(n)) && fs.exists(where(n))), found = onPath(name);
         try {
           if (Object.hasOwn(COMMANDS, name)) out = (await COMMANDS[name](args, data, pipe, err)) ?? "";
           else if (file === name) out = await COMMANDS.run([file, ...args], data, pipe, err);
+          else if (found) out = await COMMANDS.run([found, ...args], data, pipe, err);
           else if (program(name)) await launch(program(name).id, args[0] ? must(args[0]) : null);
           else if (file) out = await COMMANDS.run([file, ...args], data, pipe, err);
           else throw new Error(`${name}: there is no such command (try help)`);
@@ -789,7 +795,9 @@ export default async function terminal(app, file) {
   function complete() {
     const upto = entry.value.slice(0, entry.selectionStart), rest = entry.value.slice(entry.selectionStart), word = /(?:\\.|[^\s|;&><])*$/.exec(upto)[0], first = !upto.slice(0, upto.length - word.length).trim(), bare = word.replace(/\\(.)/g, "$1");
     const cut = bare.lastIndexOf("/") + 1, dir = where(bare.slice(0, cut) || "."), start = bare.slice(cut);
-    const names = [...(first && !cut ? Object.keys(COMMANDS).filter((n) => n.startsWith(start)).map((n) => n + " ") : []), ...(fs.stat(dir)?.dir ? fs.list(dir).filter((e) => fs.base(e.path).startsWith(start)).map((e) => fs.base(e.path) + (e.dir ? "/" : " ")) : [])];
+    const commands = first && !cut ? [...Object.keys(COMMANDS), ...pathDirs().flatMap((d) => fs.list(d).map((e) => e.path).filter(isScript).map(fs.stem))].filter((n) => n.startsWith(start)) : [];
+    const files = fs.stat(dir)?.dir ? fs.list(dir).filter((e) => fs.base(e.path).startsWith(start) && !(isScript(e.path) && commands.includes(fs.stem(e.path)) && onPath(fs.stem(e.path)) === e.path)) : []; // (a script on the path is there by its short name already)
+    const names = [...new Set([...commands.map((n) => n + " "), ...files.map((e) => fs.base(e.path) + (e.dir ? "/" : " "))])];
     if (!names.length) return;
     let same = names[0];
     for (const n of names) while (!n.startsWith(same)) same = same.slice(0, -1);

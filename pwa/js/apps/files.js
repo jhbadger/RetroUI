@@ -111,7 +111,7 @@ export default function files(app, dir) {
   const win = app.window({ title: "Files", width: 470, height: 300, menus: [
     ["File", fileMenu],
     ["Go", () => [{ label: "Enclosing Folder", command: () => go(fs.dirname(dir)), disabled: dir === "/", accel: "Cmd+Up" }, "-",
-      ...["/", "/Documents", "/Pictures", "/Programs", "/Stacks"].map((p) => ({ label: p === "/" ? "Disk" : fs.base(p), command: () => go(p) })),
+      ...["/", "/bin", "/Documents", "/Pictures", "/Programs", "/Stacks"].map((p) => ({ label: p === "/" ? "Disk" : fs.base(p), command: () => go(p) })),
       { label: trashName(), command: () => go("/Trash") }]],
     ["Special", specialMenu],
   ] }, Scroller(grid), status);

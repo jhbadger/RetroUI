@@ -26,7 +26,7 @@ export async function start() {
   } catch (err) {
     console.warn("No storage here: files last until the page closes.", err);
   }
-  for (const d of ["/", "/Documents", "/Pictures", "/Programs", "/Stacks", TRASH]) if (!meta.has(d)) await mkdir(d);
+  for (const d of ["/", "/bin", "/Documents", "/Pictures", "/Programs", "/Stacks", TRASH]) if (!meta.has(d)) await mkdir(d);
 }
 
 export const onFiles = (fn) => {

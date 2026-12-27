@@ -43,7 +43,9 @@ it, visitors keep the old files.  (`serve.py` does this by itself.)
   console.  It can't reach the computer it runs on, or start its programs.
   `emacs file.js` (or `edit`) opens a small editor with Emacs keys and coloured
   JavaScript and Oberon; C-h in it lists the keys.  `obc file.mod` turns a program in Oberon into
-  a JavaScript one: see Oberon, below.
+  a JavaScript one: see Oberon, below.  A `.js` file in the disk's `bin` folder is a command
+  in every folder: `foo` runs `/bin/foo.js`, and Tab finishes its name.  `PATH` lists such folders,
+  and `PATH=$PATH:/Documents/tools` adds one until the window closes.
 * NeoGenera is a Lisp system with its own windows: a Listener, an editor, documentation,
   demos and games (Keys, in its Help menu, lists what a keyboard, a mouse and a finger can
   do there).  Plain Listener, in its Lisp menu, does without the windows.  It has to be made first: see NeoGenera, below.
