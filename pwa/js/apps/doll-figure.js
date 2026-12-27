@@ -281,27 +281,33 @@ function headShape(look) {
 }
 
 // A hand, as it is when her arm hangs: a palm, four fingers and a thumb.  Or a
-// glove without fingers for it, in two parts: "palm" and "back".
-function hand(fig, side, fist, glove = null) {
+// glove without fingers for it, in two parts: "palm" and "back".  shape: "fist",
+// or "heart" for half of one, that her other hand makes whole; or open.
+const HEART = { lean: 0.61, wrist: 9.4, tops: [[6, 5], [5.6, 7.6], [3.8, 9.5], [1.6, 8.9], [0.1, 6]], thumb: [[8, 1.2], [5.2, -0.6], [2.4, -3], [-0.15, -5.2]] }; // seen from the front: how far from the middle of her, and how far above her wrists
+function hand(fig, side, shape, glove = null) {
   const E = fig.joints.elbow, W = fig.joints.wrist, d = new THREE.Vector3(W[0] - E[0], W[1] - E[1], W[2] - E[2]).normalize(), o = new THREE.Vector3(1, 0, 0).addScaledVector(d, -d.x).normalize(), f = new THREE.Vector3().crossVectors(o, d).negate();
   if (f.z < 0) f.negate();
   const at = (down, out, fwd) => {
     const p = new THREE.Vector3(...W).addScaledVector(d, down).addScaledVector(o, out).addScaledVector(f, fwd);
     return [p.x * side, p.y, p.z];
   };
-  const w = only("hand" + sideName(side)), list = [];
+  const w = only("hand" + sideName(side)), list = [], fist = shape === "fist", heart = shape === "heart";
+  const half = ([x, y], z) => { // a place on the heart, from her wrist
+    const out = x - HEART.wrist, c = Math.cos(HEART.lean), s = Math.sin(HEART.lean);
+    return at(y * c - out * s, out * c + y * s, z);
+  };
   const cross = () => [f.x * side, f.y, f.z];
   if (glove === "back") return sweep([at(-0.6, 0.55, 0), at(1.4, 0.7, 0.1), at(4, 0.72, 0.1), at(6.7, 0.55, 0)], curve([0, 1.6], [0.35, 1.8], [0.7, 2.3], [1, 2.2]), curve([0, 1.35], [0.4, 1.1], [1, 0.85]), { segs: 18, steps: 14, across: cross, weights: w, round: 0.2 });
   const g = glove ? 0.28 : 0, digit = (pts, r0, r1, much) => { // all of a finger, or as much as a glove covers
     if (glove) pts = [pts[0], pts[1].map((v, i) => lerp(pts[0][i], v, much))];
     list.push(sweep(pts, (v) => lerp(r0, glove ? lerp(r0, r1, 0.35) : r1, v) + g, undefined, { segs: 10, steps: 12, weights: w, round: glove ? 0.3 : 0.6 }));
   };
-  list.push(sweep([at(-2.4, 0, 0), at(1, 0.05, 0.1), at(4, 0.1, 0.1), at(7.4, -0.1, 0)], curve([0, 1.75 + g], [0.35, 1.95 + g], [0.7, 2.5 + g], [1, 2.35 + g]), curve([0, 1.6 + g], [0.4, 1.3 + g], [1, 0.95 + g]), { segs: 18, steps: 14, across: cross, weights: w, round: 0.3 }));
+  list.push(sweep([at(heart ? -1.2 : -2.4, 0, 0), at(1, 0.05, 0.1), at(4, 0.1, 0.1), at(7.4, -0.1, 0)], curve([0, 1.75 + g], [0.35, 1.95 + g], [0.7, 2.5 + g], [1, 2.35 + g]), curve([0, 1.6 + g], [0.4, 1.3 + g], [1, 0.95 + g]), { segs: 18, steps: 14, across: cross, weights: w, round: 0.3 }));
   [[-1.75, 4.6], [-0.62, 5.6], [0.55, 6], [1.7, 5.5]].forEach(([z, l], i) => {
-    const pts = fist ? [at(6.4, 0, z), at(8.7, -0.3, z), at(9.2, -2.1, z), at(7.2, -3, z), at(5.9, -2.1, z)] : [at(6.3, 0, z), at(6.6 + l * 0.42, 0.12, z * 1.05), at(6.6 + l * 0.75, -0.25 - i * 0.03, z * 1.06), at(6.6 + l, -0.95, z * 1.04)];
+    const pts = heart ? HEART.tops.map((p) => half(p, z)) : fist ? [at(6.4, 0, z), at(8.7, -0.3, z), at(9.2, -2.1, z), at(7.2, -3, z), at(5.9, -2.1, z)] : [at(6.3, 0, z), at(6.6 + l * 0.42, 0.12, z * 1.05), at(6.6 + l * 0.75, -0.25 - i * 0.03, z * 1.06), at(6.6 + l, -0.95, z * 1.04)];
     digit(pts, 0.76, 0.55, 0.85);
   });
-  digit(fist ? [at(1.4, 0, 1.4), at(4, -0.9, 3), at(6.6, -2.3, 2.2), at(7.6, -2.9, 0.6)] : [at(1.2, 0, 1.3), at(3.4, -0.35, 2.9), at(5.6, -0.7, 3.5), at(7.6, -0.9, 3.5)], 1.05, 0.62, 1.1);
+  digit(heart ? HEART.thumb.map((p, i) => half(p, 1.3 - i * 0.3)) : fist ? [at(1.4, 0, 1.4), at(4, -0.9, 3), at(6.6, -2.3, 2.2), at(7.6, -2.9, 0.6)] : [at(1.2, 0, 1.3), at(3.4, -0.35, 2.9), at(5.6, -0.7, 3.5), at(7.6, -0.9, 3.5)], 1.05, 0.62, 1.1);
   return merge(list);
 }
 
@@ -496,7 +502,7 @@ export function makeHair(k, look, { hat = false } = {}) {
 // --------------------------------------------------------------------------
 // Her body
 // --------------------------------------------------------------------------
-export function makeBody(k, look, { drop = 0, fists = [], makeup = null } = {}) {
+export function makeBody(k, look, { drop = 0, hands = {}, makeup = null } = {}) {
   const fig = k.fig, skin = hex(SKINS[look.skin]), mat = () => material("skin", { color: skin }), list = [], gloves = [];
   k.start("skin", skin, skin);
   // her neck and trunk, closed underneath
@@ -523,7 +529,7 @@ export function makeBody(k, look, { drop = 0, fists = [], makeup = null } = {}) 
       const y = leg[j], [x, a, f, b] = fig.leg(y), t = (i / 40) * TAU, c = Math.cos(t), knee = 0.15 * Math.exp(-(((y - 142) / 4) ** 2)) * Math.max(0, c) ** 4;
       return fig.tuck([side * x + a * Math.sin(t), y, (c > 0 ? f : b) * c + knee], -0.15);
     }, { weights: (i, j) => lw(leg[j]), flip: false }));
-    (k.glove === undefined ? list : gloves).push(hand(fig, side, fists.includes(side)));
+    (k.glove === undefined ? list : gloves).push(hand(fig, side, hands[side]));
     list.push(foot(side, drop));
     list.push(sweep([[side * 11.1, 15.2, -1.6], [side * 12.3, 16, -2.6], [side * 12.2, 18.4, -2.5], [side * 11.2, 20.8, -1.2]], (v) => lerp(1.7, 0.9, v), 0.75, { segs: 10, steps: 10, weights: only("head"), across: () => [0.25 * side, 0, 1] }));
   }
@@ -532,7 +538,7 @@ export function makeBody(k, look, { drop = 0, fists = [], makeup = null } = {}) 
   if (k.mitts) {
     const { piece, c1, c2 } = k.mitts;
     k.start(piece, c1, c2);
-    for (const [part, c] of [["palm", c2], ["back", c1]]) k.skin(merge([1, -1].map((s) => hand(fig, s, fists.includes(s), part))), material("leather", { color: c }));
+    for (const [part, c] of [["palm", c2], ["back", c1]]) k.skin(merge([1, -1].map((s) => hand(fig, s, hands[s], part))), material("leather", { color: c }));
     k.start("skin", skin, skin);
   }
   const open = paintFace(look, makeup), shut = paintFace(look, makeup, true), face = material("skin", { map: open }), mesh = k.skin(headShape(look), face);
@@ -560,7 +566,7 @@ const euler = (x, y, z) => new Q().setFromEuler(new THREE.Euler(x, y, z));
 // far her shoes lift her.  `seat` is how far her hips have moved, in a low pose.
 export function poseOf(name, k, { full = {}, longSkirt = false, lift = 0 } = {}) {
   const { fig, rig } = k, out = Object.fromEntries(Object.keys(rig.by).map((n) => [n, new Q()])), J = fig.joints;
-  const reach = (side, wrist, elbow, palm = null) => {
+  const reach = (side, wrist, elbow, palm = null, knuckles = null) => {
     const n = sideName(side), S = rig.at["arm" + n], E = rig.at["fore" + n], W = rig.at["hand" + n], to = V(wrist[0] * side, wrist[1], wrist[2]).sub(S), pole = V(elbow[0] * side, elbow[1], elbow[2]).sub(S);
     const l1 = E.distanceTo(S), l2 = W.distanceTo(E), d = clamp(to.length(), 4, (l1 + l2) * 0.999), dir = to.clone().normalize();
     pole.addScaledVector(dir, -pole.dot(dir)).normalize();
@@ -570,7 +576,12 @@ export function poseOf(name, k, { full = {}, longSkirt = false, lift = 0 } = {})
     out["fore" + n].copy(q1.clone().invert().multiply(q2));
     if (palm) { // which way her fingers point
       const rest = W.clone().sub(E).normalize(), now = rest.clone().applyQuaternion(q2), want = new Vec(palm[0] * side, -palm[1], palm[2]).normalize();
-      out["hand" + n].copy(q2.clone().invert().multiply(new Q().setFromUnitVectors(now, want)).multiply(q2));
+      if (knuckles) { // and which way the back of it faces: her forearm does half of the twisting
+        const turned = q2.clone().invert().multiply(turnFrom(rest, new Vec(side, 0, 0), want, new Vec(knuckles[0] * side, -knuckles[1], knuckles[2])));
+        const twist = 2 * Math.atan2(rest.dot(new Vec(turned.x, turned.y, turned.z)), turned.w), half = new Q().setFromAxisAngle(rest, (twist - TAU * Math.round(twist / TAU)) / 2);
+        out["fore" + n].multiply(half);
+        out["hand" + n].copy(half.invert().multiply(turned));
+      } else out["hand" + n].copy(q2.clone().invert().multiply(new Q().setFromUnitVectors(now, want)).multiply(q2));
     }
   };
   // at rest: clear of her skirt
@@ -587,7 +598,7 @@ export function poseOf(name, k, { full = {}, longSkirt = false, lift = 0 } = {})
     "Hands behind": (s) => reach(s, [7, s > 0 ? 88 : 91, -Math.max(backOf(88), backOf(94)) - 3.6], [32, 68, -14], [-1, 0.35, -0.05]),
     Wave: (s) => (s < 0 ? reach(s, [31, 27, 9], [32, 60, 0], [0.18, -1, 0.1]) : rest(s)),
     Twirl: (s) => (s < 0 ? reach(s, [17, -5, -1], [36, 18, -6], [-0.6, -0.75, 0.05]) : reach(s, [43, 47, 13], [34, 66, -2], [0.8, -0.2, 0.4])),
-    "Moe moe kyun": (s) => reach(s, [8.6, 59, chestZ + 1.6], [32, 74, 2], [-0.62, -0.75, 0.1]),
+    "Moe moe kyun": (s) => reach(s, [HEART.wrist, 59, chestZ + 3], [32, 74, 2], [-Math.sin(HEART.lean), -Math.cos(HEART.lean), 0], [Math.cos(HEART.lean), -Math.sin(HEART.lean), 0]),
     "In the wind": (s) => reach(s, s < 0 ? [18, 8, 7] : [Math.max(24, k.extent(88)[0] + 3), 90, 8], s < 0 ? [34, 30, 2] : [40, 68, -8], s < 0 ? [-0.8, -0.45, -0.2] : [-0.1, 1, 0.15]),
   };
   arms["Foot pop"] = arms["Hands behind"];

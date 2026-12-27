@@ -17,9 +17,9 @@ class Doll {
     const fig = new Figure({ build: look.build, sizes: look.sizes }), rig = makeSkeleton(fig), [drop, sole] = heelOf(look.wear), full = holding(look.wear);
     this.k = new Cut(fig, rig, { drop, low: LOW.includes(look.pose) && look.pose });
     wear(this.k, look, makeHair);
-    const fists = Object.keys(full).filter((s) => full[s] !== "both").map(Number);
-    if (["Moe moe kyun"].includes(look.pose)) for (const s of [1, -1]) if (!full[s]) fists.push(s);
-    this.body = makeBody(this.k, look, { drop, fists, makeup: makeupOf(look) });
+    const hands = Object.fromEntries(Object.keys(full).filter((s) => full[s] !== "both").map((s) => [s, "fist"]));
+    if (look.pose === "Moe moe kyun") for (const s of [1, -1]) if (!full[s]) hands[s] = "heart";
+    this.body = makeBody(this.k, look, { drop, hands, makeup: makeupOf(look) });
     this.full = full;
     this.root = new THREE.Group();
     this.root.add(this.k.group, rig.by.hips);
