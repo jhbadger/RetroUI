@@ -69,6 +69,13 @@ it, visitors keep the old files.  (`serve.py` does this by itself.)
   straight lines to whole anime girls, a step at a time, by tracing, copying or from
   memory.  Check compares what was drawn in a step with the lesson, gives up to three
   stars, and marks what is missing.  Drawings are kept in `/Documents/.drawing`.
+* Right-Hand Piano has no Python twin.  It teaches the piano to somebody playing with
+  the right hand alone, in the order of the book "Right-Handed Piano: A Complete
+  Tutorial": from middle C to a tune with its harmony and bass in one hand.  It plays each piece, waits
+  while it is learnt, and then listens for the right keys at the right time.  The
+  music is written in letters, or on the staff.  Given a tune and its chords, it makes
+  five one-hand arrangements itself; New Piece does this for your own.  Play on the
+  screen, the computer's keys, or a MIDI keyboard.  The piano is worked out in code.
 * Grognard is the thirty-six wargames of the separate grognard program in one
   window.  Choose one from the list, or from the Scenarios menu at any time; the
   game being played is saved, and each scenario keeps its own.  Quit, in a game,
@@ -112,6 +119,8 @@ Only run ones you trust.
     js/apps/doll-*.js                 the Fitting Room's doll, wardrobe, rules and places
     js/apps/drawschool*.js            the Drawing School: its window, its lessons, how drawings are
                                         compared, the people in them, and the lines they are made of
+    js/apps/righthand*.js             Right-Hand Piano: its window, its lessons and songs, how music
+                                        is read, arranged and judged, the page and keys, the sound
     js/apps/grognard.js               Grognard's window; its games and their engine are in
     js/apps/grognard/                   grognard/, written by tools/port_grognard.py, but for
                                         py.js (Python's ways, for them) and sounds.js

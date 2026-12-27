@@ -304,6 +304,24 @@ body.dragging iframe { pointer-events: none; }
 .who-pick { display: flex; align-items: center; gap: 5px; } .who-pick > input { margin: 2px; flex: none; accent-color: var(--pen-accent); } .who-look { padding: 3px 5px; border-radius: 4px; } .who-picture { image-rendering: pixelated; background: var(--pen-field); }
 @media (pointer: coarse) { .pen-entry { font-size: max(16px, var(--pen-mono)); } }
 
+/* Right-Hand Piano */
+.rh { gap: 0 !important; min-height: 0; } .rh-lobby { padding: 8px; min-height: 0; } .rh-lobby > .scroller { flex: 1; } .rh-room { gap: 0 !important; min-height: 0; }
+.rh-shelf { overflow: auto; scrollbar-width: none; background: var(--field); color: var(--field-fg); padding: 0 6px 10px; } .rh-shelf .label { color: inherit; white-space: normal; }
+.rh-part { font-weight: bold; margin: 10px 4px 4px; } .rh-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; } .rh-name { margin-bottom: 2px; }
+.rh-card { padding: 7px 8px; cursor: pointer; border: 1px solid var(--border); } .rh-card:hover, .rh-card:focus-visible { outline: 2px solid var(--select); outline-offset: -1px; }
+.rh-bar, .rh-coach { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; padding: 6px; } .rh-coach { background: var(--select); color: var(--select-fg); } .rh-coach > .label { color: inherit; white-space: normal; flex: 1 1 220px; }
+.rh-chooser { min-width: 0; } .rh-chooser > * { max-width: 100%; }
+.rh-middle { flex: 1; min-height: 0; display: grid; grid-template-columns: 250px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); } .rh-middle > .stage { width: 100%; height: 100%; touch-action: none; }
+.rh-middle > .scroller { padding: 8px; min-width: 0; min-height: 0; } .rh-text { overflow: auto; scrollbar-width: none; padding-right: 4px; } .rh-text > .label { white-space: pre-wrap; margin-bottom: 10px; } .rh-text > .label:empty { display: none; } .rh-title { font-weight: bold; }
+.rh-words { padding: 5px 8px; white-space: normal; min-height: 1.3em; } .rh-under { padding: 0 6px 6px; } .rh-tools { flex-wrap: wrap; align-items: center; gap: 5px; }
+.rh-speed { display: flex; align-items: center; gap: 6px; } .rh-speed > .slider { width: 130px; } .rh-tempo { min-width: 88px; }
+.rh-keys { height: clamp(110px, 27%, 190px); flex: none; } .rh-keys > .stage { width: 100%; height: 100%; touch-action: none; outline: none; }
+.rh-edit > .row { flex-wrap: wrap; align-items: center; } .rh-edit .field { flex: 1; min-width: 120px; } .rh-edit .slider { width: 110px; } .rh-check { white-space: normal; min-height: 1.3em; }
+@container win (max-width: 640px) {
+  .rh-middle { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(64px, 28%) minmax(0, 1fr); } .rh-bar { padding: 3px; gap: 3px; } .rh-middle > .scroller { padding: 4px 6px; }
+  .rh-speed > .slider { width: 90px; } .rh-tempo { min-width: 0; } .rh-under { padding: 0 3px 3px; } .rh-words { padding: 3px 6px; }
+}
+
 /* the Drawing School */
 .school { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 260px; grid-template-rows: minmax(0, 1fr); }
 .school > .stage { width: 100%; height: 100%; }

@@ -29,6 +29,10 @@ const PASSAGE = { plate: [[96, 90, 84], [44, 40, 40]], palette: { s: [150, 142, 
 const SKETCH = { plate: [[126, 188, 214], [72, 112, 170]], palette: { w: [255, 253, 246], h: [214, 104, 140], H: [168, 64, 104], s: [255, 226, 210], e: [52, 40, 70], b: [250, 176, 170], y: [246, 196, 70], Y: [208, 150, 40], t: [240, 214, 176], k: [52, 40, 50], r: [230, 110, 120] }, rows: [
   "wwwwwwwwwwwwwww...rr", "wwwwwhhhhhwwwww..yyr", "wwwhhhhhhhhhwww.yyYr", "wwhhhhhhhhhhhw.yyYy.", "wwhhhhhhhhhhh.yyYy..", "whhhhshhhshh.yyYyw..", "whhhsshhsshhyyYyww..", "whhsssssssstyYyhww..", "whhseesssettYyhhww..", "whhseessskttyhhhww..",
   "whhseesssektshhhww..", "whhbsssssssbshhhww..", "whhssssrrsssshhhww..", "whhhsssssssshhhw....", "whhwwsssssswwhhw....", "wHhwwwssswwwwhHw....", "wHwwwssssswwwwHw....", "wwwwhhhhhhhwwwww....", "wwwhhhhhhhhhwwww....", "wwwwwwwwwwwwwwww...."] };
+// Right-Hand Piano's: a hand over the keys.
+const KEYHAND = { plate: [[150, 176, 120], [74, 104, 84]], palette: { w: [255, 253, 246], k: [38, 32, 44], g: [196, 190, 200], s: [250, 214, 186], S: [214, 160, 130], b: [70, 100, 170], B: [48, 70, 130] }, rows: [
+  "....................", "............bbbbb...", "............bbbbbb..", "............BBBBBB..", "............ssssss..", "..........ssssssss..", ".........sssssssss..", "........ssssssssss..", ".......ssssssssss...", "......ssSssSssSss...",
+  ".....ss.Sss.ss.ss...", "....ss..ss..ss.ss...", "wkkwkkwwkkwkkwkkwwkk", "wkkwkkwwkkwkkwkkwwkk", "wkkwkkwwkkwkkwkkwwkk", "wkkwkkwwkkwkkwkkwwkk", "wwgwwgwwgwwgwwgwwgww", "wwgwwgwwgwwgwwgwwgww", "wwgwwgwwgwwgwwgwwgww", "gggggggggggggggggggg"] };
 const IMAGES = [".png", ".gif", ".jpg", ".jpeg", ".webp", ".bmp", ".svg"];
 
 add("Office", "writer", "Writer", "writer", () => import("./writer.js"), { opens: [".html", ".htm", ".txt", ".md"], about: "A word processor with rulers, styles and pictures." });
@@ -53,6 +57,7 @@ add("Making Programs", "neogenera", "NeoGenera", LAMBDA, () => import("./neogene
 add("Reading & Listening", "browser", "Browser", "browser", () => import("./browser.js"), { about: "Shows web pages that allow themselves to be shown inside others, and pages from the disk." });
 add("Reading & Listening", "reader", "Reader", "reader", () => import("./reader.js"), { opens: [".epub"], about: "Reads EPUB books." });
 add("Reading & Listening", "music", "Music", "music", () => import("./music.js"), { opens: [".mp3", ".m4a", ".aac", ".flac", ".ogg", ".opus", ".wav", ".m3u", ".pls"], about: "Plays your files, internet radio and the Internet Archive." });
+add("Reading & Listening", "righthand", "Right-Hand Piano", KEYHAND, () => import("./righthand.js"), { single: true, about: "Learn to play the piano with the right hand alone." });
 add("Reading & Listening", "teletext", "Teletext", "teletext", () => import("./teletext.js"), { about: "Pages of 40 by 24 blocky characters." });
 add("Reading & Listening", "genome", "Genome", "genome", () => import("./genome.js"), { opens: [".gb", ".gbk", ".gbff", ".genbank"], about: "Shows a genome from a GenBank file." });
 add("Games", "solitaire", "Solitaire", "solitaire", () => import("./solitaire.js"), { about: "Klondike." });
