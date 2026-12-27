@@ -42,7 +42,8 @@ it, visitors keep the old files.  (`serve.py` does this by itself.)
 * The Terminal is a small shell for the desktop's disk, with a JavaScript
   console.  It can't reach the computer it runs on, or start its programs.
   `emacs file.js` (or `edit`) opens a small editor with Emacs keys and coloured
-  JavaScript; C-h in it lists the keys.
+  JavaScript; C-h in it lists the keys.  `obc file.mod` turns a program in Oberon into
+  a JavaScript one: see Oberon, below.
 * NeoGenera is a Lisp system with its own windows: a Listener, an editor, documentation,
   demos and games (Keys, in its Help menu, lists what a keyboard, a mouse and a finger can
   do there).  Plain Listener, in its Lisp menu, does without the windows.  It has to be made first: see NeoGenera, below.
@@ -149,6 +150,7 @@ Only run ones you trust.
                                         shell.js and sounds.js
     js/apps/neogenera.js              NeoGenera's window; the kernel that runs its Lisp is in
     js/apps/neogenera/                  neogenera/: worker.js runs it, world.js keeps the system
+    js/apps/oberon/                     the Terminal's Oberon compiler; see Oberon, below
     vendor/acorn/                     the JavaScript parser script.js uses (MIT licence)
     vendor/pdfjs/                     PDF.js 6.2.108, draws PDF pages (Apache licence)
     vendor/three/                     three.js r180, 3D for the Fitting Room (MIT licence)
@@ -156,7 +158,8 @@ Only run ones you trust.
                                       check_grognard.py, port_penultimate.py, check_penultimate.py, port_tilerpg.py,
                                       check_tilerpg.py, port_blobber.py, check_blobber.py, make_sw.py,
                                       kalokairi_lines.py, record_kalokairi.py,
-                                      build_neogenera.py, neogenera.mjs
+                                      build_neogenera.py, neogenera.mjs, port_oberon.py, check_oberon.mjs,
+                                      oberon.mjs
     voice/                            Kalokairi's recordings, if you make them; not in git
     neogenera/                        NeoGenera's system, once it is made; not in git
 
@@ -251,3 +254,36 @@ Its window system is NeoGenera's own too.  It writes to a terminal, as it does e
 and pictures on a canvas and sends back the keys, the mouse and the finger.
 
 Saving a world, sockets and other programs do not work in the browser.
+
+### Oberon
+
+The Terminal's `obc` is [oberon-transpiler](https://github.com/jhbadger/oberon-transpiler) for
+the browser: the same Oberon, made into JavaScript instead of C.
+
+    obc -x                       puts the samples and modules in Documents/Oberon
+    cd Oberon/examples
+    obc fact.mod                 makes fact.js, which can be read, and changed
+    fact.js                      runs it; so does ./fact
+    run snake.mod                both at once
+    echo 10 | ./fact > out.txt   programs can be joined, as other commands can
+
+A program that draws its own screen gets the whole window, with keys and the mouse; ^C three
+times, or Send Interrupt in the Shell menu, stops one that does not stop by itself.  `run ide.mod`
+is an editor for Oberon that compiles and runs what is in it (F9).  Opening a `.mod` file in
+Files runs it.  The JavaScript needs the Terminal, whose library it uses.
+
+`obc -c` makes a program that checks its ARRAYs: without it, writing outside one does nothing,
+and reading there gives nonsense or stops the program.  Errors name the line of the Oberon.
+
+What a browser cannot do is missing: Raylib, Tk, sockets and sixels, and the programs that use
+them; `Parallel` does one thing after the other; and `OS.Exec` runs the Terminal's own commands,
+so there is no `curl` for `radio`, `chatbot` or `ollamachat`.
+
+`js/apps/oberon/` holds the compiler (`parse.js`, `compile.js`), the library (`library.js` lists
+it, `runtime.js` does it) and a terminal's control codes (`vt.js`).  The modules and samples in
+`oberon.zip` are the original's; after changing those, run
+
+    python3 pwa/tools/port_oberon.py [folder] && python3 pwa/tools/make_sw.py
+
+which looks in `~/lib/src/oberon-transpiler`.  `node pwa/tools/check_oberon.mjs [folder]` checks the
+compiler, and `node pwa/tools/oberon.mjs file.mod` runs a program without a browser.

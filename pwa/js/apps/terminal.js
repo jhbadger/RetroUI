@@ -1,4 +1,4 @@
-// Terminal: a command line for the desktop's own disk, and for JavaScript.
+// Terminal: a command line for the desktop's own disk, for JavaScript, and for Oberon (./oberon/obc.js).
 import * as fs from "../fs.js";
 import { apps, launch, openPath, running } from "../app.js";
 import { isMono } from "../appearance.js";
@@ -8,23 +8,31 @@ import { popup } from "../menus.js";
 import { copyText, pasteText } from "./common.js";
 import { saveFirst } from "../dialogs.js";
 import { editor } from "./terminal-editor.js";
+import { makeScreen } from "./neogenera/screen.js";
+import { USAGE as OBC, samples, toJs } from "./oberon/obc.js";
 
 const LOOKS = { theme: "Colors: the theme's", green: "Green screen", amber: "Amber screen", dark: "White on black", light: "Black on white", blue: "Blue" };
 const INK = { green: ["#33ff66", "#001a06"], amber: ["#ffb000", "#1a0f00"], dark: ["#e6e6e6", "#000000"], light: ["#000000", "#ffffff"], blue: ["#a5a5ff", "#4242e7"] };
 const ANSI = ["#000000", "#cc2020", "#1e9e2e", "#b08000", "#3060e0", "#a030a0", "#0f9090", "#c8c8c8", "#707070", "#ff5050", "#40d050", "#e8c020", "#6090ff", "#e060e0", "#40d0d0", "#ffffff"];
+const beyond = (n) => (n < 232 ? `rgb(${[Math.floor((n - 16) / 36), Math.floor((n - 16) / 6) % 6, (n - 16) % 6].map((v) => (v ? 55 + 40 * v : 0))})` : `rgb(${[0, 0, 0].fill(8 + 10 * (n - 232))})`); // colors 16 to 255
 const HELP = `ls [-l] [dir]     cd dir       pwd           tree        ll is ls -l
 cat file...       head, tail [-n N]          wc
 cp from to        mv from to   rm [-r] file  mkdir dir    touch file
 grep [-inv] text [file...]     sort [-nr]    uniq [-c]    rev      nl
 echo words        seq a [b]    date          cal          df       find [dir] [text]
+gunzip [-c] file.gz            read [name]   a line that is typed
 open file|program theme [name] apps          kill program
 run file.js       JavaScript in a file (await, print, input, read, write, list)
 js                JavaScript typed line by line          js 6*7   one line of it
+obc file.mod      makes file.js from a program in Oberon    run file.mod  makes and runs it
+obc -x            puts sample programs in Oberon in Documents             obc  says more
 emacs [+line] [file]           the editor, also called edit (C-h in it shows the keys)
 history           clear        exit          fortune      cowsay words
 
 Join commands with |  ;  &&  and send what they say to a file with > or >>.
-Tab finishes a name, the up arrow brings back what you typed, ^C stops.
+< file gives a program a file to read, and 2> sends only its complaints to one.
+Tab finishes a name, the up arrow brings back what you typed, ^C stops
+(three times ^C, for a program that has the whole screen).
 rm puts things in the Trash.`;
 const FORTUNES = ["There is no place like 127.0.0.1.", "A watched progress bar never fills.", "It worked yesterday.", "Save early, save often.", "To err is human. To really foul things up takes a computer.", "The best way to predict the past is to keep a backup of it.", "Have you tried turning it off and on again?", "640K was never enough.", "There are 10 kinds of people: those who read binary, and those who do not."];
 
@@ -62,7 +70,11 @@ export function split(line, vars = {}) {
       i += n.length;
     } else if (/\s/.test(c)) end();
     else if (c === "#" && word === null) break;
-    else if ("|;&><".includes(c)) {
+    else if (c === "2" && word === null && line[i + 1] === ">") {
+      const op = line.startsWith("2>&1", i) ? "2>&1" : "2>";
+      out.push({ op });
+      i += op.length - 1;
+    } else if ("|;&><".includes(c)) {
       end();
       const two = line.slice(i, i + 2), op = [">>", "&&", "||"].includes(two) ? two : c;
       out.push({ op });
@@ -77,9 +89,10 @@ export function split(line, vars = {}) {
 }
 
 export default async function terminal(app, file) {
-  app.aboutText = "A command line for the desktop's own disk, and for JavaScript.\n\nIt cannot reach the computer the desktop is running on: a web page is not allowed to. Type help to begin.";
-  let cwd = file && !fs.stat(file)?.dir ? fs.dirname(file) : file || "/Documents", past = app.get("history", []), at = past.length, draft = "", px = app.get("px", 13), busy = null, js = false, worker = null, jsDone = null, asking = null, ed = null, stopped = false, status = 0, last = null;
-  const vars = { HOME: "/Documents", USER: "you", SHELL: "retrosh" }, look = new Var(app.get("look", "theme"));
+  app.aboutText = "A command line for the desktop's own disk, and for programs in JavaScript and Oberon.\n\nIt cannot reach the computer the desktop is running on: a web page is not allowed to. Type help to begin.";
+  let cwd = file && !fs.stat(file)?.dir ? fs.dirname(file) : file || "/Documents", past = app.get("history", []), at = past.length, draft = "", px = app.get("px", 13), busy = null, js = false, worker = null, asking = null, onScreen = false, ed = null, stopped = false, status = 0, last = null;
+  let shown = 0, runs = [], runsMade = 0; // characters on the page; scripts that are running, the last one started by the one before it
+  const vars = { HOME: "/Documents", USER: "you", SHELL: "retrosh", TERM: "xterm-256color" }, look = new Var(app.get("look", "theme"));
   const prompt = h("span"), entry = h("input", { spellcheck: false, autocomplete: "off", ariaLabel: "Command line" }), line = h("div.term-line", prompt, entry), text = h("div"), page = h("div.term-page", text, line), el = Scroller(page);
   entry.setAttribute("autocapitalize", "off");
   entry.setAttribute("autocorrect", "off");
@@ -88,13 +101,34 @@ export default async function terminal(app, file) {
 
   // ---- what is shown
   let pen = {};
-  function put(s) {
+  let late = "", soon = 0;
+  const catchUp = () => {
+    const s = late;
+    cancelAnimationFrame(soon);
+    late = "";
+    soon = 0;
+    put(s);
+  };
+  /** what a script says: shown once a frame, and only the end of it when there is more than anybody could read */
+  function putSoon(s) {
+    late += s;
+    if (late.length > 2e5) late = late.slice(late.indexOf("\n", late.length - 1e5) + 1 || -1e5);
+    soon ||= requestAnimationFrame(catchUp);
+  }
+  function put(s, into = text) {
+    if (late) catchUp();
     if (app.ended || !s) return;
+    if (s.includes("\x1b[2J") && text.lastChild?.className === "term-screen") { // (cleared by the program that left it)
+      shown -= text.lastChild.textContent.length;
+      text.lastChild.remove();
+    }
     const near = page.scrollHeight - page.scrollTop - page.clientHeight < 60;
-    for (const part of s.split(/(\x1b\[[\d;]*m)/)) {
+    for (const part of s.replace(/\x1b\[[?\d;]*[@-ln-~]/g, "").split(/(\x1b\[[\d;]*m)/)) {
       const m = /^\x1b\[([\d;]*)m$/.exec(part);
       if (m) {
-        for (const n of (m[1] || "0").split(";").map(Number)) {
+        const codes = (m[1] || "0").split(";").map(Number);
+        for (let i = 0; i < codes.length; i++) {
+          const n = codes[i];
           if (!n) pen = {};
           else if (n === 1) pen.fontWeight = "bold";
           else if (n === 3) pen.fontStyle = "italic";
@@ -102,11 +136,49 @@ export default async function terminal(app, file) {
           else if (n === 7) pen.filter = "invert(1)";
           else if ((n >= 30 && n < 38) || (n >= 90 && n < 98)) pen.color = ANSI[n < 90 ? n - 30 : n - 82];
           else if (n >= 40 && n < 48) pen.background = ANSI[n - 40];
+          else if (n === 38 || n === 48) {
+            const rgb = codes[i + 1] === 2, c = rgb ? `rgb(${codes.slice(i + 2, i + 5)})` : ANSI[codes[i + 2]] ?? beyond(codes[i + 2]);
+            pen[n === 38 ? "color" : "background"] = c;
+            i += rgb ? 4 : 2;
+          }
         }
-      } else if (part) text.append(Object.keys(pen).length ? h("span", { style: Object.entries(pen).map(([k, v]) => `${k.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase())}:${v}`).join(";") }, part) : part);
+      } else if (part && (shown += part.length)) into.append(Object.keys(pen).length ? h("span", { style: Object.entries(pen).map(([k, v]) => `${k.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase())}:${v}`).join(";") }, part) : part);
     }
-    while (text.childNodes.length > 6000) text.firstChild.remove();
+    while (text.childNodes.length > 6000 || (shown > 4e5 && text.childNodes.length > 1)) {
+      shown -= text.firstChild.textContent.length;
+      text.firstChild.remove();
+    }
     if (near || !busy) requestAnimationFrame(bottom);
+  }
+  /** what a program with the whole screen leaves there; its lines are not broken, however narrow the window gets */
+  function putScreen(lines) {
+    put("");
+    const [ink, paper] = INK[look.value] || INK.dark, el = h("div.term-screen", { style: `white-space:pre;overflow:hidden;color:${ink};background:${paper}` });
+    text.append(el);
+    pen = {};
+    put(joined(lines), el);
+    pen = {};
+  }
+  function wipeAll() {
+    late = "";
+    text.replaceChildren();
+    shown = 0;
+  }
+  /** what is on the last line, taken off the page: it goes before what is typed there */
+  function lastLine() {
+    put("");
+    let s = "";
+    for (let n; (n = text.lastChild); ) {
+      const t = n.textContent, cut = t.lastIndexOf("\n") + 1;
+      s = t.slice(cut) + s;
+      shown -= t.length - cut;
+      if (cut) {
+        n.textContent = t.slice(0, cut);
+        break;
+      }
+      n.remove();
+    }
+    return s;
   }
   const bottom = () => {
     page.scrollTop = page.scrollHeight;
@@ -313,7 +385,7 @@ export default async function terminal(app, file) {
       return ` ${"_".repeat(w + 2)}\n${s.map((x) => `< ${x.padEnd(w)} >`).join("\n")}\n ${"-".repeat(w + 2)}\n        \\   ^__^\n         \\  (oo)\\_______\n            (__)\\       )\\/\\\n                ||----w |\n                ||     ||\n`;
     },
     history: () => joined(past.map((s, i) => `${String(i + 1).padStart(5)}  ${s}`)),
-    clear: () => text.replaceChildren(),
+    clear: wipeAll,
     exit: () => win.close(),
     apps: () => joined(apps.map((a) => `${a.id.padEnd(12)}${a.name}`)),
     async open([w, f]) {
@@ -335,12 +407,60 @@ export default async function terminal(app, file) {
       if (!a.windows.size) a.end();
     },
     sleep: ([n]) => new Promise((r) => setTimeout(r, Math.min(3600, +n || 1) * 1000)),
-    async run([f, ...args]) {
-      if (!f) throw new Error("run file.js");
-      await script(await fs.text(plain(f)), { args });
+    async run([f, ...args], stdin, pipe, err) {
+      if (!f) throw new Error("run file.js or file.mod");
+      const q = plain(f);
+      return script(fs.ext(q) === ".mod" ? await toJs(q, moduleDirs(q), {}) : await fs.text(q), { args, stdin, pipe, err });
     },
-    async js(args) {
-      if (args.length) return void (await script(args.join(" "), { echo: true }));
+    async obc(args) {
+      const o = { dirs: [] }, files = [];
+      for (let i = 0; i < args.length; i++) {
+        if (args[i] === "-o") o.out = args[++i];
+        else if (args[i] === "-I" || args[i] === "--mod-path") o.dirs.push(...(args[++i] ?? "").split(":").map(must));
+        else if (args[i] === "-c") o.check = true;
+        else if (args[i] === "-x") o.samples = true;
+        else if (args[i].startsWith("-")) throw new Error(`obc: there is no ${args[i]}\n${OBC}`);
+        else files.push(args[i]);
+      }
+      if (o.samples) {
+        const to = where(files[0] ?? "/Documents/Oberon"), n = await samples(to);
+        return `${n ? `${n} files are in ${nice(to)} now` : `They are in ${nice(to)} already`}.  Try:  cd ${nice(to)}/examples; run snake.mod\n`;
+      }
+      if (!files.length) return OBC;
+      if (o.out && files.length > 1) throw new Error("obc: -o is for one program");
+      const made = [];
+      for (const f of files) {
+        const q = plain(f), to = o.out ? where(o.out) : q.replace(/\.mod$/i, "") + ".js";
+        const code = await toJs(q, moduleDirs(q, o.dirs), { check: o.check });
+        if (to === q) throw new Error(`obc: ${f} would write over itself`);
+        await save(to, code);
+        made.push(`${nice(to)} is ready\n`);
+      }
+      return made.join("");
+    },
+    async gunzip(args) {
+      const [f, rest] = flags(args);
+      let out = "";
+      for (const p of rest) {
+        const q = plain(p), data = await new Response(new Blob([await fs.bytes(q)]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer().catch(() => {
+          throw new Error(`${p}: is not a gzip file`);
+        });
+        if (f.c) out += new TextDecoder().decode(data);
+        else if (!/\.gz$/i.test(q)) throw new Error(`${p}: its name does not end in .gz`);
+        else {
+          await save(q.slice(0, -3), new Uint8Array(data));
+          await fs.trash(q);
+        }
+      }
+      return out;
+    },
+    async read([name = "REPLY"], stdin) {
+      vars[name] = stdin === null ? ((await question()) ?? "") : lines(stdin)[0];
+    },
+    true() {},
+    false: () => void (status = 1),
+    async js(args, stdin, pipe, err) {
+      if (args.length) return script(args.join(" "), { echo: true, stdin, pipe, err });
       js = true;
       put("JavaScript. print(…), await read(file), write(file, text), list(), input(question), sh(command).  exit or ^D to leave.\n");
     },
@@ -386,63 +506,182 @@ export default async function terminal(app, file) {
   COMMANDS.dir = COMMANDS.ls;
   COMMANDS.ll = (args, ...rest) => COMMANDS.ls(["-l", ...args], ...rest);
   COMMANDS.node = COMMANDS.js;
+  COMMANDS.zcat = (args, ...rest) => COMMANDS.gunzip(["-c", ...args], ...rest);
   COMMANDS.man = COMMANDS.help;
+  const moduleDirs = (file, more = []) => [...new Set([fs.dirname(file), ...more, cwd, fs.join(cwd, "Modules"), fs.join(fs.dirname(fs.dirname(file)), "Modules")])];
   const save = async (p, t) => {
+    if (p === "/dev/null") return;
     if (fs.stat(p)?.dir) throw new Error(`${p}: is a folder`);
     if (!fs.stat(fs.dirname(p))?.dir) throw new Error(`${fs.dirname(p)}: there is no such folder`);
     await fs.write(p, t);
   };
   const columns = () => Math.floor((page.clientWidth - 12) / (px * 0.602));
 
-  // ---- JavaScript, in a worker
-  const CALLS = { read: (p) => fs.text(plain(p)), write: (p, t) => save(where(p), t), list: (d) => fs.list(must(d || ".")).map((e) => fs.base(e.path)), sh: (s) => shell(s, true), input: (q) => question(q) };
-  function script(code, more = {}) {
+  // ---- JavaScript, in a worker.  An Oberon program is JavaScript too, that calls for its library (./oberon/runtime.js).
+  const DISK = { // what that asks of the disk; it is told null or false when something cannot be done
+    isFolder: (p) => p === "/" || !!fs.stat(p)?.dir,
+    read: (p, run) => (p === "/dev/stdin" ? new TextEncoder().encode(run.stdin ?? "") : fs.exists(p) && !fs.stat(p).dir ? fs.bytes(p) : null),
+    async write(p, bytes) {
+      if (p.startsWith("/tmp/") && !fs.exists("/tmp")) await fs.mkdir("/tmp");
+      await save(p, bytes);
+      return true;
+    },
+    remove: async (p) => fs.exists(p) && !fs.stat(p).dir && (await fs.trash(p), true),
+    async rename(a, b) {
+      if (!fs.exists(a) || fs.stat(b)?.dir) return false;
+      if (a !== b && fs.exists(b)) await fs.trash(b);
+      await fs.rename(a, b);
+      return true;
+    },
+    list: (p) => (DISK.isFolder(p) ? [...(p === "/" ? [] : [{ name: "..", dir: true }]), ...fs.list(p, true).map((e) => ({ name: fs.base(e.path), dir: !!e.dir, size: e.size || 0, time: e.time || 0 }))] : null),
+    async room() {
+      const e = await navigator.storage?.estimate?.();
+      return e ? e.quota - e.usage : 0;
+    },
+  };
+  const CALLS = {
+    read: (_, p) => fs.text(plain(p)), write: (_, p, t) => save(where(p), t), list: (_, d) => fs.list(must(d || ".")).map((e) => fs.base(e.path)), sh: (_, s) => shell(s, true),
+    input: async (run, q) => (run.stdin === null ? (await question(q)) ?? "" : (nextLine(run) ?? "").replace(/\n$/, "")),
+    async line(run) {
+      if (run.stdin !== null) return nextLine(run);
+      const s = await question();
+      return s === null ? null : s + "\n";
+    },
+    async disk(run, what, ...args) {
+      try {
+        return await DISK[what](...args, run);
+      } catch {
+        return null;
+      }
+    },
+    async exec(run, line, dir) { // (in the program's folder, not the shell's)
+      const was = cwd;
+      cwd = dir;
+      try {
+        if (run.pipe) run.out += await shell(line, true);
+        else await shell(line);
+      } catch (e) {
+        complain(run, e.message + "\n");
+        return 1;
+      } finally {
+        cwd = was;
+      }
+      return status;
+    },
+    copy: (_, t) => copyText(t), paste: () => pasteText(),
+  };
+  function nextLine(run) {
+    const at = run.stdin.indexOf("\n"), s = at < 0 ? run.stdin : run.stdin.slice(0, at + 1);
+    run.stdin = run.stdin.slice(s.length);
+    return s || null;
+  }
+  const say = (run, s) => {
+    if (!run?.pipe) return putSoon(s);
+    run.out += s;
+    if (run.out.length > 1e8) {
+      put("It says too much for a pipe or a file.\n");
+      halt(1);
+    }
+  }, complain = (run, s) => (run?.err ? run.err(s) : put(s));
+  function hear(w, m) {
+    const run = runs.find((r) => r.id === m.run);
+    if (m.print) say(run, m.print);
+    if (m.error) complain(run, m.error);
+    if (m.screen !== undefined && run) {
+      if (m.lines?.length) run.pipe ? say(run, joined(m.lines)) : putScreen(m.lines);
+      toScreen(m.screen);
+    }
+    if (m.mouse !== undefined) screen?.mouse(m.mouse);
+    if (m.paint && onScreen) screen.cells(m.paint);
+    if (m.done) run?.end(m.status);
+    if (m.call) Promise.resolve().then(() => CALLS[m.what](run, ...m.args)).then((value) => w.postMessage({ reply: m.call, value }), (e) => w.postMessage({ reply: m.call, error: e.message }));
+  }
+  function script(code, { args = [], stdin = null, pipe = false, err = null, echo = false } = {}) {
     if (!worker) {
-      worker = new Worker(new URL("./terminal-worker.js", import.meta.url), { type: "module" });
-      worker.onerror = (e) => {
+      const w = (worker = new Worker(new URL("./terminal-worker.js", import.meta.url), { type: "module" }));
+      w.onmessage = ({ data }) => w === worker && hear(w, data);
+      w.onerror = (e) => {
         put(`\x1b[31m${e.message || "JavaScript could not be started."}\x1b[0m\n`);
-        jsDone?.(1);
-        worker = null;
-      };
-      const w = worker;
-      worker.onmessage = async ({ data: m }) => {
-        if (m.print) put(m.print);
-        if (m.done) jsDone?.(m.failed ? 1 : 0);
-        if (m.call) try {
-          w.postMessage({ reply: m.call, value: await CALLS[m.what](...m.args) });
-        } catch (e) {
-          w.postMessage({ reply: m.call, error: e.message });
-        }
+        halt(1);
       };
     }
     return new Promise((ok) => {
-      jsDone = (s) => {
-        jsDone = null;
+      const run = { id: ++runsMade, out: "", stdin, pipe, err, end(s) {
+        runs = runs.filter((r) => r !== run);
         status = s;
-        ok();
-      };
-      worker.postMessage({ code, ...more });
+        ok(run.out);
+      } };
+      runs.push(run);
+      worker.postMessage({ id: run.id, code, args, echo, cwd, env: { ...vars, PWD: cwd }, size: roomFor(), screen: !pipe && stdin === null });
     });
   }
-  const question = (q) => new Promise((ok) => {
-    asking = { prompt: q, ok };
+  function halt(s) { // everything that is running; names made so far go with it
+    worker?.terminate();
+    worker = null;
+    toScreen(false);
+    for (const r of runs) r.end(s);
+  }
+  /** a line that is typed; null for ^D */
+  const question = (q = "") => new Promise((ok) => {
+    asking = { prompt: lastLine() + q, ok };
     ready();
     entry.focus();
   });
+
+  // ---- a program that has the whole screen
+  let screen = null, stops = [];
+  const theScreen = () => {
+    if (screen) return screen;
+    screen = makeScreen((m) => {
+      if (String(m.key) === "99,4") { // ^C is a key like others there, unless it comes again and again
+        stops = [...stops.filter((t) => t > Date.now() - 1500), Date.now()];
+        if (stops.length > 2) return interrupt();
+      }
+      worker?.postMessage(m);
+    }, copyText);
+    screen.entry.ariaLabel = "The program's screen";
+    screen.el.hidden = true;
+    el.after(screen.el);
+    dress();
+    return screen;
+  };
+  function toScreen(on) {
+    if (on === onScreen) return;
+    theScreen();
+    onScreen = on;
+    stops = [];
+    screen.clear();
+    screen.el.hidden = !on;
+    el.hidden = on;
+    win.focusEl = on ? screen.entry : entry;
+    if (on) screen.fit();
+    else ready();
+    if (!app.ended) win.focusEl.focus({ preventScroll: true });
+  }
+  function roomFor() { // rows and columns
+    const s = theScreen(), was = [el.hidden, s.el.hidden];
+    [el.hidden, s.el.hidden] = [true, false];
+    const [r, c] = s.size();
+    [el.hidden, s.el.hidden] = was;
+    if (!was[0]) bottom();
+    return [r, c];
+  }
 
   // ---- running a line
   async function pipeline(parts, capture) {
     let data = null;
     for (let i = 0; i < parts.length; i++) {
       const words = [], tokens = parts[i];
-      let to = null, add = false;
+      let to = null, add = false, errTo = null, errs = "";
       for (let k = 0; k < tokens.length; k++) {
         const t = tokens[k];
         if (!t.op) words.push(...(t.wild ? wildcards(t.word) : [t.word]));
+        else if (t.op === "2>&1") errTo = t.op;
         else {
           const f = tokens[++k]?.word;
           if (f === undefined) throw new Error(`a name is needed after ${t.op}`);
-          if (t.op === "<") data = await fs.text(plain(f));
+          if (t.op === "<") data = f === "/dev/tty" ? null : f === "/dev/null" ? "" : await fs.text(plain(f));
+          else if (t.op === "2>") errTo = where(f);
           else [to, add] = [where(f), t.op === ">>"];
         }
       }
@@ -451,15 +690,24 @@ export default async function terminal(app, file) {
       let out = "";
       if (set) vars[set[1]] = set[2];
       else if (name !== undefined) {
-        const last = i === parts.length - 1 && !to;
-        if (Object.hasOwn(COMMANDS, name)) out = (await COMMANDS[name](args, data, !last || capture)) ?? "";
-        else if (fs.exists(where(name)) && fs.ext(name) === ".js") await COMMANDS.run([name, ...args]);
-        else if (program(name)) await launch(program(name).id, args[0] ? must(args[0]) : null);
-        else throw new Error(`${name}: there is no such command (try help)`);
+        const pipe = i < parts.length - 1 || !!to || capture, err = errTo && ((s) => (errs += s)), file = [name, name + ".js"].find((n) => [".js", ".mod"].includes(fs.ext(n)) && fs.exists(where(n)));
+        try {
+          if (Object.hasOwn(COMMANDS, name)) out = (await COMMANDS[name](args, data, pipe, err)) ?? "";
+          else if (file === name) out = await COMMANDS.run([file, ...args], data, pipe, err);
+          else if (program(name)) await launch(program(name).id, args[0] ? must(args[0]) : null);
+          else if (file) out = await COMMANDS.run([file, ...args], data, pipe, err);
+          else throw new Error(`${name}: there is no such command (try help)`);
+        } catch (e) {
+          if (!err) throw e;
+          err(e.message + "\n");
+          status = 1;
+        }
+        if (errTo === "2>&1") out = errs + out;
+        else if (errTo) await save(errTo, errs);
       }
       if (stopped) return "";
       if (to) {
-        await save(to, (add && fs.exists(to) ? await fs.text(to) : "") + out.replace(/\x1b\[[\d;]*m/g, ""));
+        await save(to, (add && fs.exists(to) ? await fs.text(to) : "") + out.replace(/\x1b\[[?\d;]*[@-~]/g, ""));
         out = "";
       }
       data = out;
@@ -494,16 +742,18 @@ export default async function terminal(app, file) {
     }
     return all;
   }
+  function answer(s) {
+    const a = asking;
+    if (s === null) put(prompt.textContent + "\n");
+    asking = null;
+    ready();
+    a.ok(s);
+  }
   async function enter() {
     const s = entry.value;
     entry.value = "";
     put(prompt.textContent + s + "\n");
-    if (asking) {
-      const a = asking;
-      asking = null;
-      ready();
-      return a.ok(s);
-    }
+    if (asking) return answer(s);
     if (busy) return;
     if (s.trim() && past.at(-1) !== s) past = [...past, s].slice(-200);
     app.set({ history: past });
@@ -520,19 +770,19 @@ export default async function terminal(app, file) {
       put(e.message + "\n");
     }
     busy = null;
+    put("");
+    if (text.lastChild && !text.lastChild.textContent.endsWith("\n")) put("\n");
     if (!app.ended) ready();
   }
   function interrupt() {
     if (ed) return ed.press("C-g");
-    put(prompt.textContent + entry.value + "^C\n");
+    if (!onScreen) put(prompt.textContent + entry.value + "^C\n");
     entry.value = "";
     asking = null;
     at = past.length;
     if (busy) {
       stopped = true;
-      worker?.terminate(); // names made so far go with it
-      worker = null;
-      jsDone?.(130);
+      halt(130);
     }
     ready();
   }
@@ -555,24 +805,25 @@ export default async function terminal(app, file) {
     setTimeout(() => entry.setSelectionRange(1e6, 1e6));
   };
   entry.onkeydown = (e) => {
-    const k = e.key, ctrl = e.ctrlKey && !e.metaKey && !e.altKey && { c: () => (getSelection().toString() ? 0 : interrupt()), l: () => (text.replaceChildren(), ready()), d: () => entry.value || (js ? ((js = false), put("\n"), ready()) : win.close()), u: () => (entry.value = ""), a: () => entry.setSelectionRange(0, 0), e: () => entry.setSelectionRange(1e6, 1e6), k: () => (entry.value = entry.value.slice(0, entry.selectionStart)) }[k.toLowerCase()];
+    const k = e.key, ctrl = e.ctrlKey && !e.metaKey && !e.altKey && { c: () => (getSelection().toString() ? 0 : interrupt()), l: () => (wipeAll(), ready()), d: () => entry.value || (asking ? answer(null) : js ? ((js = false), put("\n"), ready()) : win.close()), u: () => (entry.value = ""), a: () => entry.setSelectionRange(0, 0), e: () => entry.setSelectionRange(1e6, 1e6), k: () => (entry.value = entry.value.slice(0, entry.selectionStart)) }[k.toLowerCase()];
     const fn = ctrl || (!e.metaKey && !e.ctrlKey && { Enter: enter, ArrowUp: () => recall(-1), ArrowDown: () => recall(1), Tab: complete }[k]);
     if (!fn || e.isComposing) return;
     e.preventDefault();
     e.stopPropagation();
     fn();
   };
-  const chosen = () => getSelection().toString(), copyIt = () => (ed ? ed.copy() : chosen() ? copyText(chosen()) : 0), pasteIt = async () => {
+  const chosen = () => getSelection().toString(), copyIt = () => (ed ? ed.copy() : onScreen ? copyText(screen.pickedText()) : chosen() ? copyText(chosen()) : 0), pasteIt = async () => {
     const t = await pasteText();
     if (ed) {
       ed.paste(t);
       return ed.input.focus();
     }
+    if (onScreen) return screen.paste(t);
     if (t) entry.setRangeText(t.replace(/\n$/, ""), entry.selectionStart, entry.selectionEnd, "end");
     entry.focus();
-  }, everything = () => (ed ? ed.all() : getSelection().selectAllChildren(text)), wipe = () => {
-    if (ed) return;
-    text.replaceChildren();
+  }, everything = () => (ed ? ed.all() : onScreen ? 0 : getSelection().selectAllChildren(text)), wipe = () => {
+    if (ed || onScreen) return;
+    wipeAll();
     ready();
   };
   page.addEventListener("click", () => chosen() || entry.focus());
@@ -590,6 +841,12 @@ export default async function terminal(app, file) {
   function dress() {
     const [fg, bg] = INK[look.value] || ["var(--field-fg)", "var(--field)"];
     for (const x of [page, ed?.el]) if (x) Object.assign(x.style, { color: fg, background: bg, fontSize: px + "px" });
+    if (screen) { // (programs that draw their own screen count on a dark one)
+      const [ink, paper] = INK[look.value] || INK.dark;
+      Object.assign(screen.el.style, { color: ink, background: paper });
+      screen.ground(paper);
+      screen.font(px);
+    }
     if (ed) {
       ed.el.style.setProperty("--ed-fg", fg);
       ed.el.style.setProperty("--ed-bg", bg);
@@ -601,7 +858,7 @@ export default async function terminal(app, file) {
     }
     el.sync();
   }
-  const win = app.window({ title: "Terminal", width: 640, height: 420, menus: [
+  const win = app.window({ title: "Terminal", width: 672, height: 470, menus: [
     ["Shell", [it("New Window", () => launch("terminal"), "Cmd+N"), "-", it("Send Interrupt (^C)", interrupt), "-", it("Close", () => win.close(), "Cmd+W")]],
     ["Edit", [it("Copy", copyIt, "Cmd+C"), it("Paste", pasteIt, "Cmd+V"), it("Select All", everything), "-", it("Clear", wipe, "Cmd+K")]],
     ["View", [...Object.entries(LOOKS).map(([value, label]) => ({ label, radio: look, value, command: () => {
@@ -615,14 +872,17 @@ export default async function terminal(app, file) {
     return Promise.race([e.save(), e.done]);
   }));
   win.focusEl = entry;
-  app.onEnd(() => worker?.terminate());
+  app.onEnd(() => {
+    worker?.terminate();
+    screen?.end();
+  });
   app.onTheme(dress);
   dress();
   vars.PWD = cwd;
   put(`RetroUI shell. Type help for the commands.\n`);
   ready();
   entry.focus();
-  if (file && fs.ext(file) === ".js") {
+  if (file && [".js", ".mod"].includes(fs.ext(file))) {
     entry.value = `run ${fs.base(file).replace(/([ '"\\$*?|;&><#])/g, "\\$1")}`;
     await enter();
   } else if (file && !fs.stat(file)?.dir) {

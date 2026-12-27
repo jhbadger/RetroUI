@@ -42,7 +42,7 @@ export function makeScreen(tell, copy) {
   entry.setAttribute("autocapitalize", "off");
   entry.setAttribute("autocorrect", "off");
   const el = h("div.ng-screen", { style: "position:relative;flex:1;min-height:0;min-width:0;overflow:hidden;user-select:none;-webkit-user-select:none" }, canvas, entry);
-  let rows = 0, cols = 0, px = 13, cw = 8, ch = 16, ratio = 1, base = 12, grid = new Int32Array(0), next = null, cursor = { row: 0, col: 0, on: false, blink: true }, lit = true, mouse = true, picked = null, frame = 0, plain = ["#000000", "#ffffff"];
+  let rows = 0, cols = 0, px = 13, cw = 8, ch = 16, ratio = 1, base = 12, grid = new Int32Array(0), next = null, cursor = { row: 0, col: 0, on: false, blink: true }, lit = true, mouse = true, picked = null, frame = 0, plain = ["#000000", "#ffffff"], edge = "var(--field)";
   const strings = [], pictures = new Map(), dirty = new Set();
 
   // ---- drawing
@@ -153,7 +153,7 @@ export function makeScreen(tell, copy) {
     g.textBaseline = "alphabetic";
     for (const i of dirty) if (i < rows * cols) cell(i);
     dirty.clear();
-    if (cols) el.style.background = color(grid[(Math.min(1, rows - 1) * cols) * 4 + 2], "var(--field)"); // what is left over at the edges
+    if (cols) el.style.background = color(grid[(Math.min(1, rows - 1) * cols) * 4 + 2], edge); // what is left over at the edges
   }
   const everything = () => {
     for (let i = 0; i < rows * cols; i++) dirty.add(i);
@@ -418,6 +418,11 @@ export function makeScreen(tell, copy) {
       mouse = on;
       canvas.style.cursor = on ? "default" : "text";
       unpick();
+    },
+    /** the paper where a program asks for none (NeoGenera always does) */
+    ground(c) {
+      edge = plain[1] = c;
+      everything();
     },
     font(n) {
       px = n;

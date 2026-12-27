@@ -2,7 +2,7 @@
 // VERSION and FILES are written by tools/make_sw.py: run it after changing
 // anything, or pages that were visited before will not see the change.
 // (serve.py does the same by itself, each time it is asked for this file.)
-const VERSION = "6d326ca0207a";
+const VERSION = "22264b84528e";
 const FILES = [
   "./",
   "books/builder.epub",
@@ -158,6 +158,13 @@ const FILES = [
   "js/apps/neogenera/vm.js",
   "js/apps/neogenera/worker.js",
   "js/apps/neogenera/world.js",
+  "js/apps/oberon/compile.js",
+  "js/apps/oberon/library.js",
+  "js/apps/oberon/obc.js",
+  "js/apps/oberon/oberon.zip",
+  "js/apps/oberon/parse.js",
+  "js/apps/oberon/runtime.js",
+  "js/apps/oberon/vt.js",
   "js/apps/paint-icons.js",
   "js/apps/paint.js",
   "js/apps/penultimate.js",
