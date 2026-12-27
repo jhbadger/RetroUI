@@ -16,6 +16,13 @@ export const FACES = {
   Dreamy: { tall: 0.86, wide: 1.08, tilt: -0.15, brow: -0.3, jaw: -0.03, nose: 0.8, full: true, heavy: true },
   Foxy: { tall: 0.84, wide: 1.1, tilt: 1, brow: -0.1, slant: 0.9, jaw: -0.08, nose: 0.85 },
   Classic: { tall: 0.8, wide: 0.95, tilt: 0.3, brow: 0.2, slant: 0.3, thick: 1.6, jaw: 0.04, nose: 1.1, full: true, spot: true },
+  // (after Hitomi: smaller eyes and irises, coral lips that part when she
+  // smiles, and a mouth of her own for every expression; see MOODS and hers())
+  Hitomi: { tall: 0.8, wide: 0.93, tilt: -0.05, brow: 0.15, slant: 0.2, thick: 0.8, jaw: 0.03, nose: 0.95, iris: 0.84, lips: 0xd8503e, moods: {
+    Smile: [0.96, 0, 0, { w: 2.25, corner: -0.6, gap: 0.42 }, 0], Grin: [0.88, -0.4, 0, { w: 2.45, corner: -0.8, gap: 0.95 }, 0], Joy: [0, -0.7, 0, { w: 2.45, corner: -0.8, gap: 1.75 }, 1],
+    Wink: ["wink", -0.4, 0, { w: 2.3, corner: -0.7, gap: 0.55, lean: 0.22 }, 0], Calm: [0.92, 0, 0, { w: 1.8, corner: -0.08 }, 0], Surprised: [1.2, -1.4, -0.2, { w: 1.2, corner: 0.1, gap: 1.5 }, 2],
+    Shy: [0.74, -0.2, -0.6, { w: 1.45, corner: -0.25 }, 2], Pout: [0.94, 0.1, 0.8, { w: 1.2, corner: 0.35, up: 0.68, low: 0.95 }, 1], Cross: [0.78, 0.45, 1.4, { w: 1.7, corner: 0.5 }, 0], Sad: [0.8, -0.1, -1.3, { w: 1.5, corner: 0.5, gap: 0.16 }, 0],
+  } },
 };
 // What her lids, brows (up, and in at the middle), mouth and cheeks do.
 export const MOODS = {
@@ -34,7 +41,7 @@ function paintFace(look, makeup, blink = false) {
   g.scale(PX, PX);
   g.translate(FX, FY);
   g.lineCap = g.lineJoin = "round";
-  const skin = hex(SKINS[look.skin]), f = FACES[look.face], [open, lift, frown, mouth, pink] = MOODS[look.mood], kind = makeup?.kind;
+  const skin = hex(SKINS[look.skin]), f = FACES[look.face], [open, lift, frown, mouth, pink] = f.moods?.[look.mood] || MOODS[look.mood], small = f.iris || 1, kind = makeup?.kind;
   const deep = mix(skin, 0x8a3020, 0.35), ink = mix(0x2a1a24, hex(look.hair), 0.18), at = (n, a = 1) => `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`;
   g.fillStyle = css(skin);
   g.fillRect(-FX, -FY, FW, FH);
@@ -90,7 +97,7 @@ function paintFace(look, makeup, blink = false) {
       g.fill();
       g.save();
       g.clip();
-      const iris = hex(look.eyes), ry = 2.75 * f.tall ** 0.6, s = g.createLinearGradient(0, -ry, 0, ry);
+      const iris = hex(look.eyes), ry = 2.75 * f.tall ** 0.6 * small, s = g.createLinearGradient(0, -ry, 0, ry);
       s.addColorStop(0, css(dark(iris, 0.68)));
       s.addColorStop(0.55, css(iris));
       s.addColorStop(1, css(lite(iris, 0.5)));
@@ -103,16 +110,16 @@ function paintFace(look, makeup, blink = false) {
         g.fill();
         if (stroke) g.stroke();
       };
-      oval(-0.12, 0.05, 2.05, ry, true);
+      oval(-0.12, 0.05, 2.05 * small, ry, true);
       g.fillStyle = css(dark(iris, 0.88));
-      oval(-0.12, -0.1, 0.92, 1.25);
+      oval(-0.12, -0.1, 0.92 * small, 1.25 * small);
       g.fillStyle = at(lite(iris, 0.75), 0.55);
-      oval(-0.12, 1.55, 1.15, 0.6);
+      oval(-0.12, 1.55 * small, 1.15 * small, 0.6 * small);
       g.fillStyle = "rgba(40,20,50,.26)"; // the shadow of her lashes
       oval(0, -h * 1.25, 4, h * 0.72);
       g.fillStyle = "#fff"; // (the light is on the same side of both)
-      oval(-0.12 - side * 0.85, -1.1, 0.68, 0.78);
-      oval(-0.12 + side * 0.8, 0.95, 0.3, 0.34);
+      oval(-0.12 - side * 0.85 * small, -1.1 * small, 0.68 * small, 0.78 * small);
+      oval(-0.12 + side * 0.8 * small, 0.95 * small, 0.3 * small, 0.34 * small);
       g.restore();
       // lashes: a line that thickens outwards, and a flick
       g.fillStyle = css(ink);
@@ -143,7 +150,7 @@ function paintFace(look, makeup, blink = false) {
     g.restore();
   }
   // her mouth
-  const painted = kind === "boldlip" || kind === "glam", lip = painted || kind === "natural" ? makeup.c1 : mix(skin, 0xd04058, 0.58), edge = dark(lip, painted ? 0.35 : 0.42);
+  const painted = kind === "boldlip" || kind === "glam", lip = painted || kind === "natural" ? makeup.c1 : mix(skin, f.lips || 0xd04058, 0.58), edge = dark(lip, painted ? 0.35 : 0.42);
   const inside = 0x7a2030, Y = 25.1;
   const lips = (w, up, low, corner) => { // closed: two lips, and the line between
     const k = painted || f.full ? 1.25 : 1;
@@ -177,7 +184,55 @@ function paintFace(look, makeup, blink = false) {
     g.lineWidth = painted ? 0.42 : 0.22;
     g.stroke();
   };
-  if (mouth === "smile") lips(1.95, 0.5, 0.62, -0.5);
+  // Hitomi's: an upper lip with a bow to it, a fuller lower one, and her teeth
+  // in the gap between, if there is one.  lean lifts one corner more.
+  const hers = ({ w, corner, gap = 0, up = 0.5, low = 0.72, lean = 0 }) => {
+    const k = painted ? 1.15 : 1, l = [-w, Y + corner + lean], r = [w, Y + corner - lean], y0 = Y - corner * 0.5 - gap * 0.3, y1 = y0 + gap;
+    const upper = () => g.bezierCurveTo(w * 0.5, y0 + 0.1, -w * 0.5, y0 + 0.1, ...l), lower = () => g.bezierCurveTo(-w * 0.6, y1 + gap * 0.3, w * 0.6, y1 + gap * 0.3, ...r);
+    if (gap) {
+      g.beginPath();
+      g.moveTo(...r);
+      upper();
+      lower();
+      g.fillStyle = css(inside);
+      g.fill();
+      g.save();
+      g.clip();
+      if (gap > 1.2) glow(0, y1 + 0.35, 1.3, 0xf07080, 1, 0.6);
+      g.fillStyle = "#fffaf6";
+      g.beginPath();
+      g.ellipse(0, y0 - 0.2, w * 0.82, 0.3 + Math.min(gap, 1.1) * 0.75, 0, 0, 7);
+      g.fill();
+      g.restore();
+    }
+    g.fillStyle = css(dark(lip, 0.08));
+    g.beginPath();
+    g.moveTo(...l);
+    g.quadraticCurveTo(-w * 0.45, y0 - up * 1.25 * k, -w * 0.16, y0 - up * k);
+    g.quadraticCurveTo(0, y0 - up * 0.7 * k, w * 0.16, y0 - up * k);
+    g.quadraticCurveTo(w * 0.45, y0 - up * 1.25 * k, ...r);
+    upper();
+    g.fill();
+    g.fillStyle = css(lip);
+    g.beginPath();
+    g.moveTo(...l);
+    lower();
+    g.bezierCurveTo(w * 0.55, y1 + gap * 0.3 + low * 1.35 * k, -w * 0.55, y1 + gap * 0.3 + low * 1.35 * k, ...l);
+    g.fill();
+    g.strokeStyle = css(edge);
+    g.lineWidth = gap ? 0.13 : 0.19;
+    g.beginPath();
+    g.moveTo(...r);
+    upper();
+    g.stroke();
+    for (const [x, y] of [l, r]) glow(x, y, 0.5, deep, 0.7);
+    g.fillStyle = "rgba(255,255,255,.34)";
+    g.beginPath();
+    g.ellipse(-0.2, y1 + gap * 0.22 + low * 0.55 * k, w * 0.27, 0.14, 0, 0, 7);
+    g.fill();
+  };
+  if (typeof mouth === "object") hers(mouth);
+  else if (mouth === "smile") lips(1.95, 0.5, 0.62, -0.5);
   else if (mouth === "grin") wide(2.25, 1.35);
   else if (mouth === "laugh") wide(2.5, 2.15);
   else if (mouth === "calm") lips(1.65, 0.5, 0.6, 0);
@@ -223,8 +278,9 @@ function headShape(look) {
   } });
 }
 
-// A hand, as it is when her arm hangs: a palm, four fingers and a thumb.
-function hand(fig, side, fist) {
+// A hand, as it is when her arm hangs: a palm, four fingers and a thumb.  Or a
+// glove without fingers for it, in two parts: "palm" and "back".
+function hand(fig, side, fist, glove = null) {
   const E = fig.joints.elbow, W = fig.joints.wrist, d = new THREE.Vector3(W[0] - E[0], W[1] - E[1], W[2] - E[2]).normalize(), o = new THREE.Vector3(1, 0, 0).addScaledVector(d, -d.x).normalize(), f = new THREE.Vector3().crossVectors(o, d).negate();
   if (f.z < 0) f.negate();
   const at = (down, out, fwd) => {
@@ -233,12 +289,17 @@ function hand(fig, side, fist) {
   };
   const w = only("hand" + sideName(side)), list = [];
   const cross = () => [f.x * side, f.y, f.z];
-  list.push(sweep([at(-2.4, 0, 0), at(1, 0.05, 0.1), at(4, 0.1, 0.1), at(7.4, -0.1, 0)], curve([0, 1.75], [0.35, 1.95], [0.7, 2.5], [1, 2.35]), curve([0, 1.6], [0.4, 1.3], [1, 0.95]), { segs: 18, steps: 14, across: cross, weights: w, round: 0.3 }));
+  if (glove === "back") return sweep([at(-0.6, 0.55, 0), at(1.4, 0.7, 0.1), at(4, 0.72, 0.1), at(6.7, 0.55, 0)], curve([0, 1.6], [0.35, 1.8], [0.7, 2.3], [1, 2.2]), curve([0, 1.35], [0.4, 1.1], [1, 0.85]), { segs: 18, steps: 14, across: cross, weights: w, round: 0.2 });
+  const g = glove ? 0.28 : 0, digit = (pts, r0, r1, much) => { // all of a finger, or as much as a glove covers
+    if (glove) pts = [pts[0], pts[1].map((v, i) => lerp(pts[0][i], v, much))];
+    list.push(sweep(pts, (v) => lerp(r0, glove ? lerp(r0, r1, 0.35) : r1, v) + g, undefined, { segs: 10, steps: 12, weights: w, round: glove ? 0.3 : 0.6 }));
+  };
+  list.push(sweep([at(-2.4, 0, 0), at(1, 0.05, 0.1), at(4, 0.1, 0.1), at(7.4, -0.1, 0)], curve([0, 1.75 + g], [0.35, 1.95 + g], [0.7, 2.5 + g], [1, 2.35 + g]), curve([0, 1.6 + g], [0.4, 1.3 + g], [1, 0.95 + g]), { segs: 18, steps: 14, across: cross, weights: w, round: 0.3 }));
   [[-1.75, 4.6], [-0.62, 5.6], [0.55, 6], [1.7, 5.5]].forEach(([z, l], i) => {
     const pts = fist ? [at(6.4, 0, z), at(8.7, -0.3, z), at(9.2, -2.1, z), at(7.2, -3, z), at(5.9, -2.1, z)] : [at(6.3, 0, z), at(6.6 + l * 0.42, 0.12, z * 1.05), at(6.6 + l * 0.75, -0.25 - i * 0.03, z * 1.06), at(6.6 + l, -0.95, z * 1.04)];
-    list.push(sweep(pts, (v) => lerp(0.76, 0.55, v), undefined, { segs: 10, steps: 12, weights: w, round: 0.6 }));
+    digit(pts, 0.76, 0.55, 0.85);
   });
-  list.push(sweep(fist ? [at(1.4, 0, 1.4), at(4, -0.9, 3), at(6.6, -2.3, 2.2), at(7.6, -2.9, 0.6)] : [at(1.2, 0, 1.3), at(3.4, -0.35, 2.9), at(5.6, -0.7, 3.5), at(7.6, -0.9, 3.5)], (v) => lerp(1.05, 0.62, v), undefined, { segs: 10, steps: 12, weights: w, round: 0.6 }));
+  digit(fist ? [at(1.4, 0, 1.4), at(4, -0.9, 3), at(6.6, -2.3, 2.2), at(7.6, -2.9, 0.6)] : [at(1.2, 0, 1.3), at(3.4, -0.35, 2.9), at(5.6, -0.7, 3.5), at(7.6, -0.9, 3.5)], 1.05, 0.62, 1.1);
   return merge(list);
 }
 
@@ -466,6 +527,12 @@ export function makeBody(k, look, { drop = 0, fists = [], makeup = null } = {}) 
   }
   k.skin(merge(list), mat());
   if (gloves.length) k.skin(merge(gloves), material("satin", { color: k.glove }));
+  if (k.mitts) {
+    const { piece, c1, c2 } = k.mitts;
+    k.start(piece, c1, c2);
+    for (const [part, c] of [["palm", c2], ["back", c1]]) k.skin(merge([1, -1].map((s) => hand(fig, s, fists.includes(s), part))), material("leather", { color: c }));
+    k.start("skin", skin, skin);
+  }
   const open = paintFace(look, makeup), shut = paintFace(look, makeup, true), face = material("skin", { map: open }), mesh = k.skin(headShape(look), face);
   return { blink(on) {
     face.map = on ? shut : open;

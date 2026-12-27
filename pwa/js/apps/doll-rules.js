@@ -12,7 +12,7 @@ const THEMES = ["cute", "cool", "elegant", "sporty", "casual", "bold", "boyish",
 export const SETS = [["yellow plaid", "o_plaid s_plaid_mini", 1], ["hearts", "t_croptee s_skater_heart e_hearts", 2], ["bows", "t_cami s_bow h_bow j_bow", 3], ["black and pearls", "d_black j_pearlstrand j_pearls x_pumps", 3],
   ["all red", "d_red x_stiletto e_ruby k_boldlip", 3], ["team kit", "t_tank s_track x_runners h_sweatband", 3], ["double denim", "o_denim s_micro_denim x_hightops", 2], ["striped pyjamas", "z_stripe z_stripe_legs", 1], ["tartan pyjamas", "z_tartan z_tartan_legs", 1],
   ["satin pyjamas", "z_shortie z_shortie_legs", 1], ["moon and stars", "z_moon z_moon_legs", 1], ["wedding", "d_wedding h_veil g_bouquet", 3], ["airline", "o_airline s_airline h_airline g_airline", 3], ["burgundy and grid", "t_scoop s_grid", 1], ["puddles", "x_rainboot g_umbrella", 1],
-  ["beach", "w_polka h_straw v_hearts", 2], ["Alice", "d_alice h_headband l_white", 2], ["Santa", "t_santa s_santa h_santa", 3], ["Rudolph", "d_reindeer h_antlers v_rudolph", 3], ["Christmas tree", "d_tree h_treestar", 3]].map(([name, list, worth]) => ({ name, list: list.split(" "), worth }));
+  ["beach", "w_polka h_straw v_hearts", 2], ["Alice", "d_alice h_headband l_white", 2], ["Santa", "t_santa s_santa h_santa", 3], ["Rudolph", "d_reindeer h_antlers v_rudolph", 3], ["Christmas tree", "d_tree h_treestar", 3], ["Hitomi", "t_hitomi s_hitomi i_hitomi h_hitomi", 3]].map(([name, list, worth]) => ({ name, list: list.split(" "), worth }));
 
 const cut = (look, slot) => CLOTHES[look.wear[slot]]?.cut;
 const TROUSERS = new Set(["jeans", "slacks", "track", "long", "pjlegs", "cargo"]), LONG = new Set(["gown", "yukata", "nightgown", "onesie", "wedding"]);
