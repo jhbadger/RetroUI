@@ -305,6 +305,7 @@ export function Scrollbar(orient, onscroll, borders = "ltrb") {
     paint: (c, w, ht) => {
       const lay = layout();
       getTheme().paint_scrollbar(c, w, ht, orient, lay, pressed, lay.thumb !== null, borders);
+      el.onthumb?.(lay.thumb);
     },
   });
   el.set = (a, b) => {
@@ -384,6 +385,7 @@ export function Scroller(content, { x = false, y = true, unit = 24, flush = true
   new ResizeObserver(sync).observe(content);
   new MutationObserver(() => requestAnimationFrame(sync)).observe(content, { childList: true, subtree: true, characterData: true });
   el.content = content;
+  el.vbar = vbar;
   el.sync = sync;
   return el;
 }

@@ -1,17 +1,18 @@
-// Writer: a word processor.  After demo_writer.py.
+// Writer: a word processor.  After demo_writer.py, with the manners of MacWrite.
 import * as fs from "../fs.js";
 import * as B from "../bits.js";
-import { Check, Scroller, Separator, Stage, Var, h, row, soon, spring, Button, Label, Field, col } from "../ui.js";
-import { askFont, askForm, openFile, confirm } from "../dialogs.js";
+import { Radio, Scroller, Stage, Var, h, soon, Button, Label, Field } from "../ui.js";
+import { alert, askFont, askString, openFile, confirm } from "../dialogs.js";
 import { beep } from "../sound.js";
 import { round } from "../pyish.js";
 import { accessoryItems, copyItem, itemPicture, pasteItem, pictureItem, printPages } from "../accessories.js";
 import { Doc, loadImage } from "./common.js";
 import { PLAIN, RULER, addRun, css, fromHtml, fromText, length, plainText, points, same, slice, style, textOf, toHtml } from "./writer-doc.js";
 
-const INCH = 72, RW = 7 * INCH, RH = 46, clone = (v) => JSON.parse(JSON.stringify(v));
-const CELLS = [["tab", "left"], ["tab", "decimal"], null, ["spacing", 1], ["spacing", 1.5], ["spacing", 2], null, ["align", "left"], ["align", "center"], ["align", "right"], ["align", "full"]]
-  .map((c, i) => c && [6 + i * 25, ...c]).filter(Boolean);
+const INCH = 72, PAGE = 9 * INCH, RW = 7 * INCH, RH = 46, clone = (v) => JSON.parse(JSON.stringify(v));
+// The ruler's boxes: where they are, what they set, and to what.
+const CELLS = [[40, "tab", "left"], [65, "tab", "decimal"], [120, "spacing", 1], [145, "spacing", 1.5], [170, "spacing", 2],
+  [225, "align", "left"], [250, "align", "center"], [275, "align", "right"], [300, "align", "full"]];
 let rich = null; // [plain text, blocks]: what was last copied from a Writer
 
 // A ruler across the page: drag margins (triangles), the indent (T) and tabs.
@@ -81,7 +82,7 @@ function Ruler(data, { before, changed }) {
     else data[held] = held === "right" ? Math.max(x, data.left + 0.5, data.indent + 0.5) : Math.min(x, data.right - 0.5);
     soon(stage);
   }, up(x, y) {
-    if (Array.isArray(held) && (y > RH + 6 || (y >= 28 && x < 56))) data.tabs = data.tabs.filter((t) => t !== held);
+    if (Array.isArray(held) && (y > RH + 6 || (y >= 28 && x >= 40 && x < 87))) data.tabs = data.tabs.filter((t) => t !== held);
     held = null;
     data.tabs.sort((a, b) => a[0] - b[0]);
     soon(stage);
@@ -116,14 +117,14 @@ function span(text, st) {
 let made = 0;
 export default async function writer(app, file) {
   app.aboutText = "Fonts, styles, rulers, tabs and pictures.\n\nDocuments are kept as HTML, so any web browser can open them.";
-  await open(app, file, !file);
+  await open(app, file);
 }
-async function open(app, file, welcome = false) {
-  const undo = [], redo = [], rulers = new Var(true), font = new Var(PLAIN.font), size = new Var(PLAIN.size), boxes = { b: new Var(false), i: new Var(false), u: new Var(false) };
-  let pending = null, picked = null, kind = null, wanted = "", finder = null;
+async function open(app, file) {
+  const undo = [], redo = [], rulers = new Var(true), font = new Var(PLAIN.font), size = new Var(PLAIN.size), wholeWord = new Var(false);
+  let pending = null, picked = null, kind = null, wanted = "", finder = null, pages = [{ y: 0, block: 0 }];
   const page = h("div.writer-page", { contentEditable: "true", spellcheck: false, role: "textbox", ariaMultiLine: "true", ariaLabel: "Document" });
-  const scroller = Scroller(h("div.writer-paper", page));
-  const counter = h("div.label.small");
+  const edges = h("div.writer-edges", { ariaHidden: "true" }), scroller = Scroller(h("div.writer-paper", page, edges));
+  const number = h("div.writer-number", { ariaHidden: "true" }); // of the page, in the scroll box
 
   // ---- between the document and the page
   function fillP(p, runs) {
@@ -133,7 +134,7 @@ async function open(app, file, welcome = false) {
   }
   function element(b) {
     if (b.k === "p") return fillP(h("p"), b.runs);
-    const el = b.k === "ruler" ? h("div.ruler", { contentEditable: "false" }, Ruler(b.data, { before, changed: rule })) : pictureBox(b.data);
+    const el = b.k === "ruler" ? h("div.ruler", { contentEditable: "false" }, Ruler(b.data, { before, changed: rule })) : b.k === "break" ? h("div.page-break", { contentEditable: "false" }) : pictureBox(b.data);
     el.block = b;
     return el;
   }
@@ -175,8 +176,11 @@ async function open(app, file, welcome = false) {
         kept = [a, b];
       }
     }
-    return clone(kept);
+    return kept.map(typable);
   }
+  // The ruler that every document starts with stays where it is.
+  const typable = ([i, n]) => (i === 0 && page.firstChild?.block?.k === "ruler" ? [1, 0] : [i, n]);
+  const ruled = (bl) => (bl[0]?.k === "ruler" ? bl : [{ k: "ruler", data: clone(RULER) }, ...bl]);
   function spot([i, n]) {
     const el = page.childNodes[Math.min(i, page.childNodes.length - 1)];
     if (el.block) return [page, Math.min(i, page.childNodes.length - 1)];
@@ -213,6 +217,67 @@ async function open(app, file, welcome = false) {
       const tabs = el.querySelectorAll(".tab");
       if (tabs.length) setTabs(el, tabs, r);
     }
+    paginate();
+  }
+  // Where the lines of a paragraph are: [top, bottom], down the screen.
+  function linesOf(el) {
+    const range = document.createRange(), out = [];
+    range.selectNodeContents(el);
+    for (const r of [...range.getClientRects()].sort((a, b) => a.top - b.top)) {
+      const last = out.at(-1);
+      if (last && r.top + r.height / 2 < last[1]) last[1] = Math.max(last[1], r.bottom);
+      else out.push([r.top, r.bottom]);
+    }
+    return out;
+  }
+  // Find where each page starts.  Rulers are not printed, so they take no room.
+  function paginate() {
+    const y0 = page.getBoundingClientRect().top;
+    let used = 0;
+    pages = [{ y: 0, block: 0 }];
+    const turn = (top, block, forced = false) => {
+      pages.push({ y: top - y0, block, forced });
+      used = 0;
+    };
+    [...page.childNodes].forEach((el, i) => {
+      if (el.nodeType !== 1 || el.block?.k === "ruler") return;
+      const r = el.getBoundingClientRect();
+      if (el.block?.k === "break") return turn(r.bottom, i + 1, true);
+      if (used + r.height <= PAGE) return void (used += r.height);
+      if (el.block) {
+        if (used) turn(r.top, i);
+        return void (used = r.height);
+      }
+      let from = r.top;
+      for (const [top, bottom] of linesOf(el)) if (used + bottom - from > PAGE && (used || top - from > 1)) turn((from = top), i);
+      used += r.bottom - from;
+    });
+    edges.replaceChildren(...pages.filter((p) => p.y && !p.forced).map((p) => h("i", { style: { top: p.y + "px" } })));
+    showNumber();
+  }
+  const pageInView = () => pages.findLastIndex((p) => p.y <= scroller.content.scrollTop + 24) + 1;
+  const showNumber = () => {
+    const n = String(pageInView());
+    if (number.textContent !== n) number.textContent = n;
+  };
+  async function goToPage() {
+    const at = selection(), got = await askString("Go to page number:", { initial: String(pageInView()) });
+    if (got === null) return;
+    const n = Math.round(+got);
+    if (!got.trim() || !(n >= 1)) return beep();
+    const p = pages[Math.min(n, pages.length) - 1], y0 = page.getBoundingClientRect().top, i = Math.min(p.block, page.childNodes.length - 1), end = length(blocks()[i]);
+    // the first character that is on the page
+    let lo = 0, hi = page.childNodes[i].block ? 0 : end;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1, r = document.createRange();
+      r.setStart(...spot([i, mid]));
+      r.setEnd(...spot([i, mid + 1]));
+      const rects = r.getClientRects(), b = rects[rects.length - 1];
+      if (b && (b.top + b.bottom) / 2 - y0 < p.y) lo = mid + 1;
+      else hi = mid;
+    }
+    select(typable([i, lo]));
+    scroller.content.scrollTop = p.y;
   }
   function setTabs(el, tabs, r) {
     const x0 = el.getBoundingClientRect().left - r.left * INCH;
@@ -383,7 +448,7 @@ async function open(app, file, welcome = false) {
       pending = null;
       insert([{ k: "p", runs: [] }, { k: "p", runs: [] }]);
       if (!same(st, PLAIN)) pending = st;
-    } else if (t === "insertText" && !e.isComposing && e.data && (pending || range || st.font === "Cairo" || !page.childNodes[selection()[0][0]].textContent)) {
+    } else if (t === "insertText" && !e.isComposing && e.data && (pending || range || st.font === "Cairo" || getSelection().anchorNode === page || !page.childNodes[selection()[0][0]].textContent)) {
       e.preventDefault();
       pending = null;
       insert([{ k: "p", runs: [[e.data, st]] }]);
@@ -423,11 +488,9 @@ async function open(app, file, welcome = false) {
   document.addEventListener("selectionchange", watch);
   app.onEnd(() => document.removeEventListener("selectionchange", watch));
   function refresh() {
-    const st = currentStyle(), words = (plainText(blocks()).match(/\S+/g) || []).length;
-    for (const k of "biu") boxes[k].value = st[k];
+    const st = currentStyle();
     font.value = st.font;
     size.value = st.size;
-    counter.textContent = `${words} word${words === 1 ? "" : "s"}`;
   }
 
   // ---- the clipboard
@@ -471,9 +534,10 @@ async function open(app, file, welcome = false) {
 
   // ---- Search
   // Where `what` is: [block, from, to], in order.
+  const letter = /[\p{L}\p{N}_]/u;
   const places = (what) => blocks().flatMap((b, i) => {
     const out = [], t = textOf(b).toLowerCase(), w = what.toLowerCase();
-    if (b.k === "p" && w) for (let n = t.indexOf(w); n >= 0; n = t.indexOf(w, n + w.length)) out.push([i, n, n + w.length]);
+    if (b.k === "p" && w) for (let n = t.indexOf(w); n >= 0; n = t.indexOf(w, n + w.length)) if (!wholeWord.value || !(letter.test(t[n - 1] ?? "") || letter.test(t[n + w.length] ?? ""))) out.push([i, n, n + w.length]);
     return out;
   });
   function find(what) {
@@ -495,23 +559,27 @@ async function open(app, file, welcome = false) {
     const all = places(what), bl = blocks();
     if (all.length) before();
     for (const [i, a, b] of all.reverse()) bl[i].runs = [...slice(bl[i], 0, a), ...(to ? [[to, slice(bl[i], a, a + 1)[0][1]]] : []), ...slice(bl[i], b)];
-    if (all.length) render(bl, [0, 0]);
+    if (all.length) render(bl, typable([0, 0]));
     return all.length;
   }
-  function openFinder() {
-    if (finder && !finder.closed) return finder.activate();
+  function openFinder(changing = false) {
+    if (finder && !finder.closed) {
+      if (finder.changing === changing) return finder.activate();
+      finder.destroy();
+    }
     const what = Field(wanted, { size: 24 }), to = Field("", { size: 24 }), said = Label("");
     const say = (s) => (said.textContent = s);
     const next = () => say(find(what.value) ? "" : "Not found.");
     const b = Button("Find Next", next, { isDefault: true });
-    finder = app.window({ title: "Find and Change", resizable: false, owner: win }, h("div.form.pad", Label("Find what:"), what, Label("Change to:"), to), said,
-      h("div.row.wrap.pad", b, Button("Change, Then Find", () => {
+    finder = app.window({ title: changing ? "Change" : "Find", resizable: false, owner: win }, h("div.form.pad", Label("Find what:"), what, ...(changing ? [Label("Change to:"), to] : [])), h("div.row.pad", Radio("Whole Word", wholeWord, true), Radio("Partial Word", wholeWord, false)), said,
+      h("div.row.wrap.pad", b, ...(!changing ? [] : [Button("Change, Then Find", () => {
         changeOne(what.value, to.value);
         next();
       }), Button("Change", () => changeOne(what.value, to.value)), Button("Change All", () => {
         const n = changeAll(what.value, to.value);
         say(`${n} changed.`);
-      })));
+      })])));
+    finder.changing = changing;
     said.classList.add("pad");
     finder.onkey = (e) => e.key === "Enter" && next();
     what.focus();
@@ -521,7 +589,7 @@ async function open(app, file, welcome = false) {
   async function load(path) {
     const text = await fs.text(path);
     undo.length = redo.length = 0;
-    render(/\.html?$/i.test(path) || /^\s*(<!doctype html|<html)/i.test(text) ? fromHtml(text) : fromText(text), [0, 0]);
+    render(ruled(/\.html?$/i.test(path) || /^\s*(<!doctype html|<html)/i.test(text) ? fromHtml(text) : fromText(text)), [1, 0]);
     doc.clean(path);
   }
   const print = () => {
@@ -533,22 +601,31 @@ async function open(app, file, welcome = false) {
     copyOf.querySelectorAll(".picture canvas").forEach((c, i) => c.replaceWith(h("img", { src: src[i].toDataURL(), alt: "" })));
     printPages([copyOf], { margin: "1in" });
   };
+  const quit = async () => {
+    for (const w of [...app.windows]) {
+      await w.close();
+      if (!w.closed) return; // it was not to be lost after all
+    }
+  };
   const above = () => page.childNodes && blocks().slice(0, selection()[0][0] + 1).findLastIndex((b) => b.k === "ruler");
   const it = (label, command, accel, more) => ({ label, command, accel, ...more });
-  const win = app.window({ title: "Writer", width: 620, height: 460, menus: [
+  const win = app.window({ title: "Writer", width: RW + 46, height: 460, menus: [
     ["File", () => [it("New", () => open(app), "Cmd+N"), it("Open…", async () => {
       const p = await openFile({ exts: [".html", ".htm", ".txt", ".md"] });
       if (p) doc.path || doc.dirty ? open(app, p) : load(p);
     }, "Cmd+O"), "-", it("Close", () => win.close(), "Cmd+W"), it("Save", () => doc.save(), "Cmd+S"), it("Save As…", () => doc.saveAs(), "Cmd+Shift+S"),
-    it("Revert", async () => (await confirm(`Go back to the saved version of “${fs.base(doc.path)}”?`, { yes: "Revert" })) && load(doc.path), null, { disabled: !doc.path || !doc.dirty }), "-", it("Print…", print, "Cmd+P")]],
+    it("Revert", async () => (await confirm(`Go back to the saved version of “${fs.base(doc.path)}”?`, { yes: "Revert" })) && load(doc.path), null, { disabled: !doc.path || !doc.dirty }), "-", it("Print…", print, "Cmd+P"), "-", it("Quit", quit, "Cmd+Q")]],
     ["Edit", () => [it("Undo", () => back(undo, redo), "Cmd+Z", { disabled: !undo.length }), it("Redo", () => back(redo, undo), "Cmd+Shift+Z", { disabled: !redo.length }), "-",
       it("Cut", () => copy() && clear(), "Cmd+X"), it("Copy", copy, "Cmd+C"), it("Paste", paste, "Cmd+V"), it("Clear", clear), "-",
       it("Select All", () => {
         const bl = blocks();
-        select([0, 0], [bl.length - 1, length(bl.at(-1))]);
-      }, "Cmd+A"), "-", ...accessoryItems(app, () => win)]],
-    ["Search", [it("Find and Change…", openFinder, "Cmd+F"), it("Find Again", () => (wanted ? find(wanted) : openFinder()), "Cmd+G")]],
-    ["Format", [it("Insert Ruler", () => {
+        select(typable([0, 0]), [bl.length - 1, length(bl.at(-1))]);
+      }, "Cmd+A"), it("Word Count…", () => {
+        const n = (plainText(blocks()).match(/\S+/g) || []).length;
+        alert(`${n} word${n === 1 ? "" : "s"}, ${pages.length} page${pages.length === 1 ? "" : "s"}.`);
+      }), "-", ...accessoryItems(app, () => win)]],
+    ["Search", [it("Find…", () => openFinder(), "Cmd+F"), it("Find Again", () => (wanted ? find(wanted) : openFinder()), "Cmd+G"), it("Change…", () => openFinder(true), "Cmd+Shift+F"), "-", it("Go to Page #…", goToPage)]],
+    ["Format", () => [it("Insert Ruler", () => {
       const bl = blocks(), i = selection()[0][0], k = above();
       before();
       rulers.value = true;
@@ -556,11 +633,18 @@ async function open(app, file, welcome = false) {
       render(bl, [i + 1, 0]);
     }, "Cmd+R"), it("Remove Ruler", () => {
       const bl = blocks(), k = above(), [i, n] = selection()[0];
-      if (k < 0) return beep();
+      if (k <= 0) return beep(); // the first one stays
       before();
       bl.splice(k, 1);
       render(bl, [i - 1, n]);
-    }), { label: "Show Rulers", check: rulers, command: rule }, "-", it("Insert Picture…", async () => {
+    }), it(rulers.value ? "Hide Rulers" : "Show Rulers", () => {
+      rulers.value = !rulers.value;
+      rule();
+    }), "-", it("Insert Page Break", () => {
+      const at = selection();
+      before();
+      insert([{ k: "break" }, { k: "p", runs: [] }], at);
+    }), it("Insert Picture…", async () => {
       const at = selection(), p = await openFile({ exts: [".png", ".gif", ".jpg", ".jpeg", ".webp", ".bmp"], dir: "/Pictures" });
       if (!p) return;
       const got = B.GreyPicture.of(await loadImage(p), 468);
@@ -581,12 +665,13 @@ async function open(app, file, welcome = false) {
         { label: "Superscript", check: () => st.rise > 0, command: () => toggle("rise", 1) }, { label: "Subscript", check: () => st.rise < 0, command: () => toggle("rise", -1) }, "-",
         ...B.FONT_SIZES.map((n) => ({ label: `${n} Point`, radio: size, value: n, command: () => setStyle("size", n) }))];
     }],
-  ] }, row(...[["b", "Bold"], ["i", "Italic"], ["u", "Underline"]].map(([k, l]) => Check(l, boxes[k], () => {
-    const v = boxes[k].value;
-    select(...kept);
-    setStyle(k, v);
-  })), spring(), counter), Separator(), scroller);
-  win.body.firstChild.classList.add("pad");
+  ] }, scroller);
+  scroller.vbar.append(number);
+  scroller.vbar.onthumb = (thumb) => {
+    number.hidden = !thumb;
+    if (thumb) number.style.top = (thumb[1] + thumb[3] + 1) / 2 + "px";
+  };
+  scroller.content.addEventListener("scroll", showNumber, { passive: true });
   scroller.style.flex = "1";
   win.focusEl = page;
   win.onresize = rule;
@@ -607,11 +692,7 @@ async function open(app, file, welcome = false) {
     await fs.write(p, /\.(txt|md)$/i.test(p) ? plainText(blocks()) : toHtml(blocks(), fs.stem(p)));
   } });
   if (file) await load(file);
-  else if (welcome) {
-    const T = (t, k) => [t, k ? { ...PLAIN, [k]: true } : PLAIN];
-    render([{ k: "p", runs: [T("Welcome to RetroUI Writer.")] }, { k: "p", runs: [] }, { k: "p", runs: [T("Select some text and press "), T("Cmd+B", "b"), T(" for bold, "), T("Cmd+I", "i"), T(" for italic or "), T("Cmd+U", "u"),
-      T(" to underline it, or use the check boxes above.  Insert Ruler, in the Format menu, sets margins, tabs, spacing and alignment.  Pictures paste in from Easel and Drafting.  Documents save as HTML, so they keep their styling, and open in any web browser.")] }, { k: "p", runs: [] }], [3, 0]);
-  } else render([], [0, 0]);
+  else render(ruled([]), [1, 0]);
   doc.clean(doc.path);
   requestAnimationFrame(rule);
 }

@@ -3,6 +3,7 @@
 // A document is a list of blocks:
 //   {k: "p", runs: [[text, style], ...]}       a paragraph
 //   {k: "ruler", data}                          formats the paragraphs below it; inches
+//   {k: "break"}                                a new page starts here (demo_writer.py leaves these out)
 //   {k: "picture", data: {bits, mask, x, w, h}} on a line of its own; points
 import { FONTS } from "../bits.js";
 import { itemPicture } from "../accessories.js";
@@ -68,6 +69,10 @@ export function toHtml(blocks, title) {
       ruled = true;
       return;
     }
+    if (b.k === "break") {
+      out.push(`<div data-break="page" style="break-after: page"></div>`);
+      return;
+    }
     const end = i < blocks.length - 1;
     if (b.k === "picture") {
       const p = b.data, [bits, mask] = itemPicture(p);
@@ -129,6 +134,12 @@ export function fromHtml(source) {
           flush();
           blocks.push({ k: "ruler", data: { left: num(r.left), indent: num(r.indent), right: num(r.right), tabs: r.tabs.map(([x, kind]) => [num(x), String(kind)]), spacing: num(r.spacing) || 1, align: ["left", "center", "right", "full"].includes(r.align) ? r.align : "left" } });
           swallow = false;
+        }
+        if (ours && n.dataset.break) {
+          flush();
+          blocks.push({ k: "break" });
+          swallow = false;
+          continue;
         }
         if (ours && tag === "IMG" && n.dataset.picture) {
           const p = JSON.parse(n.dataset.picture);

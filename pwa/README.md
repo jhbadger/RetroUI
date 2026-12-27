@@ -48,6 +48,13 @@ it, visitors keep the old files.  (`serve.py` does this by itself.)
   do there).  Plain Listener, in its Lisp menu, does without the windows.  It has to be made first: see NeoGenera, below.
 * The Browser shows only sites that allow themselves to be shown inside another
   page.  Many don't; In a Tab opens those.
+* Writer has the manners of MacWrite: a ruler at the top of every document, the page
+  number in the scroll box, a line where each page ends, and Insert Page Break.  The
+  Python Writer opens its files, but leaves the page breaks out.
+* Sheet has those of the first Excels for the Macintosh, with number formats, column
+  widths, Fill, Sort and charts (File > New Chart draws the selected cells).  These are
+  kept in a `.sheet` file; a `.csv`, which is all the Python Sheet reads, keeps only
+  what is in the cells.
 * Viewer shows PDFs with the browser's own PDF viewer.  Present (the button, or in
   the View menu) shows one as slides on the whole screen: S puts two pages side
   by side, and ? shows the keys.

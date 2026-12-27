@@ -18,7 +18,7 @@ export class CellError extends Error {
 const fail = (code = "#ERROR!") => {
   throw new CellError(code);
 };
-const TOKEN = /\s*(?:(\d+\.?\d*(?:[eE][+-]?\d+)?|\.\d+(?:[eE][+-]?\d+)?)|("[^"]*")|(\$?[A-Za-z]+\$?\d*)|([-+*/^&(),:%]))/y;
+const TOKEN = /\s*(?:(\d+\.?\d*(?:[eE][+-]?\d+)?|\.\d+(?:[eE][+-]?\d+)?)|("[^"]*")|(\$?[A-Za-z]+\$?\d*)|([-+*/^&(),:%])|(#REF!))/y;
 function tokenize(src) {
   const out = [];
   src = src.trimEnd();
@@ -27,7 +27,7 @@ function tokenize(src) {
     const m = TOKEN.exec(src);
     if (!m) fail();
     const i = m.findIndex((v, j) => j && v !== undefined);
-    out.push([["", "num", "str", "name", "op"][i], m[i]]);
+    out.push([["", "num", "str", "name", "op", "gone"][i], m[i]]);
   }
   return out;
 }
@@ -42,6 +42,29 @@ const FUNCTIONS = {
     return (Math.floor(Math.abs(x) * q + 0.5) / q) * (x >= 0 ? 1 : -1);
   }],
 };
+export const functionNames = () => Object.keys(FUNCTIONS).filter((n) => n !== "AVG").sort();
+// A formula as it should read when it is put elsewhere: only the parts of a
+// name without a $ move.
+export function shifted(text, dc, dr) {
+  if (!text.startsWith("=")) return text;
+  return text.replace(/"[^"]*"|(?<![\w$])(\$?)([A-Za-z])(\$?)(\d+)(?![\w(])/g, (all, fixC, c, fixR, r) => {
+    if (c === undefined) return all;
+    const col = c.toUpperCase().charCodeAt(0) - 65 + (fixC ? 0 : dc), row = +r - 1 + (fixR ? 0 : dr);
+    return col < 0 || col >= COLS || row < 0 || row >= ROWS ? "#REF!" : fixC + colName(col) + fixR + (row + 1);
+  });
+}
+// How numbers can be written.
+export const FORMATS = ["General", "0", "0.00", "#,##0", "#,##0.00", "$#,##0", "$#,##0.00", "0%", "0.00%", "0.00E+00"];
+export function written(v, format = "General") {
+  if (typeof v !== "number" || format === "General" || !FORMATS.includes(format)) return show(v);
+  const places = /\.(0+)/.exec(format)?.[1].length || 0;
+  if (format.includes("E")) return v.toExponential(places).toUpperCase().replace(/E([+-])(\d)$/, "E$10$2");
+  let s = Math.abs(format.endsWith("%") ? v * 100 : v).toFixed(places);
+  if (format.includes(",") && !s.includes("e")) s = s.replace(/^\d+/, (n) => n.replace(/\B(?=(\d{3})+$)/g, ","));
+  if (format.startsWith("$")) s = "$" + s;
+  if (format.endsWith("%")) s += "%";
+  return v < 0 && /[1-9]/.test(s) ? (format.startsWith("$") ? `(${s})` : "-" + s) : s;
+}
 const num = (v) => (v === null ? 0 : typeof v === "string" ? fail("#VALUE!") : v);
 
 class Parser {
@@ -107,6 +130,7 @@ class Parser {
     const [kind, val] = this.toks[this.i++] || [];
     if (kind === "num") return +val;
     if (kind === "str") return val.slice(1, -1);
+    if (kind === "gone") fail("#REF!");
     if (kind !== "name") fail();
     if (this.op("(")) return this.call(val.toUpperCase());
     const ref = parseRef(val);

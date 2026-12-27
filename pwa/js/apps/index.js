@@ -36,7 +36,7 @@ const KEYHAND = { plate: [[150, 176, 120], [74, 104, 84]], palette: { w: [255, 2
 const IMAGES = [".png", ".gif", ".jpg", ".jpeg", ".webp", ".bmp", ".svg"];
 
 add("Office", "writer", "Writer", "writer", () => import("./writer.js"), { opens: [".html", ".htm", ".txt", ".md"], about: "A word processor with rulers, styles and pictures." });
-add("Office", "sheet", "Sheet", "spreadsheet", () => import("./sheet.js"), { opens: [".csv"], about: "A spreadsheet.  Formulas start with =, as in =SUM(A1:A5)." });
+add("Office", "sheet", "Sheet", "spreadsheet", () => import("./sheet.js"), { opens: [".sheet", ".csv"], about: "A spreadsheet with charts.  Formulas start with =, as in =SUM(A1:A5)." });
 add("Office", "calculator", "Calculator", "calculator", () => import("./calculator.js"), { about: "Basic, scientific and RPN." });
 add("Office", "sliderule", "Slide Rule", "sliderule", () => import("./sliderule.js"), { about: "Multiply and divide the way engineers did until 1972." });
 add("Office", "abacus", "Abacus", "abacus", () => import("./abacus.js"), { about: "A soroban and a suanpan to use and to learn on." });
