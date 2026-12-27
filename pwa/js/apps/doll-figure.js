@@ -6,7 +6,9 @@ export const EYES = { Brown: "#8a4a26", Blue: "#3a7ad8", Green: "#3a9a5a", Viole
 export const HAIRS = { Black: "#2c2834", "Dark blue": "#2a3466", Chestnut: "#6a3a22", Auburn: "#94402a", Copper: "#cc6a30", Honey: "#d8a050", Platinum: "#f0dfb4", Silver: "#c8ccda", Pink: "#f098c0", Cherry: "#c22a48", Violet: "#8a5ac0", Teal: "#2f9c98" };
 export const STYLES = ["Long", "Waves", "Half up", "Bob", "Pixie", "Curls", "Ponytail", "Twin tails", "Braids", "Bun"];
 export const TIED = ["Half up", "Ponytail", "Twin tails", "Braids", "Bun", "Pixie"];
-export const POSES = ["Relaxed", "Hands on hips", "Hands behind", "Wave", "Twirl", "Moe moe kyun", "Foot pop", "In the wind"];
+export const POSES = ["Relaxed", "Hands on hips", "Hands behind", "Wave", "Twirl", "Moe moe kyun", "Foot pop", "In the wind", "Crouching", "Kneeling"];
+// She is near the floor in these.
+export const LOW = ["Crouching", "Kneeling"];
 
 // Her faces: how tall and wide her eyes are and which way they tilt, her brows,
 // jaw and nose, and the rest.
@@ -554,8 +556,9 @@ export const turnFrom = (d0, s0, d1, s1) => basis(d1, s1).multiply(basis(d0, s0)
 const euler = (x, y, z) => new Q().setFromEuler(new THREE.Euler(x, y, z));
 
 // Where every joint goes, for a pose: {bone: quaternion}.  full: which hands
-// have something in them, as {side: "hang" | "up" | "both" | "chest"}.
-export function poseOf(name, k, { full = {}, longSkirt = false } = {}) {
+// have something in them, as {side: "hang" | "up" | "both" | "chest"}.  lift: how
+// far her shoes lift her.  `seat` is how far her hips have moved, in a low pose.
+export function poseOf(name, k, { full = {}, longSkirt = false, lift = 0 } = {}) {
   const { fig, rig } = k, out = Object.fromEntries(Object.keys(rig.by).map((n) => [n, new Q()])), J = fig.joints;
   const reach = (side, wrist, elbow, palm = null) => {
     const n = sideName(side), S = rig.at["arm" + n], E = rig.at["fore" + n], W = rig.at["hand" + n], to = V(wrist[0] * side, wrist[1], wrist[2]).sub(S), pole = V(elbow[0] * side, elbow[1], elbow[2]).sub(S);
@@ -575,6 +578,8 @@ export function poseOf(name, k, { full = {}, longSkirt = false } = {}) {
     const [hx, hy, hz] = [J.wrist[0], 97, J.wrist[2]], need = Math.max(k.extent(88)[0], k.extent(98)[0] - 0.5, k.extent(104)[0] - 1) + 3.6 + more, x = Math.max(hx, need);
     if (x > hx + 0.1) reach(side, [Math.min(x, J.shoulder[0] + 36), hy - (x - hx) * 0.55, hz + 1], [J.elbow[0] + (x - hx) * 0.5 + 6, 72, -8], [0.12, 1, 0.1]);
   };
+  const seat = new Vec();
+  if (LOW.includes(name)) return lowPose();
   const front = (y) => k.extent(y)[1], backOf = (y) => k.extent(y)[2];
   const chestZ = Math.max(front(56), front(60)) + 3;
   const arms = {
@@ -618,7 +623,56 @@ export function poseOf(name, k, { full = {}, longSkirt = false } = {}) {
       set("footR", 0.5, 0, 0);
     }
   }
-  return out;
+  return { turns: out, seat };
+
+  // Down by the floor.  Both her legs do the same, straight ahead of her, so
+  // these are angles seen from her side: 0 is straight down, and more is forward.
+  function lowPose() {
+    const { hips, legL: H, shinL: K, footL: A, chest } = rig.at, floor = -lift, crouch = name === "Crouching", thigh = H.y - K.y, shin = K.y - A.y;
+    const turn = (a) => new Q().setFromAxisAngle(new Vec(1, 0, 0), -a), lean = crouch ? 0.36 : 0.02;
+    let hip, a, b, foot; // where her hips are, and the angles of her thigh, shin and foot
+    if (crouch) { // her feet are where they were, and flat
+      hip = new Vec(0, 29, -18);
+      const y = A.y - hip.y, z = A.z - hip.z, d = Math.hypot(y, z), way = Math.atan2(z, -y);
+      a = way + Math.acos(clamp((thigh * thigh + d * d - shin * shin) / (2 * thigh * d), -1, 1));
+      b = way - Math.acos(clamp((shin * shin + d * d - thigh * thigh) / (2 * shin * d), -1, 1));
+      foot = 0;
+    } else { // on her knees, with her toes out behind her
+      a = 0.16;
+      foot = -2.55 + Math.atan(k.drop / 9);
+      const top = [[180, 3.2], [183, 5.5], [185.5, 9], [187, 13.5]].map(([y, z]) => (y - 184 + k.drop * smooth(0.5, 9, z)) * Math.cos(foot) - z * Math.sin(foot));
+      const knee = floor + 5.6 + (k.legRoom[143] || 0), ankle = floor + Math.max(3.4 + (k.legRoom[180] || 0), ...top.map((v) => v + 0.5));
+      b = -Math.PI / 2 - Math.asin(clamp((ankle - knee) / shin, -0.5, 0.5));
+      hip = new Vec(0, knee + thigh * Math.cos(a), 6 - thigh * Math.sin(a));
+    }
+    const tip = turn(-lean), qa = turn(a), qb = turn(b), back = tip.clone().invert();
+    seat.copy(hip).sub(new Vec(0, H.y - hips.y, H.z - hips.z).applyQuaternion(tip)).sub(hips);
+    out.hips.copy(tip);
+    for (const n of ["L", "R"]) {
+      out["leg" + n].copy(back).multiply(qa);
+      out["shin" + n].copy(turn(b - a));
+      out["foot" + n].copy(qb).invert().multiply(turn(foot));
+      out["knee" + n].slerp(out["shin" + n], 0.5);
+    }
+    out.chest.copy(euler(crouch ? 0.3 : 0.02, 0, 0));
+    out.head.copy(crouch ? euler(-0.5, 0.1, 0.1) : euler(0.02, 0.08, 0.06));
+    // A place in the room, as her arms have it, from her chest.
+    const upright = tip.clone().multiply(out.chest).invert(), from = chest.clone().sub(hips).applyQuaternion(tip).add(hips).add(seat);
+    const seen = (x, y, z) => {
+      const p = new Vec(x, y, z).sub(from).applyQuaternion(upright).add(chest);
+      return [p.x, SOLE - p.y, p.z];
+    };
+    const kneeAt = [hip.y - thigh * Math.cos(a), hip.z + thigh * Math.sin(a)], before = (...ys) => Math.max(...ys.map((y) => k.extent(y)[1]));
+    for (const s of [1, -1]) {
+      const how = full[s];
+      if (how === "hang") reach(s, seen(k.extent(98)[0] + 9, Math.max(floor + 40, hip.y + 8), 5), [40, 74, -10], [0.12, 1, 0.1]);
+      else if (how === "up") reach(s, [Math.max(20, k.extent(72)[0] + 6), 63, 15], [27, 78, -5], [-0.12, -0.35, 1]);
+      else if (how === "both") reach(s, [4.4, crouch ? 66 : 76, crouch ? before(66, 72) + 9 : before(72, 78, 84) + 7], [30, 74, 0], [-0.75, 0.1, 0.6]);
+      else if (crouch) reach(s, seen(5, kneeAt[0] + 8.5 + (s < 0 ? 2.4 : 0), kneeAt[1] - 1), [34, 70, 12], [-0.95, 0.1, 0.25]);
+      else reach(s, [6.4, 93, before(94) + (s < 0 ? 5 : 3.4)], [36, 70, -8], [-0.6, 0.75, 0.1]);
+    }
+    return { turns: out, seat, calf: crouch ? [0, 0] : [13 + (k.legRoom[155] || 0), 15 + lift * 1.1], short: chest.y - from.y };
+  }
 }
 
 export { BUILDS, Figure, WAIST };

@@ -163,7 +163,7 @@ export const skull = (y) => [SK_A(y), SK_F(y), SK_B(y)];
 // --------------------------------------------------------------------------
 // Joints
 // --------------------------------------------------------------------------
-export const BONES = ["hips", "chest", "head", "armL", "foreL", "handL", "armR", "foreR", "handR", "legL", "shinL", "footL", "legR", "shinR", "footR"];
+export const BONES = ["hips", "chest", "head", "armL", "foreL", "handL", "armR", "foreR", "handR", "legL", "shinL", "footL", "legR", "shinR", "footR", "kneeL", "kneeR"];
 const B = Object.fromEntries(BONES.map((n, i) => [n, i]));
 export const sideName = (side) => (side > 0 ? "L" : "R");
 
@@ -188,6 +188,7 @@ export function makeSkeleton(fig) {
     put("leg" + n, "hips", m(j.hip));
     put("shin" + n, "leg" + n, m(j.knee));
     put("foot" + n, "shin" + n, m(j.ankle));
+    put("knee" + n, "leg" + n, m(j.knee)); // (goes half as far as her shin: see Cut.skin)
   }
   by.hips.updateMatrixWorld(true);
   return { skeleton: new THREE.Skeleton(bones), by, at };
@@ -227,8 +228,8 @@ export function surface(nu, nv, at, { wrap = true, weights = null, sway = null, 
     T.set(uv ? uv(i, j, p) : [i / (nu - 1), j / (nv - 1)], k * 2);
     if (weights) {
       const w = weights(i, j, p);
-      SI.set([w[0], w[2], 0, 0], k * 4);
-      SW.set([w[1], w[3], 0, 0], k * 4);
+      SI.set([w[0], w[2], w[4] || 0, w[6] || 0], k * 4);
+      SW.set([w[1], w[3], w[5] || 0, w[7] || 0], k * 4);
     }
     if (sway) S[k] = sway(i, j, p);
   }
@@ -292,7 +293,7 @@ export function sweep(path, w, h = w, { segs = 10, steps = 14, across = null, we
   return surface(segs + 1, nv, (i, j) => {
     const a = (i / segs) * TAU, [p, x, y, rw, rh] = rows[j], c = Math.cos(a) * rw, s = Math.sin(a) * rh;
     return [p.x + x.x * c + y.x * s, p.y + x.y * c + y.y * s, p.z + x.z * c + y.z * s];
-  }, { weights: weights && ((i, j) => weights(rows[j][0].y, rows[j][5])), sway: sway && ((i, j) => sway(rows[j][5], rows[j][0])) });
+  }, { weights: weights && ((i, j) => weights(rows[j][0].y, rows[j][5], rows[j][0])), sway: sway && ((i, j) => sway(rows[j][5], rows[j][0])) });
 }
 
 // A ball, or an egg: round [x, y, z], r = radius or [rx, ry, rz].
@@ -346,11 +347,12 @@ export function merge(list) {
 // Cloth
 // --------------------------------------------------------------------------
 // Loose things lag behind when she turns, and fly out when she twirls.
-export const flow = { uLag: { value: 0 }, uFlare: { value: 0 }, uTime: { value: 0 }, uWind: { value: 0 } };
+export const flow = { uLag: { value: 0 }, uFlare: { value: 0 }, uTime: { value: 0 }, uWind: { value: 0 },
+  uFloor: { value: -1e4 }, uCalf: { value: new THREE.Vector2() } }; // the floor, when she is low enough for her skirts to lie on it, and how high her calves and her heels are over it
 function loosen(material) {
   material.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, flow);
-    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute float aSway; uniform float uLag, uFlare, uTime, uWind;")
+    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute float aSway; uniform float uLag, uFlare, uTime, uWind, uFloor; uniform vec2 uCalf;")
       .replace("#include <begin_vertex>", `#include <begin_vertex>
         if (aSway > 0.0) {
           float k = aSway * aSway, a = uLag * k, f = 1.0 + uFlare * k * 0.75;
@@ -358,7 +360,22 @@ function loosen(material) {
           transformed.y += uFlare * k * 13.0;
           float n = sin(uTime * 2.1 + position.y * 0.05 + position.x * 0.09) + 0.5 * sin(uTime * 3.7 + position.z * 0.13);
           transformed.xz += vec2(uWind * k * (3.0 + n * 1.6), n * uWind * k * 1.3);
-        }`);
+        }`)
+      .replace("#include <skinning_vertex>", `#include <skinning_vertex>
+        #ifdef USE_SKINNING
+        { // cloth that is too long lies about her in folds, and over her calves
+          float g = uFloor + 0.15;
+          if (aSway > 0.0) g += mix(uCalf.x, uCalf.y, 1.0 - smoothstep(-34.0, -24.0, transformed.z)) * (1.0 - smoothstep(9.0, 19.0, abs(transformed.x))) * smoothstep(-70.0, -52.0, transformed.z) * (1.0 - smoothstep(-4.0, 10.0, transformed.z));
+          float d = g - transformed.y;
+          if (d > 0.0) {
+            vec2 way = transformed.xz + vec2(0.0, 6.0);
+            float far = max(length(way), 0.01), turn = atan(way.x, way.y);
+            if (aSway > 0.0) transformed.xz += (way / far) * d * 0.55;
+            transformed.y = g + (aSway > 0.0 ? min(d, 8.0) * 0.12 * (1.0 + sin(turn * 11.0 + d * 0.12)) : 0.0);
+            ${s.vertexShader.includes("#include <normal_vertex>") ? "vNormal = normalize(mix(vNormal, normalize(normalMatrix * vec3(0.25 * cos(turn * 11.0 + d * 0.12), 1.0, 0.0)), aSway > 0.0 ? min(1.0, d / 5.0) : 0.0));" : ""}
+          }
+        }
+        #endif`);
   };
   material.customProgramCacheKey = () => "loose";
   return material;
@@ -471,8 +488,9 @@ const BINS = 240;
 // The cutting table.  One garment after another is made on it, from the skin
 // out, and each makes room for what is already there.
 export class Cut {
-  constructor(fig, rig, { drop = 0 } = {}) {
-    Object.assign(this, { fig, rig, drop });
+  // low: whether she is "Crouching" or "Kneeling", which skirts are cut for.
+  constructor(fig, rig, { drop = 0, low = null } = {}) {
+    Object.assign(this, { fig, rig, drop, low });
     this.group = new THREE.Group();
     this.room = new Map(); // height -> how far out the clothes come, all round
     this.armRoom = [];
@@ -499,6 +517,7 @@ export class Cut {
     return mesh;
   }
   skin(geo, mat, shadow = true) {
+    if (this.low) this.#knees(geo);
     const m = new THREE.SkinnedMesh(geo, mat);
     m.bind(this.rig.skeleton, new THREE.Matrix4());
     if (mat.alphaTest || geo.attributes.aSway) m.customDepthMaterial = loosen(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: mat.map, alphaTest: mat.alphaTest }));
@@ -506,6 +525,30 @@ export class Cut {
     m.castShadow = shadow;
     return m;
   }
+  // A knee that is bent double needs a joint between her thigh and her shin, or
+  // it would go flat; and the tops of her thighs stay with her seat.
+  #knees(geo) {
+    const I = geo.attributes.skinIndex?.array, W = geo.attributes.skinWeight?.array, P = geo.attributes.position.array;
+    if (I) for (let i = 0; i < I.length; i += 4) for (const n of ["L", "R"]) {
+      if (I[i] !== B["leg" + n] || I[i + 1] !== B["shin" + n] || W[i + 2]) continue;
+      const h = W[i + 1];
+      I[i + 2] = B["knee" + n];
+      W.set([(1 - h) ** 2, h * h, 2 * h * (1 - h)], i);
+      const top = this.low === "Crouching" ? 1 - smooth(98, 112, SOLE - P[(i / 4) * 3 + 1]) : 0;
+      if (!top) continue;
+      I[i + 3] = B.hips;
+      W[i] -= top;
+      W[i + 3] = top;
+    }
+  }
+  // What moves a skirt at [x, y, z].  It goes with her hips; but when she is low
+  // the front lies along her thighs, and the back hangs from her seat.
+  skirtWeights = (x, y, z) => {
+    const w = torsoWeights(y);
+    if (!this.low || y < 88) return w;
+    const on = smooth(88, 106, y) * smooth(-0.55, 0.35, z / (Math.hypot(x, z) || 1)), h = this.low === "Crouching" ? smooth(136, 150, y) : 0, n = sideName(x); // (her legs move as one)
+    return [B.hips, 1 - on, B["leg" + n], on * (1 - h) ** 2, B["knee" + n], on * 2 * h * (1 - h), B["shin" + n], on * h * h];
+  };
   // Something stiff that goes where a joint goes.
   fix(geo, mat, bone) {
     const m = this.#add(new THREE.Mesh(geo, mat)), at = this.rig.at[bone];
@@ -520,6 +563,10 @@ export class Cut {
     const m = this.#add(new THREE.Mesh(geo, mat));
     this.held.push([m, side]);
     return m;
+  }
+  // How far below her hand the things it holds come.
+  bottom(side) {
+    return Math.min(0, ...this.held.filter(([, s]) => s === side).map(([m]) => (m.geometry.computeBoundingBox(), m.geometry.boundingBox.min.y)));
   }
   // The material for something stiff with a picture or a pattern on it.
   baked(geo, nu, nv, paint, stuff) {
@@ -623,10 +670,25 @@ export class Cut {
       return [x * (1 - inn / l), y - up, z * (1 - inn / l)];
     }));
     const all = [...rows, ...tail], loose = sway ?? (y1 > CROTCH + 4 && !close ? (y) => clamp((y - belt - 8) / Math.max(30, y1 - belt - 8), 0, 1) : null);
-    const geo = surface(n, all.length, (i, j) => all[j][i], { weights: (i, j) => torsoWeights(all[j][i][1]), sway: loose && ((i, j) => loose(all[j][i][1])), flip: false });
+    if (this.low && !close) for (const line of all) for (const p of line) this.drape(p);
+    const geo = surface(n, all.length, (i, j) => all[j][i], { weights: (i, j) => (close ? torsoWeights(all[j][i][1]) : this.skirtWeights(...all[j][i])), sway: loose && ((i, j) => loose(all[j][i][1])), flip: false });
     const sewn = (x, y, z, s, t) => (cut && cut(x, y, z, t) ? CLEAR : paint(x, y, z, s, t));
     sewn.size = paint.size;
     return this.dress(geo, n, all.length, sewn, stuff, { look, sharp });
+  }
+  // When she crouches, cloth along her thighs lies on them, and what is left over
+  // hangs at their sides.  Moves the point p, and gives it back.
+  drape(p) {
+    const [x, y, z] = p, on = smooth(92, 112, y);
+    if (!on || this.low !== "Crouching") return p;
+    const room = 1.2 + (this.legRoom[Math.round(y)] || 0), [a, f] = this.fig.lower(Math.min(y, 188)), wide = Math.max(0, Math.abs(x) - a - room), high = Math.max(0, z - f - room);
+    if (z < 0) p[2] = z - Math.min(0, z + this.fig.lower(100)[2] + room + 1.5) * 0.6 + 0.37 * Math.min(32, Math.max(0, y - 100)) * smooth(0, 0.6, -z / Math.hypot(x, z)); // (straight down behind her)
+    p[0] -= Math.sign(x) * wide * 0.65 * on;
+    // Between the front and the back it ends up beside the widest part of her.
+    const part = smooth(-0.75, 0.35, z / (Math.hypot(x, z) || 1)), most = this.fig.lower(100)[0] + 2.8 + Math.max(0, ...this.legRoom.slice(97, 125).filter(Boolean));
+    p[0] += Math.sign(x) * Math.max(0, most - Math.abs(p[0])) * Math.min(1, 6 * part * (1 - part)) * on;
+    p[2] -= (high * 0.8 + wide * 0.7 * smooth(0, 0.3, z / (Math.hypot(x, z) || 1))) * on;
+    return p;
   }
   #fill(line) {
     const y = Math.round(line[0][1]), out = this.room.get(y) || new Float32Array(BINS);

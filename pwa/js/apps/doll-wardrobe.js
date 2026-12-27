@@ -944,12 +944,13 @@ const CUTS = {
       const n = 14 + j * 3, line = [];
       for (let i = 0; i <= 60; i++) {
         const t = (i / 60) * TAU, [a, f, b] = k.extent(y), c = cos(t);
-        line.push([(a + 0.4) * sin(t), y - 3.4 + 1.5 * cos(t * n * 0.5), ((c > 0 ? f : b) + 0.4) * c]);
+        line.push(k.drape([(a + 0.4) * sin(t), y - 3.4 + 1.5 * cos(t * n * 0.5), ((c > 0 ? f : b) + 0.4) * c]));
       }
-      k.skin(sweep(line, 0.5, undefined, { steps: 160, segs: 6, round: 0, weights: torsoWeights, sway: () => 0.3 + j * 0.24 }), material("metal", { color: c2 }));
+      k.skin(sweep(line, 0.5, undefined, { steps: 160, segs: 6, round: 0, weights: (y, v, p) => k.skirtWeights(p.x, y, p.z), sway: () => 0.3 + j * 0.24 }), material("metal", { color: c2 }));
       for (let i = 0; i < n; i++) {
         const t = ((i + 0.5 * j) / n) * TAU, [a, f, b] = k.extent(y), c = cos(t);
-        k.skin(ball([(a + 0.6) * sin(t), y - 0.4, ((c > 0 ? f : b) + 0.6) * c], 1.25, { segs: 10, steps: 8, weights: torsoWeights }), material("patent", { color: [0xe02838, 0xf0c040, 0x3a80e0, 0xe060a0][i % 4] })).geometry.attributes.aSway.array.fill(0.3 + j * 0.24);
+        const at = k.drape([(a + 0.6) * sin(t), y - 0.4, ((c > 0 ? f : b) + 0.6) * c]);
+        k.skin(ball(at, 1.25, { segs: 10, steps: 8, weights: () => k.skirtWeights(...at) }), material("patent", { color: [0xe02838, 0xf0c040, 0x3a80e0, 0xe060a0][i % 4] })).geometry.attributes.aSway.array.fill(0.3 + j * 0.24);
       }
     });
   },
@@ -1242,8 +1243,8 @@ function furHem(k, y, c, n, amp) {
   const [a, f, b] = k.extent(y - 1), fold = gathers(80, n, amp);
   k.skin(sweep(Array.from({ length: 97 }, (_, i) => {
     const t = (i / 96) * TAU, q = cos(t), w = fold(t > PI ? t - TAU : t, y) - amp;
-    return [(a + w) * sin(t), y - 0.5, ((q > 0 ? f : b) + w) * q];
-  }), 1.9, 2.1, { steps: 150, segs: 9, round: 0, weights: torsoWeights, sway: () => 1 }), material("fur", { color: c }));
+    return k.drape([(a + w) * sin(t), y - 0.5, ((q > 0 ? f : b) + w) * q]);
+  }), 1.9, 2.1, { steps: 150, segs: 9, round: 0, weights: (y, v, p) => k.skirtWeights(p.x, y, p.z), sway: () => 1 }), material("fur", { color: c }));
 }
 // The things several names share
 const SAME = { plaintee: "tee", printtee: "tee", croptee: "tee", crophoodie: "hoodie", croptank: "tank", camitop: "tank", blazer: "jacket", shorts: "jeans", trench: "coat", woolcoat: "coat", bathrobe: "coat", pjshorts: "trousers", pjlegs: "trousers", slacks: "trousers", track: "trousers", cargo: "trousers",
@@ -1577,6 +1578,14 @@ export function wear(k, look, makeHair) {
     }
   }
   for (const s of ["swim", "legs", "shoes", "warmers"]) on(s);
+  // Crouching in a skirt, she has shorts on under it: dark ones, or under a long
+  // one its own colour, in case they show through where it folds.
+  const skirt = w.bottom || (DRESSES.has(w.top) && w.top);
+  if (k.low === "Crouching" && skirt && !w.swim && !LEGS.has(CLOTHES[skirt].cut) && CLOTHES[skirt].cut !== "onesie") {
+    const c = longSkirt({ [CLOTHES[skirt].slot]: skirt }) ? hex(colours(look, skirt)[0]) : 0x2a2a34;
+    k.start("under", c, c, null);
+    k.trousers({ y0: 82, y1: 113, paint: plain(c), ease: 0.25 });
+  }
   const tucked = w.bottom && w.top && TUCKED.has(CLOTHES[w.top].cut);
   for (const s of tucked ? ["top", "bottom"] : ["bottom", "top"]) {
     k.tucked = tucked && s === "top";

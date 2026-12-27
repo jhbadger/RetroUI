@@ -2,7 +2,7 @@
 // she can be.
 import { Reflector } from "../../vendor/three/Reflector.js";
 import { Cut, Figure, SOLE, TAU, THREE, V, clamp, flow, lerp, makeSkeleton, smooth } from "./doll-kit.js";
-import { makeBody, makeHair, poseOf } from "./doll-figure.js";
+import { LOW, makeBody, makeHair, poseOf } from "./doll-figure.js";
 import { Idle } from "./doll-idle.js";
 import { heelOf, holding, longSkirt, makeupOf, wear } from "./doll-wardrobe.js";
 
@@ -15,7 +15,7 @@ export const PLACES = ["Fitting room", "Beach", "Café", "Bedroom", "Church", "S
 class Doll {
   constructor(look) {
     const fig = new Figure({ build: look.build, sizes: look.sizes }), rig = makeSkeleton(fig), [drop, sole] = heelOf(look.wear), full = holding(look.wear);
-    this.k = new Cut(fig, rig, { drop });
+    this.k = new Cut(fig, rig, { drop, low: LOW.includes(look.pose) && look.pose });
     wear(this.k, look, makeHair);
     const fists = Object.keys(full).filter((s) => full[s] !== "both").map(Number);
     if (["Moe moe kyun"].includes(look.pose)) for (const s of [1, -1]) if (!full[s]) fists.push(s);
@@ -24,14 +24,26 @@ class Doll {
     this.root = new THREE.Group();
     this.root.add(this.k.group, rig.by.hips);
     this.lift = drop + sole;
-    this.pose = poseOf(look.pose, this.k, { full, longSkirt: longSkirt(look.wear) });
+    const { turns, seat, calf = [0, 0], short = 0 } = poseOf(look.pose, this.k, { full, longSkirt: longSkirt(look.wear), lift: this.lift });
+    Object.assign(this, { pose: turns, seat, calf, short, low: this.k.low });
     this.rig = rig;
     this.drop = drop;
     this.waves = look.pose === "Wave" && !full[-1];
     this.room = Idle.room(this.k);
-    this.twoFeet = !this.pose.legR.angleTo(this.pose.legL);
+    this.twoFeet = !this.low && !this.pose.legR.angleTo(this.pose.legL);
     const { wrist: w, elbow: e } = fig.joints, d = new THREE.Vector3(w[0] - e[0], e[1] - w[1], w[2] - e[2]).normalize().multiplyScalar(6);
     this.palm = { 1: d, "-1": d.clone().setX(-d.x) };
+  }
+  // How low her feet and knees come, on their way from one pose to another.
+  lowest() {
+    const { by, at } = this.rig, out = [];
+    by.hips.updateWorldMatrix(true, true);
+    const low = (bone, y, z) => out.push(this.root.worldToLocal(by[bone].localToWorld(new THREE.Vector3(0, y, z))).y);
+    for (const n of ["L", "R"]) {
+      for (const z of [-4, 13]) low("foot" + n, -this.lift - at["foot" + n].y, z);
+      out.push(this.root.worldToLocal(by["shin" + n].getWorldPosition(new THREE.Vector3())).y - 5.6);
+    }
+    return Math.min(...out);
   }
   place() { // what she holds goes where her hands are
     const at = (side, inPalm) => (inPalm ? this.palm[side].clone() : new THREE.Vector3()).applyMatrix4(this.rig.by[side > 0 ? "handL" : "handR"].matrixWorld);
@@ -40,6 +52,7 @@ class Doll {
     for (const [m, side] of this.k.held) {
       const how = this.full[side], p = how === "both" ? at(1, true).add(at(-1, true)).multiplyScalar(0.5) : at(side, how === "up");
       this.root.worldToLocal(p);
+      if (this.low && how === "hang") p.y = max(p.y, -this.lift - this.k.bottom(side)); // it stands on the floor
       m.position.copy(p);
       if (this.k.lean) m.rotation.set(this.k.lean[1], 0, this.k.lean[0]);
     }
@@ -116,7 +129,7 @@ export class Stage {
   #aim(w = this.w, h = this.h) {
     const c = this.camera, z = this.zoom;
     c.aspect = w / h;
-    const t = Math.tan((c.fov * PI) / 360), tall = this.tall || 214, d = max((tall * 0.545) / t, 62 / t / c.aspect) / z, mid = lerp(tall * 0.485, 168 + this.lift, smooth(1, 2.6, z)) + this.up;
+    const t = Math.tan((c.fov * PI) / 360), short = this.short || 0, tall = (this.tall || 214) - short * 0.85, d = max((tall * 0.545) / t, 62 / t / c.aspect) / z, mid = lerp(tall * 0.485, 168 + this.lift - short, smooth(1, 2.6, z)) + this.up;
     c.position.set(0, mid + d * sin(this.tilt) + 10 / z, d * cos(this.tilt));
     c.near = max(10, d - 260);
     c.far = d + 2600;
@@ -128,6 +141,9 @@ export class Stage {
   dress(look) {
     const old = this.doll, next = new Doll(look);
     this.from = this.posed;
+    this.seatFrom = this.seat;
+    this.shortFrom = this.short || 0;
+    this.rising = !!(old?.low || next.low); // (her feet don't stay where they are)
     this.melt = old && !this.calm ? 0 : 1;
     old?.dispose();
     this.doll = next;
@@ -147,6 +163,11 @@ export class Stage {
       else b.quaternion.copy(to);
     }
     this.posed = Object.fromEntries(Object.entries(d.rig.by).map(([n, b]) => [n, b.quaternion.clone()]));
+    this.seat = e < 1 && this.seatFrom ? this.seatFrom.clone().lerp(d.seat, e) : d.seat.clone();
+    this.short = e < 1 ? lerp(this.shortFrom, d.short, e) : d.short;
+    if (d.low || (this.rising && e < 1)) this.idle.legs = 0;
+    d.rig.by.hips.position.copy(d.rig.at.hips).add(this.seat);
+    if (this.rising && e < 1) d.rig.by.hips.position.y += max(0, -d.lift - d.lowest());
     if (idle) this.idle.apply(d);
     const breath = sin(t * 1.5) * idle;
     d.rig.by.chest.rotateX(-0.006 * breath);
@@ -155,6 +176,8 @@ export class Stage {
     d.rig.by.head.rotateY(0.035 * sin(t * 0.43) * idle);
     this.lift = e < 1 ? lerp(this.lift, d.lift, 0.25) : d.lift;
     d.root.position.y = this.lift;
+    flow.uFloor.value = d.low ? -this.lift : -1e4;
+    flow.uCalf.value.set(...d.calf).multiplyScalar(e);
     d.place();
   }
 

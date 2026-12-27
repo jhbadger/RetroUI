@@ -82,7 +82,6 @@ export class Idle {
   apply(doll) {
     const { by, at } = doll.rig, { turn = 0, nod = 0, lean = 0, twist = 0, bend = 0, heel = 0, toes = 0, wave = 0 } = this.m, [most, tip] = doll.room, w = this.on * this.legs;
     const over = most * w, roll = tip * w, hips = by.hips;
-    hips.position.copy(at.hips);
     by.chest.rotateZ(-1.5 * roll - 0.004 * (over - roll * 65));
     by.chest.rotateX(bend);
     by.chest.rotateY(twist);
@@ -93,7 +92,7 @@ export class Idle {
       const a = by.armR.quaternion, f = by.foreR.quaternion;
       f.premultiply(a).premultiply(new Q().setFromAxisAngle(Z, wave)).premultiply(a.clone().invert());
     }
-    if (abs(over) < 1e-4 && !heel && !toes) return;
+    if (doll.low || (abs(over) < 1e-4 && !heel && !toes)) return;
 
     // Her feet stay where they are, so her legs follow from where her hips go.
     const tipped = new Q().setFromAxisAngle(Z, roll), free = this.on > 0 ? -1 : 1, flat = 1 - clamp(doll.drop / 16, 0, 1);

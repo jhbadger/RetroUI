@@ -76,7 +76,8 @@ it, visitors keep the old files.  (`serve.py` does this by itself.)
 * The Fitting Room has no Python twin.  It is a paper doll as a solid figure, with
   the wardrobe, Style and occasions of the separate fitting-room program.  It
   needs WebGL.  Her bust, waist, hips and rear can be adjusted, and her clothes are cut
-  to fit.  You can draw patterns of your own for her clothes, or make them from
+  to fit.  She can crouch or kneel as well as stand, and her skirts fold or lie on the
+  floor as she does.  You can draw patterns of your own for her clothes, or make them from
   pictures by Paint or Easel (My patterns, or New Pattern in the dye pot).  She shifts
   her weight and looks about while she waits, unless the system asks for less motion.
   Underwear is all lined and opaque.  Everything about her is made in code: there are no models or
