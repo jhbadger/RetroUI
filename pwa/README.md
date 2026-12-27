@@ -42,7 +42,7 @@ it, visitors keep the old files.  (`serve.py` does this by itself.)
 * The Terminal is a small shell for the desktop's disk, with a JavaScript
   console.  It can't reach the computer it runs on, or start its programs.
   `emacs file.js` (or `edit`) opens a small editor with Emacs keys and coloured
-  JavaScript; C-h in it lists the keys.  `obc file.mod` turns a program in Oberon into
+  JavaScript and Oberon; C-h in it lists the keys.  `obc file.mod` turns a program in Oberon into
   a JavaScript one: see Oberon, below.
 * NeoGenera is a Lisp system with its own windows: a Listener, an editor, documentation,
   demos and games (Keys, in its Help menu, lists what a keyboard, a mouse and a finger can
@@ -270,7 +270,9 @@ the browser: the same Oberon, made into JavaScript instead of C.
 A program that draws its own screen gets the whole window, with keys and the mouse; ^C three
 times, or Send Interrupt in the Shell menu, stops one that does not stop by itself.  `run ide.mod`
 is an editor for Oberon that compiles and runs what is in it (F9).  Opening a `.mod` file in
-Files runs it.  The JavaScript needs the Terminal, whose library it uses.
+Files runs it.  `emacs file.mod` colours Oberon and indents it: Enter and Tab put a line where it
+belongs, going in as far as the rest of the file does, and END, ELSE and the like move back
+as they are typed.  The JavaScript needs the Terminal, whose library it uses.
 
 `obc -c` makes a program that checks its ARRAYs: without it, writing outside one does nothing,
 and reading there gives nonsense or stops the program.  Errors name the line of the Oberon.

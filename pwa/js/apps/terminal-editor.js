@@ -2,6 +2,7 @@
 // lines; a hidden text box takes the typing, so that phones, dead keys and
 // input methods work.
 import { clamp, h } from "../ui.js";
+import * as oberon from "./terminal-oberon.js";
 
 // --------------------------------------------------------------------------
 // Coloured JavaScript
@@ -114,7 +115,7 @@ Some browsers keep C-n, C-t and C-w for themselves, except on a Mac or when the
 desktop is installed: use the arrow keys and Edit > Copy there.
 
 Press q to go back to your file.`;
-const TAB = 8, OPEN = "([{", CLOSE = ")]}";
+const TAB = 8, kindOf = (name) => (/\.(js|mjs|cjs|json|ts|jsx)$/i.test(name) ? "JavaScript" : /\.(mod|ob2|obn)$/i.test(name) ? "Oberon" : "Text"), OPEN = "([{", CLOSE = ")]}";
 const isWord = (c) => c !== undefined && /[\p{L}\p{N}_]/u.test(c);
 const SHIFTED = { Comma: ",<", Period: ".>", Slash: "/?", Semicolon: ";:", Digit5: "5%", Minus: "-_" };
 
@@ -170,7 +171,7 @@ export function editor(host, file, line = 0) {
   const measure = () => {
     starts = [0];
     for (let i = buf.indexOf("\n"); i >= 0; i = buf.indexOf("\n", i + 1)) starts.push(i + 1);
-    tints = kind === "JavaScript" && buf.length < 400000 ? colours(buf) : [];
+    tints = buf.length > 400000 ? [] : kind === "JavaScript" ? colours(buf) : kind === "Oberon" ? oberon.colours(buf) : [];
   };
   // Every change goes through here, so that it can be undone.
   function replace(a, b, text, join = false) {
@@ -229,7 +230,7 @@ export function editor(host, file, line = 0) {
       }
       return null;
     };
-    if (kind !== "JavaScript") return null;
+    if (kind !== "JavaScript" && kind !== "Oberon") return null;
     const o = OPEN.indexOf(buf[pt] || " "), c = CLOSE.indexOf(buf[pt - 1] || " ");
     if (o >= 0 && !tint(pt)) return go(pt, OPEN[o], CLOSE[o], 1);
     return c >= 0 && !tint(pt - 1) ? go(pt - 1, CLOSE[c], OPEN[c], -1) : null;
@@ -368,13 +369,14 @@ export function editor(host, file, line = 0) {
     active = false;
   };
 
-  // ---- JavaScript's shape
+  // ---- the shape of a program
   const strip = (r) => { // a line without its comments and strings
     let s = "";
     for (let i = starts[r]; i < endOf(r); i++) s += "csr".includes(tint(i) || "-") ? " " : buf[i];
     return s;
   };
   function indentFor(r) {
+    if (kind === "Oberon") return oberon.indents(buf, r, r, TAB)[0];
     if (kind !== "JavaScript" || (r > 0 && ["s", "c"].includes(tint(starts[r] - 1)) && tint(starts[r]) === tint(starts[r] - 1) && !/^\s*\/\//.test(lineText(r - 1)) && !/^\s*["']/.test(lineText(r)))) return null;
     let p = r - 1;
     while (p >= 0 && !lineText(p).trim()) p--;
@@ -388,8 +390,7 @@ export function editor(host, file, line = 0) {
     if (/^\s*[)\]}]/.test(strip(r))) n -= 2;
     return Math.max(0, n);
   }
-  function indent(r) {
-    const n = indentFor(r);
+  function indent(r, n = indentFor(r)) {
     if (n === null) return false;
     const a = starts[r], old = /^[ \t]*/.exec(lineText(r))[0], keepAt = pt - a - old.length;
     if (old !== " ".repeat(n)) {
@@ -399,6 +400,8 @@ export function editor(host, file, line = 0) {
     } else if (keepAt < 0 && pt >= a) pt = a + n;
     return true;
   }
+  // Oberon's END, ELSE and so on go back to where they belong once they are there: when ONLY that was typed, or the line is left
+  const settle = (only) => kind === "Oberon" && !helpOn && (only ? oberon.MOVERS : oberon.MOVED).test(only ? buf.slice(starts[rowOf(pt)], pt) : lineText(rowOf(pt))) && indent(rowOf(pt));
   const eachLine = (fn) => {
     const [a, b] = region() || [pt, pt], r0 = rowOf(a), r1 = rowOf(Math.max(a, b - (b > a && buf[b - 1] === "\n" ? 1 : 0)));
     together(() => {
@@ -406,6 +409,7 @@ export function editor(host, file, line = 0) {
     });
   };
   function comment() {
+    if (kind === "Oberon") return enclose();
     const lead = kind === "JavaScript" ? "// " : "# ", bare = lead.trim(), [a, b] = region() || [pt, pt], r0 = rowOf(a), r1 = rowOf(Math.max(a, b - 1)), some = [];
     for (let r = r0; r <= r1; r++) if (lineText(r).trim()) some.push(r);
     const off = some.length && some.every((r) => lineText(r).trimStart().startsWith(bare)), col = Math.min(...some.map((r) => /^\s*/.exec(lineText(r))[0].length));
@@ -420,6 +424,24 @@ export function editor(host, file, line = 0) {
       }
     });
     pt = clamp(here + moved, 0, buf.length);
+    active = false;
+  }
+  function enclose() { // each line in (* and *), or out of them
+    const [a, b] = region() || [pt, pt], r0 = rowOf(a), r1 = rowOf(Math.max(a, b - 1)), some = [];
+    for (let r = r0; r <= r1; r++) if (lineText(r).trim()) some.push(r);
+    if (!some.length) {
+      typeIn("(*  *)");
+      pt -= 3;
+      return;
+    }
+    const inside = /^(\s*)\(\* ?(.*?) ?\*\)(\s*)$/, off = some.every((r) => inside.test(lineText(r))), row = rowOf(pt);
+    together(() => {
+      for (const r of some) {
+        const s = lineText(r), m = inside.exec(s);
+        replace(starts[r], endOf(r), off ? m[1] + m[2] + m[3] : s.replace(/^(\s*)(.*?)(\s*)$/, "$1(* $2 *)"));
+      }
+    });
+    pt = endOf(row);
     active = false;
   }
   const recase = (fn) => {
@@ -529,7 +551,7 @@ export function editor(host, file, line = 0) {
     time = f.time;
     crlf = /\r\n/.test(f.text || "");
     buf = saved = (f.text ?? "").replace(/\r\n/g, "\n");
-    kind = /\.(js|mjs|cjs|json|ts|jsx)$/i.test(name) ? "JavaScript" : "Text";
+    kind = kindOf(name);
     pt = top = left = 0;
     [mark, active, undos, redos] = [null, false, [], []];
     measure();
@@ -558,7 +580,7 @@ export function editor(host, file, line = 0) {
       const f = host.locate(s), go = async () => {
         const was = [name, kind];
         name = f.name;
-        kind = /\.(js|mjs|cjs|json|ts|jsx)$/i.test(name) ? "JavaScript" : "Text";
+        kind = kindOf(name);
         measure();
         try {
           ok(await write(f.path));
@@ -639,6 +661,7 @@ export function editor(host, file, line = 0) {
     "C-l": () => (top = Math.max(0, rowOf(pt) - (rows >> 1))),
     RET: () => together(() => times(() => {
       const r = rowOf(pt);
+      if (!region()) settle();
       // no spaces are left behind on an empty line
       if (!region() && pt === endOf(r) && lineText(r) && !lineText(r).trim() && !helpOn) replace(starts[r], pt, "");
       typeIn("\n");
@@ -650,9 +673,14 @@ export function editor(host, file, line = 0) {
       pt = p;
     },
     TAB: () => {
-      if (kind !== "JavaScript") return typeIn(" ".repeat(2 - (column(pt) % 2)));
+      if (kind !== "JavaScript" && kind !== "Oberon") return typeIn(" ".repeat(2 - (column(pt) % 2)));
       const g = region();
-      eachLine((r) => indent(r));
+      let all = null; // (Oberon's lines are looked at once, all together)
+      eachLine((r, r0, r1) => {
+        if (g && !lineText(r).trim()) replace(starts[r], endOf(r), "");
+        else if (kind === "Oberon") indent(r, (all ??= oberon.indents(buf, r0, r1, TAB))[r - r0]);
+        else indent(r);
+      });
       if (g) active = false;
     },
     DEL: () => (region() ? (replace(...region(), ""), (active = false)) : times(() => replace(leftOf(pt), pt, ""))),
@@ -738,6 +766,7 @@ export function editor(host, file, line = 0) {
         if (fn) await fn();
         else if (ch && !k.includes(" ")) {
           times(() => typeIn(ch, true));
+          settle(true);
           if (CLOSE.includes(ch) && kind === "JavaScript" && lineText(rowOf(pt)).trim() === ch) indent(rowOf(pt));
         } else say(`${k} does nothing here (C-h shows the keys)`);
       }
@@ -829,7 +858,10 @@ export function editor(host, file, line = 0) {
     if (!s) return;
     try {
       if (mini && !mini.ask) press("", s.split(/\r?\n/)[0]);
-      else if (!mini) typeIn(s);
+      else if (!mini) {
+        typeIn(s);
+        settle(true); // (keyboards on a screen send whole words)
+      }
     } catch (e) {
       say(e.message);
     }
