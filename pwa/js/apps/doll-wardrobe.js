@@ -267,6 +267,25 @@ const strappy = (apex, top = -8, { at = 8.2, width = 0.8, back = 49, dip = 0 } =
   const ax = abs(x), edge = z > 0 ? apex + top + (dip * (1 - ax / 7) > 0 ? dip * (1 - ax / 7) : max(0, ax - 7) * 0.35) : back;
   return y < edge && (abs(ax - at) > width || y < 38);
 };
+// A cord lying on her: a string through [x, y, behind?] points, on what she has on.
+const cord = (k, pts, w, c) => k.skin(sweep(pts.map(([x, y, behind]) => {
+  const [a, , b] = k.fig.torso(y);
+  return [x, y, behind ? -b * sqrt(max(0, 1 - (x / a) ** 2)) - 0.45 : frontAt(k, x, y) + 0.15];
+}), w, 0.25, { steps: 60, segs: 8, round: 0, across: () => [1, 0, 0], weights: torsoWeights }), material("satin", { color: c }));
+// How far outside a shape on her front something is (less than 0 is inside it).
+// The shape is a ring of points, [out from the middle, down], the same on both
+// sides of her; it takes an angle round her, so that it fits whatever her size.
+const ROUND = 13.6;
+const within = (pts) => (t, y) => {
+  const x = abs(t) * ROUND;
+  let best = 1e9, inside = false;
+  pts.forEach(([ax, ay], i) => {
+    const [bx, by] = pts[(i + 1) % pts.length], dx = bx - ax, dy = by - ay, k = clamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy), 0, 1);
+    best = min(best, hypot(x - ax - k * dx, y - ay - k * dy));
+    if (ay > y !== by > y && x < ax + ((y - ay) / dy) * dx) inside = !inside;
+  });
+  return inside ? -best : best;
+};
 const strapless = (y0, dip = 0) => (x, y, z) => y < y0 + (z > 0 ? dip * max(0, 1 - abs(x) / 6) : 2.5);
 const gathers = (y0, n = 14, amp = 1.6, over = 30) => (t, y) => amp * clamp((y - y0) / over, 0, 1) * (sin(t * n + 0.6) + 0.35 * sin(t * floor(n * 2.3) + 1));
 const pleats = (y0, n = 28, amp = 1.7) => (t, y) => amp * clamp((y - y0) / 8, 0, 1) * (mod((t * n) / TAU, 1) - 0.5);
@@ -743,6 +762,47 @@ const CUTS = {
     const leg = (x, y, z) => y - 94 > (abs(x) < 1.4 ? 30 : 14 * sqrt(max(0, 1 - ((abs(x) - 1.2) / k.fig.lower(98)[0]) ** 2)) ** 1.1);
     k.hang({ y0: 87, y1: 105.4, close: true, sharp: 11, ease: 0.45, cling: 2, stuff: "satin", cut: leg, paint: bands(p, [87, 88.4, c2]) });
     for (const s of [1, -1]) k.bow([s * (k.extent(89)[0] + 0.3), 89.5, 0], 2.6, c1, c2, { dir: (s * PI) / 2, bone: "hips" });
+  },
+  // Two triangles on a halter, edged in a scalloped frill; a bow, and a little
+  // frill for a skirt, unless she has something on over it.  The third colour, between the two, is always white.
+  frillbikini(k, c1, c2, kind, name, look) {
+    const ax = k.fig.apex, p = k.main(stripes(c1, 0xffffff, 2.9, 0.5)), white = 0xffffff, [span] = k.fig.lower(98);
+    const cup = within([[8, ax - 9.6], [0, ax + 1], [0, ax + 5.6], [7, ax + 7.4], [13, ax + 6.4], [15, ax + 1], [12, ax - 5], [8.8, ax - 9.6]]);
+    const back = (y, t) => abs(t) > 1.1 && y > ax + 3.2 && y < ax + 5.8;
+    // (how far from an edge, e, and how far along it, a)
+    const frill = (e, a, wide) => {
+      const d = e + 1.1 * (1 - abs(sin(a)));
+      return d > wide ? CLEAR : d > wide - 0.55 || (d > wide - 1.45 && d < wide - 1.05) ? c2 : white;
+    };
+    k.hang({ y0: 36.6, y1: 69, sharp: 11, ease: 0.45, cling: 2, stuff: "satin", cut: (x, y, z, t) => !((z > 0 && cup(t, y) < 0) || back(y, t)), paint: over(p, (x, y, z, s, t) => (cup(t, y) >= 0 ? c2 : null)) });
+    k.hang({ y0: ax - 11, y1: ax + 11, sharp: 11, ease: 0.75, cling: 1.4, stuff: "cotton", roll: false, paint: (x, y, z, s, t) => {
+      const e = cup(t, y), u = abs(t) * ROUND;
+      if (z < 0 || e < -0.3 || (u < 8.6 && y < ax + 4)) return CLEAR;
+      return frill(e, atan2(y - ax, u - 7) * 7, 2.9);
+    } });
+    for (const s of [1, -1]) cord(k, [[8.1, ax - 8.6], [7.6, ax - 12], [6.9, 43], [6.1, 39.4], [5.4, 37.6], [4.6, 36.8, 1], [2.4, 36.8, 1], [0, 36.8, 1]].map(([x, y, b]) => [s * x, y, b]), 0.55, c2);
+    if (!BUTTONED.has(CLOTHES[look.wear.outer]?.cut)) k.bow([0, ax + 3, k.front(0, ax + 3) + 0.5], 4, c2, dark(c2, 0.15));
+    const leg = (x, y, z) => y - 94 > (abs(x) < 1.4 ? 30 : 14 * sqrt(max(0, 1 - ((abs(x) - 1.2) / span) ** 2)) ** 1.1);
+    k.hang({ y0: 86.4, y1: 105.4, close: true, sharp: 11, ease: 0.45, cling: 2, stuff: "satin", cut: leg, paint: bands(p, [86, 89, c2]) });
+    if (!look.wear.bottom) k.hang({ y0: 88.4, y1: 95.4, sharp: 11, ease: 0.6, cling: 0, flare: 0.36, belt: 88, stuff: "cotton", roll: false, fold: (t, y) => 0.45 * smooth(88.4, 94, y) * sin(t * 26), paint: (x, y, z, s, t) => frill(y - 88.4, t * 10, 6.2) });
+  },
+  // Two triangles on cords, with rings.  Its three stripes are the trim and two more.
+  ringbikini(k, c1, c2, kind, name, look) {
+    const ax = k.fig.apex, [span] = k.fig.lower(98), ringed = (...at) => (x, y) => [c2, 0xf4e018, 0xff4aa8].find((c, i) => y >= at[i] && y < at[i] + 2.3) ?? c1;
+    const top = k.main(ringed(ax - 5.2, ax - 0.8, ax + 3.6)), low = k.main(ringed(90.6, 94.8, 99));
+    const cup = within([[7.7, ax - 9], [1.2, ax + 5.4], [7, ax + 7.4], [14.2, ax + 5.6], [9.2, ax - 9]]), band = (y) => y > ax + 4.9 && y < ax + 6;
+    k.hang({ y0: 36.6, y1: 69, sharp: 11, ease: 0.45, cling: 2, stuff: "satin", cut: (x, y, z, t) => !(band(y) || (z > 0 && cup(t, y) < 0)), paint: over(top, (x, y, z, s, t) => (z > 0 && cup(t, y) < 0 ? null : c1)) });
+    for (const s of [1, -1]) cord(k, [[8.3, ax - 9.8], [8.3, ax - 13], [8.2, 43], [8, 40], [7.7, 38.9], [7.6, 38.9, 1], [7.9, 40, 1], [8, 44, 1], [8, 50, 1], [8, ax + 5.4, 1]].map(([x, y, b]) => [s * x, y, b]), 0.5, c1);
+    const waist = (x) => 88.4 - 2 * min(1, abs(x) / span) ** 2;
+    const leg = (x, y, z) => {
+      const q = min(1, max(0, abs(x) - 1.2) / (span * 0.87));
+      return y > waist(x) + 1.5 && abs(x) > 1.4 && y - 88.6 > (z > 0 ? 17.5 * (1 - q) ** 0.75 : 19 * sqrt(1 - q * q) ** 1.1);
+    };
+    k.hang({ y0: 86, y1: 105.4, close: true, sharp: 11, ease: 0.45, cling: 2, stuff: "satin", cut: (x, y, z) => y < waist(x) || leg(x, y, z), paint: over(low, (x, y) => (y < waist(x) + 1.1 ? c1 : null)) });
+    const white = material("plastic", { color: c1 }), hoop = (at) => sweep(Array.from({ length: 25 }, (_, i) => at(cos((i / 24) * TAU), sin((i / 24) * TAU))), 0.45, undefined, { steps: 40, segs: 8, round: 0, weights: torsoWeights });
+    k.skin(merge([1, -1].flatMap((s) => [
+      hoop((u, v) => [s * 8.3 + 1.35 * u, ax - 9 + 1.35 * v, k.front(s * 8.3 + 1.35 * u, ax - 9 + 1.35 * v) + 0.35]),
+      ...(look.wear.bottom ? [] : [hoop((u, v) => [s * (k.extent(88 + 2 * v)[0] + 0.5), 88 + 2 * v, 2 * u])])])), white);
   },
   // ---- dresses
   sundress(k, c1, c2, kind, name) {
@@ -1318,6 +1378,8 @@ swim
 w_navy|navy one-piece, white piping, low at the back|se|26356e f8f8f8|onepiece|2|80
 w_red|red halter one-piece, ruched, like a 1950s film star|be|d01c34 f8f4f0|haltersuit|3|95
 w_polka|yellow polka-dot bikini, just like in the song|cb|f8cc18 ffffff|bikini|2|60
+w_frill|mint striped halter bikini, a purple bow and scalloped frills|cb|6adcc8 5a3cb4|frillbikini|3|75
+w_rings|white string bikini, stripes of aqua, yellow and pink, white rings|bs|fbfbfb 30d8bc|ringbikini|2|65
 legs
 l_black|opaque black tights|ek|26222c 3a3440|tights|1|16
 l_white|white tights|c|f4f2f0 ffffff|tights|1|16
