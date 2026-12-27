@@ -746,9 +746,9 @@ export const $n = {
     if (o instanceof $D) return $dict(o);
     return o instanceof $S ? new $S(o) : o.copy();
   },
-  clear: (o) => {
+  clear: (o, ...a) => {
     if (Array.isArray(o)) o.length = 0;
-    else o.clear();
+    else o.clear(...a);
     return null;
   },
   join: (sep, it) => {
@@ -801,7 +801,7 @@ export const $n = {
   translate: (s, table, ...a) => {
     if (typeof s === "string") {
       let out = "";
-      for (const c of s) out += table.get(c, c);
+      for (const c of s) out += table.get(table.has(c) ? c : c.codePointAt(0), c); // (a table's keys are letters, or their numbers)
       return out;
     }
     if (!isBytes(s)) return s.translate(table, ...a);

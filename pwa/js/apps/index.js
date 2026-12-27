@@ -37,6 +37,10 @@ const KEYHAND = { plate: [[150, 176, 120], [74, 104, 84]], palette: { w: [255, 2
 const BOWERS = { plate: [[40, 150, 80], [20, 100, 50]], palette: { K: [0, 0, 0], W: [255, 255, 255], R: [200, 30, 40] }, rows: [
   "KKKKKKKKKK.......", "KWWWRRRWWK.......", "KWWWWRWWWK.......", "KWWWWRWWWK.......", "KWRWWRWKKKKKKKKKK", "KWWRRWWKWWWRRRWWK", "KWWWWWWKWWWWRWWWK", "KWRRWRRKWWWWRWWWK", "KWRRRRRKWRWWRWWWK",
   "KWWRRRWKWWRRWWWWK", "KWWWRWWKWWWWWWWWK", "KWWWWWWKWWWWRWWWK", "KKKKKKKKWWWRRRWWK", ".......KWWRRRRRWK", ".......KWWWRRRWWK", ".......KWWWWRWWWK", ".......KKKKKKKKKK"] };
+// Apple Blossom Village's: a blossom, on its stalk.
+const BLOSSOM = { plate: [[150, 206, 236], [96, 160, 206]], palette: { p: [236, 130, 170], P: [255, 222, 234], r: [232, 96, 140], g: [250, 196, 70], y: [255, 236, 140], d: [104, 74, 44], l: [110, 176, 84], L: [66, 128, 60] }, rows: [
+  "....................", "......ppp..ppp......", ".....pPPPppPPPp.....", ".....pPPPPPPPPp.....", "..ppppPPPrrPPPpppp..", ".pPPPPpPPrrPPpPPPPp.", ".pPPPPPprggrpPPPPPp.", ".pPPPPPrgyygrPPPPPp.", "..pPPrrgyyyygrrPPp..", "...pppprgyygrpppp...",
+  "...pPPPprggrpPPPp...", "..pPPPPPrPPrPPPPPp..", "..pPPPPrPppPrPPPPp..", "..pPPPPPPpdpPPPPPp..", "...pPPPPp.d.pPPPp.l.", "....pppp..d..pppllL.", "..........d...lllL..", "..........dd.lLLL...", "...........dddd.....", "...................."] };
 const IMAGES = [".png", ".gif", ".jpg", ".jpeg", ".webp", ".bmp", ".svg"];
 
 add("Office", "writer", "Writer", "writer", () => import("./writer.js"), { opens: [".html", ".htm", ".txt", ".md"], about: "A word processor with rulers, styles and pictures." });
@@ -70,6 +74,7 @@ add("Games", "mines", "Mines", "mines", () => import("./mines.js"), { about: "Cl
 add("Games", "jigsaw", "Jigsaw", "jigsaw", () => import("./jigsaw.js"), { opens: [".jigsaw"], about: "Turns a picture, or a page of a PDF, into a jigsaw puzzle." });
 add("Games", "grognard", "Grognard", COUNTER, () => import("./grognard.js"), { single: true, about: "Wargames with hexagons and counters: thirty-six scenarios to choose from." });
 add("Games", "penultimate", "Penultimate", CASTLE, () => import("./penultimate.js"), { single: true, about: "Wander the realm of Lord Canadian, and win back what Moosedain the Wicked stole." });
+add("Games", "appleblossom", "Apple Blossom Village", BLOSSOM, () => import("./appleblossom.js"), { single: true, about: "Farm, fish and fall in love in a village by the sea." });
 add("Games", "tilerpg", "TileRPG", TILES, () => import("./tilerpg.js"), { single: true, about: "Role-playing games of tiles: seventeen to choose from, from Arkham in 1925 to a summer in Greece." });
 add("Games", "blobber", "BlobberRPG", PASSAGE, () => import("./blobber.js"), { single: true, about: "Dungeons seen through the eyes of a party of six: seven games to choose from, from a haunted crypt to Port Valencia, Florida." });
 add("Games", "fittingroom", "Fitting Room", MIRRORS, () => import("./fittingroom.js"), { about: "A paper doll in the round: dress her, turn her, and take her somewhere." });

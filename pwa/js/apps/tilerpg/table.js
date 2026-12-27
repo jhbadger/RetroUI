@@ -1,4 +1,4 @@
-// The window of a role-playing game of tiles, for TileRPG and Penultimate: the map
+// The window of a role-playing game of tiles, for TileRPG, Penultimate and Apple Blossom: the map
 // and the sound, and everything round the map, which is what their TkShell is to them
 // in Python.
 import { Button, clamp, h, spring } from "../../ui.js";
@@ -170,8 +170,8 @@ $f(Screen.prototype.text, ["x", "y", "text", "font", "fill", "anchor", "justify"
 const KEYS = { ArrowUp: "Up", ArrowDown: "Down", ArrowLeft: "Left", ArrowRight: "Right", Enter: "Return", " ": "space", "?": "question", "/": "slash",
   "+": "plus", "=": "equal", "-": "minus", _: "underscore", ".": "period", Backspace: "BackSpace", "<": "less", PageUp: "Prior", PageDown: "Next" };
 const PAD_KEYS = { ArrowUp: "Up", ArrowDown: "Down", ArrowLeft: "Left", ArrowRight: "Right", Enter: "Enter", "+": "Add", "-": "Subtract", Clear: "5", PageUp: "Prior" };
-const keysym = (e) => (e.location === 3 && (PAD_KEYS[e.key] || /^\d$/.test(e.key)) ? "KP_" + (PAD_KEYS[e.key] || e.key) : KEYS[e.key] || e.key);
-const JUST_A_KEY = /^(Shift|Control|Alt|Meta|CapsLock|Dead|Unidentified|Process|Fn.*|AltGraph)$/;
+export const keysym = (e) => (e.location === 3 && (PAD_KEYS[e.key] || /^\d$/.test(e.key)) ? "KP_" + (PAD_KEYS[e.key] || e.key) : KEYS[e.key] || e.key);
+export const JUST_A_KEY = /^(Shift|Control|Alt|Meta|CapsLock|Dead|Unidentified|Process|Fn.*|AltGraph)$/;
 
 // ------------------------------------------------- the window round the map
 // What is asked for: Game, UI, LOG_TAGS and font_px, the game's own; the screen and
@@ -189,7 +189,7 @@ export class Table {
     const log = h("div.pen-log.selectable", { role: "log", ariaLabel: "What happens", tabIndex: -1 });
     const prompt = h("label"), entry = h("input.pen-entry", { ariaLabel: "What to say", autocomplete: "off", autocapitalize: "off", spellcheck: false, enterKeyHint: "send" });
     const talk = h("div.pen-talk", { hidden: true }, prompt, entry);
-    Object.assign(this, { entry, talk, bar: h("div.pen-bar"), host: h("div.pen-host", screen.el) });
+    Object.assign(this, { entry, talk, log, bar: h("div.pen-bar"), host: h("div.pen-host", screen.el) });
     this.view = h("div.fill.pen", h("div.pen-top", h("b", banner), status, spring(), clock),
       h("div.pen-body", h("div.pen-left", this.host, talk, log), h("div.pen-side" + (wrap ? "" : ".nowrap"), h("div.pen-panels", panel, panel2), condition)), this.bar);
     for (const k in colours) this.view.style.setProperty("--pen-" + k, colours[k]);
@@ -257,11 +257,15 @@ export class Table {
     screen.el.addEventListener("mousedown", (e) => e.preventDefault()); // the entry keeps the keys
     screen.el.addEventListener("contextmenu", (e) => e.preventDefault());
     screen.el.addEventListener("pointerdown", (e) => {
-      if (e.button || !e.isPrimary || !this.started) return;
+      if (e.button || !e.isPrimary) return;
       const r = screen.el.getBoundingClientRect();
-      this.run(() => this.game.tapped({ x: Math.floor(e.clientX - r.left), y: Math.floor(e.clientY - r.top) }));
-      if (!this.game.talk) this.focus();
+      this.tap(Math.floor(e.clientX - r.left), Math.floor(e.clientY - r.top));
     });
+  }
+  tap(x, y) {
+    if (!this.started) return;
+    this.run(() => this.game.tapped({ x, y }));
+    if (!this.game.talk) this.focus();
   }
   focus() {
     this.screen.el.focus({ preventScroll: true });

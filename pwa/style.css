@@ -300,7 +300,7 @@ canvas.fr-dab { width: 24px; height: 24px; }
 .grog-host { position: relative; overflow: hidden; background: #000; } .grog-view { display: block; position: absolute; left: 0; top: 0; touch-action: none; outline: none; cursor: default; }
 @container win (max-width: 520px) { .grog { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; padding: 6px; } }
 
-/* Penultimate and TileRPG: the game's own dark colours, whatever the theme */
+/* Penultimate, TileRPG and Apple Blossom Village: the game's own dark colours, whatever the theme */
 .pen { --pen-panel: #17130f; --pen-field: #0d0b09; --pen-ink: #efe6d2; --pen-dim: #a99f8a; --pen-accent: #d7a24a; --pen-bad: #ff8a7a; --pen-line: color-mix(in srgb, var(--pen-accent) 40%, var(--pen-panel)); display: flex; flex-direction: column; background: var(--pen-panel); color: var(--pen-ink); min-height: 0; overflow: hidden; } .pen [hidden] { display: none; }
 .pen-top { display: flex; align-items: baseline; gap: 14px; padding: 6px 10px; flex: none; white-space: nowrap; overflow: hidden; } .pen-top > b { font: var(--pen-title); color: var(--pen-accent); } .pen-status { font: var(--pen-label) Helvetica, Arial, sans-serif; color: var(--pen-dim); overflow: hidden; text-overflow: ellipsis; }
 .pen-body { display: flex; flex: 1; min-height: 0; } .pen-left { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
@@ -311,6 +311,7 @@ canvas.fr-dab { width: 24px; height: 24px; }
 .pen-side { flex: none; width: var(--pen-side); box-sizing: border-box; padding: 8px 10px 0; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: var(--pen-line) var(--pen-panel); } .pen-panels { display: flex; gap: 10px; white-space: pre-wrap; } .pen-panels > div { flex: 1; min-width: 0; } .pen-condition { color: var(--pen-bad); font-weight: bold; white-space: pre-wrap; }
 .pen-side.nowrap .pen-panels { white-space: pre; } .pen.tall > .pen-body { flex-direction: column; } .pen.tall .pen-side { width: auto; }
 .pen-bar { display: grid; justify-items: center; gap: 4px; padding: 4px 18px 4px 4px; flex: none; } .pen-class { margin: -4px 0 2px 24px; }
+.abv-name { position: absolute; box-sizing: border-box; border-radius: 0; padding: 0 4px; }
 .trpg-host:not([hidden]) { display: flex; flex-direction: column; min-height: 0; } .trpg-host > .pen { flex: 1; }
 .who { padding: 12px 16px; gap: 8px; overflow: auto; box-sizing: border-box; user-select: none; -webkit-user-select: none; } .who > * { flex: none; } .who .pen-entry { flex: none; }
 .who-text { white-space: pre-wrap; overflow-wrap: break-word; } .who-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; } .who-line.points { flex-wrap: nowrap; justify-content: space-between; margin: 1px 0; }
