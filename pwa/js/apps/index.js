@@ -33,6 +33,10 @@ const SKETCH = { plate: [[126, 188, 214], [72, 112, 170]], palette: { w: [255, 2
 const KEYHAND = { plate: [[150, 176, 120], [74, 104, 84]], palette: { w: [255, 253, 246], k: [38, 32, 44], g: [196, 190, 200], s: [250, 214, 186], S: [214, 160, 130], b: [70, 100, 170], B: [48, 70, 130] }, rows: [
   "....................", "............bbbbb...", "............bbbbbb..", "............BBBBBB..", "............ssssss..", "..........ssssssss..", ".........sssssssss..", "........ssssssssss..", ".......ssssssssss...", "......ssSssSssSss...",
   ".....ss.Sss.ss.ss...", "....ss..ss..ss.ss...", "wkkwkkwwkkwkkwkkwwkk", "wkkwkkwwkkwkkwkkwwkk", "wkkwkkwwkkwkkwkkwwkk", "wkkwkkwwkkwkkwkkwwkk", "wwgwwgwwgwwgwwgwwgww", "wwgwwgwwgwwgwwgwwgww", "wwgwwgwwgwwgwwgwwgww", "gggggggggggggggggggg"] };
+// Euchre's: the two bowers.
+const BOWERS = { plate: [[40, 150, 80], [20, 100, 50]], palette: { K: [0, 0, 0], W: [255, 255, 255], R: [200, 30, 40] }, rows: [
+  "KKKKKKKKKK.......", "KWWWRRRWWK.......", "KWWWWRWWWK.......", "KWWWWRWWWK.......", "KWRWWRWKKKKKKKKKK", "KWWRRWWKWWWRRRWWK", "KWWWWWWKWWWWRWWWK", "KWRRWRRKWWWWRWWWK", "KWRRRRRKWRWWRWWWK",
+  "KWWRRRWKWWRRWWWWK", "KWWWRWWKWWWWWWWWK", "KWWWWWWKWWWWRWWWK", "KKKKKKKKWWWRRRWWK", ".......KWWRRRRRWK", ".......KWWWRRRWWK", ".......KWWWWRWWWK", ".......KKKKKKKKKK"] };
 const IMAGES = [".png", ".gif", ".jpg", ".jpeg", ".webp", ".bmp", ".svg"];
 
 add("Office", "writer", "Writer", "writer", () => import("./writer.js"), { opens: [".html", ".htm", ".txt", ".md"], about: "A word processor with rulers, styles and pictures." });
@@ -61,6 +65,7 @@ add("Reading & Listening", "righthand", "Right-Hand Piano", KEYHAND, () => impor
 add("Reading & Listening", "teletext", "Teletext", "teletext", () => import("./teletext.js"), { about: "Pages of 40 by 24 blocky characters." });
 add("Reading & Listening", "genome", "Genome", "genome", () => import("./genome.js"), { opens: [".gb", ".gbk", ".gbff", ".genbank"], about: "Shows a genome from a GenBank file." });
 add("Games", "solitaire", "Solitaire", "solitaire", () => import("./solitaire.js"), { about: "Klondike." });
+add("Games", "euchre", "Euchre", BOWERS, () => import("./euchre.js"), { single: true, about: "The card game for four, with a partner and two opponents." });
 add("Games", "mines", "Mines", "mines", () => import("./mines.js"), { about: "Clear the field without stepping on a mine." });
 add("Games", "jigsaw", "Jigsaw", "jigsaw", () => import("./jigsaw.js"), { opens: [".jigsaw"], about: "Turns a picture, or a page of a PDF, into a jigsaw puzzle." });
 add("Games", "grognard", "Grognard", COUNTER, () => import("./grognard.js"), { single: true, about: "Wargames with hexagons and counters: thirty-six scenarios to choose from." });

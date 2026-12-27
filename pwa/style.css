@@ -356,3 +356,7 @@ body.dragging iframe { pointer-events: none; }
   .school-side:has(> .stage[style*="none"]) > .scroller { grid-column: 1 / -1; }
   .school-acts { grid-column: 1 / -1; flex-direction: row !important; flex-wrap: wrap; } .school-bar { padding: 3px; gap: 3px; } .school-swatches { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; scrollbar-width: none; } .school-swatch { flex: none; width: 24px; height: 24px; }
 }
+
+/* Euchre: what is asked, and the answers */
+.euchre-prompt { flex: none; padding: 6px 10px 0; min-height: 1.3em; text-align: center; }
+.euchre-bar { flex: none; flex-wrap: wrap; justify-content: center; gap: 6px 8px; padding: 5px 8px; min-height: 34px; }

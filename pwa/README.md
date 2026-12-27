@@ -68,6 +68,10 @@ it, visitors keep the old files.  (`serve.py` does this by itself.)
   `build.sh` there, then `make_sw.py`.  `node pwa/tools/check_books.mjs` runs their
   examples in a browser without a window.
 * Music plays files, internet radio and the Internet Archive.
+* Euchre has no Python twin.  You and a partner play against two others; the computer
+  plays all three.  Click or tap a card to play it, or press 1 to 5; P passes, O orders
+  up, H gives a hint.  The game is saved as you go.  Good Players deal the cards they can't see
+  again and again and play each choice out; Easy Players go by rules of thumb.
 * The Fitting Room has no Python twin.  It is a paper doll as a solid figure, with
   the wardrobe, Style and occasions of the separate fitting-room program.  It
   needs WebGL.  Underwear is all lined and opaque.  Everything about her is made in code: there are no models or
@@ -123,6 +127,7 @@ Only run ones you trust.
     js/app.js, js/shell.js            starting programs; the desktop and its bar
     js/script.js                      runs user scripts, with stepping and breakpoints
     js/apps/                          the programs; from-python.js is the translator
+    js/apps/euchre*.js                Euchre: its window, and the rules with the computer's players
     js/apps/doll-*.js                 the Fitting Room's doll, wardrobe, rules and places
     js/apps/drawschool*.js            the Drawing School: its window, its lessons, how drawings are
                                         compared, the people in them, and the lines they are made of
@@ -174,6 +179,9 @@ After changing a TileRPG game or its engine, run `python3 pwa/tools/port_tilerpg
 pwa/tools/check_tilerpg.py` compares every tile, sound and tune, plays every game at
 random in both languages, and runs the games' own tests in both; name `tiles`, `play`
 or `tested`, or some games, for less.  All of it takes a minute and a half.
+
+`node pwa/tools/check_euchre.mjs` checks Euchre's rules and plays whole games, in
+about fifteen seconds.
 
 ### Kalokairi's Greek voice
 
