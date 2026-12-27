@@ -5,6 +5,8 @@
 //   doll-kit.js       her shape and joints, and what cloth is and how it is cut
 //   doll-figure.js    her face, hair, hands and poses
 //   doll-wardrobe.js  everything she can wear
+//   doll-patterns.js  patterns you have drawn, and how they go on cloth
+//   doll-designer.js  the window to draw them in
 //   doll-rules.js     Style, sets and occasions
 //   doll-scene.js     the lights, the mirrors and the places
 import * as fs from "../fs.js";
@@ -14,8 +16,10 @@ import { popup } from "../menus.js";
 import { activeWindow } from "../windows.js";
 import { Choice, helpWindow, toBlob } from "./common.js";
 import { BUILDS, EYES, FACES, HAIRS, MOODS, POSES, SKINS, STYLES } from "./doll-figure.js";
-import { CLOTHES, DRESSES, HEADINGS, OUTFITS, PATTERNS, UNDER, colours, printColour } from "./doll-wardrobe.js";
-import { SIZES } from "./doll-kit.js";
+import { CLOTHES, DRESSES, HEADINGS, OUTFITS, PATTERNS, UNDER, canPrint, colours, isPrint, printColour } from "./doll-wardrobe.js";
+import { designs, newId, oneInk, sample, soundDesign } from "./doll-patterns.js";
+import { openDesigner } from "./doll-designer.js";
+import { SIZES, hex } from "./doll-kit.js";
 import { OCCASIONS, dressed, mark, price, score } from "./doll-rules.js";
 import { PLACES, Stage } from "./doll-scene.js";
 
@@ -39,7 +43,7 @@ function sound(got) {
   out.sizes = only(out.sizes, (k, v) => SIZES[k] && v >= SIZES[k][0] && v <= SIZES[k][1]);
   out.wear = only(out.wear, (s, p) => Object.hasOwn(CLOTHES, p) && CLOTHES[p].slot === s);
   out.dyed = only(out.dyed, (p, c) => Object.hasOwn(CLOTHES, p) && Array.isArray(c) && c.length === 2 && c.every(hue));
-  out.prints = only(out.prints, (p, v) => Object.hasOwn(CLOTHES, p) && Array.isArray(v) && Object.hasOwn(PATTERNS, v[0]) && hue(v[1]));
+  out.prints = only(out.prints, (p, v) => Object.hasOwn(CLOTHES, p) && isPrint(v) && (hue(v[1]) || (v[1] === "" && designs.has(v[0]))));
   return out;
 }
 
@@ -49,6 +53,9 @@ Drag her to turn her round.  The wheel, or two fingers, brings you nearer; then 
 
 THE DYE POT
 Main or Trim, and a colour, for the piece picked in the list, if she has it on.  A pattern goes on the main colour, and Print is its own colour.  As It Was has it all back.
+
+YOUR OWN PATTERNS
+New Pattern, in the dye pot or under My patterns, opens a window to draw one in, dot by dot, and she wears it as you draw.  A dot you leave clear shows the cloth, so the piece can still be dyed.  What you draw off one edge comes in at the other, so that it joins up.  The pencil takes away dots of its own colour.  The arrow keys slide the whole drawing along.  Picture makes a pattern of a drawing by Paint or Easel, or any other picture: drag over the part you want.  A pattern can repeat, or go just once: on the front of a top or a skirt, the back of a jacket, or one leg of her trousers.  If it is all one colour, Print in the dye pot changes the colour for that piece alone.  Changing a pattern changes everything that has it on.
 
 STYLE
 A piece is worth up to three stars (one is worth four).  Every two pieces that share a look are worth a point, each one that doesn't go with them costs a point, and some are better together.  The number beside a piece is what putting it on would do.  Press the Style line to see how it adds up.
@@ -71,9 +78,13 @@ Cmd or Ctrl with Z, S, P     undo, save this look, save a picture`;
 
 export default async function fittingroom(app) {
   app.aboutText = "A paper doll in the round, with a wardrobe to go through and places to go.\n\nHer clothes, and the rules of Style, are The Fitting Room's.  Drawn with three.js.";
+  for (const d of app.get("designs") || []) {
+    const ok = soundDesign(d);
+    if (ok && !designs.has(ok.id)) designs.set(ok.id, ok);
+  }
   const look = sound(app.get("look")), past = [], calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let section = 0, chosen = null, going = null, answered = null, away = false, stage = null, drawing = 0, saving = 0;
-  const SECTIONS = [...HEADINGS.map(([key, name]) => ({ key, name, clothes: Object.values(CLOTHES).filter((c) => c.heading === key) })), { key: "outfits", name: "Whole outfits" }, { key: "looks", name: "My saved looks" }, { key: "hairdo", name: "Her hair" }, { key: "face_", name: "Her face" }, { key: "figure", name: "Her figure" }, { key: "occasions", name: "Occasions" }];
+  const SECTIONS = [...HEADINGS.map(([key, name]) => ({ key, name, clothes: Object.values(CLOTHES).filter((c) => c.heading === key) })), { key: "outfits", name: "Whole outfits" }, { key: "looks", name: "My saved looks" }, { key: "patterns", name: "My patterns" }, { key: "hairdo", name: "Her hair" }, { key: "face_", name: "Her face" }, { key: "figure", name: "Her figure" }, { key: "occasions", name: "Occasions" }];
 
   // ---------------------------------------------------------------- the window
   const host = h("div.fr-view", { tabIndex: 0, role: "img" }), bubble = h("div.fr-ask", { hidden: true, ariaLive: "polite" }), panel = h("div.fr-panel.col"), body = h("div.fr-body.col"), status = h("button.plain.status.fr-status", { title: "How it adds up", onclick: () => explain() });
@@ -82,7 +93,7 @@ export default async function fittingroom(app) {
   const bar = h("div.row.fr-bar", Button("↺", () => turn(-0.5), { tip: "Turn her", width: 34 }), Button("↻", () => turn(0.5), { tip: "Turn her", width: 34 }), Button("Twirl", () => twirl()), pose, place, spring(), Button("−", () => nearer(1 / 1.4), { tip: "Further off", width: 34 }), Button("+", () => nearer(1.4), { tip: "Nearer", width: 34 }));
   const win = app.window({ title: "Fitting Room", width: 940, height: 680, minWidth: 300, minHeight: 360, menus: [
     ["File", () => [{ label: "Save This Look…", command: keep, accel: "Cmd+S" }, { label: "Save a Picture", command: snap, accel: "Cmd+P" }, "-", { label: "How It Works", command: () => helpWindow(app, "The Fitting Room", HELP, win) }, "-", { label: "Close", command: () => win.close(), accel: "Cmd+W" }]],
-    ["Edit", () => [{ label: "Undo", command: undo, accel: "Cmd+Z", disabled: !past.length }, "-", { label: "Surprise Me", command: surprise }, { label: "Dyes as They Were", command: () => change((l) => Object.assign(l, { dyed: {}, prints: {} })) }, { label: "Take Everything Off", command: () => change((l) => (l.wear = {})) }]],
+    ["Edit", () => [{ label: "Undo", command: undo, accel: "Cmd+Z", disabled: !past.length }, "-", { label: "Surprise Me", command: surprise }, { label: "New Pattern…", command: () => newPattern() }, { label: "Dyes as They Were", command: () => change((l) => Object.assign(l, { dyed: {}, prints: {} })) }, { label: "Take Everything Off", command: () => change((l) => (l.wear = {})) }]],
     ["Doll", () => [{ label: "Pose", menu: POSES.map((p) => ({ label: p, radio: p === look.pose, command: () => setPose(p) })) }, { label: "Expression", menu: Object.keys(MOODS).map((m) => ({ label: m, radio: m === look.mood, command: () => change((l) => (l.mood = m)) })) },
       { label: "Place", menu: PLACES.map((p) => ({ label: p, radio: p === look.place, command: () => setPlace(p) })) }, "-", { label: "Twirl", command: twirl }, { label: "Her Other Side", command: around }]],
     ["Outfits", () => [...OUTFITS.map((o) => ({ label: o.name, command: () => putAll(o.wear) }))]],
@@ -139,7 +150,7 @@ export default async function fittingroom(app) {
   function undo() {
     if (!past.length) return;
     const was = JSON.parse(past.pop());
-    change((l) => Object.assign(l, was), { undoable: false });
+    change((l) => Object.assign(l, sound(was)), { undoable: false }); // (a pattern may have been thrown away since)
     pose.pick(look.pose);
     place.pick(look.place);
   }
@@ -225,6 +236,59 @@ export default async function fittingroom(app) {
     await fs.write(path, await toBlob(stage.picture(Math.round(w), Math.round((w * stage.h) / stage.w))));
     say(`Saved in Pictures, as ${fs.base(path)}.`);
   }
+
+  // -------------------------------------------------------------- your patterns
+  const designers = new Map(); // the designer's windows, by the pattern
+  let marked = null, target = null;
+  const keepDesigns = () => app.set({ designs: [...designs.values()] });
+  const wornCloth = () => Object.values(look.wear).filter(canPrint);
+  // What a pattern would be put on: what is picked in the list, or her top.
+  const onto = () => [target, chosen, look.wear.top, look.wear.swim, look.wear.bottom, ...wornCloth()].find((p) => p && look.wear[CLOTHES[p].slot] === p && canPrint(p)) || null;
+  const wears = (id) => Object.keys(look.prints).find((p) => look.prints[p][0] === id && look.wear[CLOTHES[p].slot] === p);
+  const putOn = (id, p) => p && change((l) => (l.prints[p] = [id, ""]));
+  function newPattern(p = onto(), from = null) {
+    const names = [...designs.values()].map((d) => d.name);
+    let n = 1;
+    while (names.includes(`Pattern ${n}`)) n++;
+    const d = from ? { ...copy(from), id: newId(), name: `${from.name} copy`.slice(0, 60) } : { id: newId(), name: `Pattern ${n}`, w: 16, h: 16, inks: [], dots: ".".repeat(256), how: "rows", size: 10 };
+    designs.set(d.id, d);
+    marked = d.id;
+    const was = p && look.prints[p];
+    if (p) putOn(d.id, p);
+    else refresh();
+    draw1(d, () => was && look.wear[CLOTHES[p].slot] === p && !look.prints[p] && (look.prints[p] = was));
+  }
+  function draw1(d, unused = () => {}) {
+    if (designers.has(d.id)) return designers.get(d.id).activate();
+    designers.set(d.id, openDesigner(app, win, d, { dyes: DYES, ground: () => {
+      const p = wears(d.id);
+      return p ? hex(colours(look, p)[0]) : 0xffffff;
+    }, changed: () => {
+      if (!designs.has(d.id)) return;
+      keepDesigns();
+      if (app.ended) return;
+      refresh();
+      if (wears(d.id)) draw();
+    }, done: () => {
+      designers.delete(d.id);
+      if (designs.has(d.id) && !d.inks.length) drop(d.id, unused); // nothing was drawn
+    } }));
+  }
+  function drop(id, then = () => {}) {
+    designs.delete(id);
+    designers.get(id)?.destroy();
+    for (const p of Object.keys(look.prints)) if (look.prints[p][0] === id) delete look.prints[p];
+    then();
+    app.set({ look, designs: [...designs.values()] });
+    if (app.ended) return;
+    refresh();
+    draw();
+  }
+  async function binDesign(d) {
+    const using = (app.get("looks") || []).filter((l) => Object.values(l.look?.prints || {}).some((v) => v?.[0] === d.id)).length;
+    if (await confirm(`Throw “${d.name}” away?  Whatever has it on goes back to how it came.${using ? `  It is in ${using === 1 ? "a look" : `${using} looks`} you saved.` : ""}`, { yes: "Throw Away" })) drop(d.id);
+  }
+
   let hush = 0;
   function say(text) { // for a moment, where her Style is
     status.textContent = text;
@@ -280,7 +344,7 @@ export default async function fittingroom(app) {
     const was = choosing();
     section = (i + SECTIONS.length) % SECTIONS.length;
     sections.pick(section);
-    list = pot = null;
+    list = pot = target = null;
     refresh();
     if (was !== choosing()) draw();
   }
@@ -309,6 +373,23 @@ export default async function fittingroom(app) {
         else say("Pick one in the list first.");
       }))];
     },
+    patterns: () => {
+      const all = [...designs.values()], p = onto(), at = () => designs.get(marked), pieces = wornCloth();
+      if (!at()) marked = p && designs.has(look.prints[p]?.[0]) ? look.prints[p][0] : null;
+      const need = (fn) => () => (at() ? fn(at()) : say("Pick one in the list first."));
+      const items = all.length ? simple(all, (d) => [d.name, wears(d.id) ? "on" : "", null, dab(d)], (d) => {
+        marked = d.id;
+        if (p) putOn(d.id, p);
+        else say("Put something on her, and it can have a pattern.");
+      }, (d) => !!p && look.prints[p]?.[0] === d.id, (e, d) => popup([{ label: "Change…", command: () => draw1(d) }, { label: "Make a Copy…", command: () => newPattern(p, d) }, { label: "Throw Away…", command: () => binDesign(d) }], e)) : [h("div.fr-note", "There are none yet.  New Pattern opens a window to draw one in, or to make one from a picture by Paint or Easel.")];
+      if (all.length) list.index = all.indexOf(at());
+      return [p && Label("Put it on"), p && row(h("div.fr-wide", Choice(pieces.map((q) => [q, CLOTHES[q].name]), p, (q) => {
+        target = q;
+        marked = null;
+        refresh();
+      }))), ...items, h("div.row", Button("New Pattern…", () => newPattern()), all.length && Button("Change…", need(draw1)), p && Button("Take It Off", () => change((l) => delete l.prints[p]), { disabled: !look.prints[p] })),
+        all.length && h("div.row", Button("Make a Copy…", need((d) => newPattern(p, d))), Button("Throw Away…", need(binDesign)))].filter(Boolean);
+    },
     occasions: () => simple(OCCASIONS, (o) => [o.name, best(o) ? stars(best(o)) : "", `${o.who}, ${o.place.toLowerCase()}`], (o) => invite(o), (o) => o === going),
     hairdo: () => [...labelled("Style", row(Choice(STYLES.map((s) => [s, s]), look.hairdo, change1("hairdo")))), ...labelled("Colour", chips(Object.entries(HAIRS), look.hair, change1("hair")), row(ColorWell(look.hair, change1("hair")), Label("Any colour you like"))),
       ...labelled("A streak in her fringe", chips([...DYES.slice(6, 19)].map((c) => [c, c]), look.streak, change1("streak")), row(ColorWell(look.streak, change1("streak"), true), Button("None", () => change1("streak")(""))))],
@@ -330,10 +411,16 @@ export default async function fittingroom(app) {
       return [...labelled("Build", row(Choice(Object.keys(BUILDS).map((b) => [b, b]), look.build, (b) => change((l) => Object.assign(l, { build: b, sizes: {} }))))), slide("bust", "Bust"), slide("waist", "Waist"), slide("hips", "Hips"), h("div.fr-note", "Her clothes are cut to fit, whatever her size.")];
     },
   };
+  function dab(d) { // what a pattern looks like, in the list
+    const c = sample(d, 24, 24, { wide: Math.max(8, d.size * 1.4), ground: under(d) });
+    c.className = "fr-dab";
+    return c;
+  }
+  const under = (d) => (d.inks.length && d.inks.every((c) => [1, 3, 5].reduce((s, i) => s + parseInt(c.slice(i, i + 2), 16), 0) > 600) ? 0x8a8a98 : 0xffffff); // white shows on grey
   function simple(items, text, act, on, menu) {
     list = List(items, { onselect: act, oncontext: menu, render: (it) => {
-      const [name, right, small] = text(it);
-      return h("div.fr-row" + (on(it) ? ".worn" : ""), h("span.fr-name", name, small && h("small", small)), right && h("span.fr-worth", right));
+      const [name, right, small, first] = text(it);
+      return h("div.fr-row" + (on(it) ? ".worn" : ""), first, h("span.fr-name", name, small && h("small", small)), right && h("span.fr-worth", right));
     } });
     list.classList.add("fill");
     list.index = items.findIndex(on);
@@ -365,17 +452,20 @@ export default async function fittingroom(app) {
   function dyePot() {
     const p = chosen && look.wear[CLOTHES[chosen].slot] === chosen ? chosen : null;
     if (!p) return void pot.replaceChildren(h("div.fr-note", "Put something on, and you can dye it."));
-    const plain = CLOTHES[p].heading === "makeup", print = look.prints[p], mode = which.value === "print" && !print ? "main" : which.value, [c1, c2] = colours(look, p), value = mode === "main" ? c1 : mode === "trim" ? c2 : print[1];
+    const print = look.prints[p], mine = print && designs.get(print[0]), tinted = print && (!mine || oneInk(mine)), mode = which.value === "print" && !tinted ? "main" : which.value, [c1, c2] = colours(look, p), value = mode === "main" ? c1 : mode === "trim" ? c2 : print[1] || mine.inks[0];
     const dye = (c) => change((l) => {
       if (mode === "print") l.prints[p] = [l.prints[p][0], c];
       else l.dyed[p] = mode === "main" ? [c, c2] : [c1, c];
     });
     const own = "As it came";
-    pot.replaceChildren(row(Radio("Main", which, "main"), Radio("Trim", which, "trim"), print && Radio("Print", which, "print")), h("div.fr-chips", DYES.map((c) => chip(c, `Dye it ${c}`, c === value, () => dye(c))), h("span.fr-more", ColorWell(value, dye))),
-      row(!plain && Choice([own, ...Object.keys(PATTERNS)].map((n) => [n, n]), print ? print[0] : own, (n) => change((l) => {
-        if (n === own) delete l.prints[p];
-        else l.prints[p] = [n, print ? print[1] : printColour(l, p)];
-      })), spring(), Button("As It Was", () => change((l) => {
+    pot.replaceChildren(row(Radio("Main", which, "main"), Radio("Trim", which, "trim"), tinted && Radio("Print", which, "print")), h("div.fr-chips", DYES.map((c) => chip(c, `Dye it ${c}`, c === value, () => dye(c))), h("span.fr-more", ColorWell(value, dye))),
+      row(canPrint(p) && Choice([...[own, ...Object.keys(PATTERNS)].map((n) => [n, n]), ...[...designs.values()].map((d) => [d.id, d.name]), ["", "New Pattern…"]], print ? print[0] : own, (n) => {
+        if (n === "") return newPattern(p);
+        change((l) => {
+          if (n === own) delete l.prints[p];
+          else l.prints[p] = [n, designs.has(n) ? "" : printColour(l, p)];
+        });
+      }), mine && Button("Change…", () => draw1(mine)), spring(), Button("As It Was", () => change((l) => {
         delete l.dyed[p];
         delete l.prints[p];
       }), { disabled: !look.dyed[p] && !print })));
@@ -386,6 +476,7 @@ export default async function fittingroom(app) {
     else body.replaceChildren(...PANES[s.key]());
     tell();
     if (going) ring();
+    for (const w of designers.values()) w.repaint(); // (the cloth may have been dyed)
   }
 
   // ------------------------------------------------------------- hands on her

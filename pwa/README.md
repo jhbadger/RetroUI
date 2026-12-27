@@ -75,7 +75,8 @@ it, visitors keep the old files.  (`serve.py` does this by itself.)
   again and again and play each choice out; Easy Players go by rules of thumb.
 * The Fitting Room has no Python twin.  It is a paper doll as a solid figure, with
   the wardrobe, Style and occasions of the separate fitting-room program.  It
-  needs WebGL.  Underwear is all lined and opaque.  Everything about her is made in code: there are no models or
+  needs WebGL.  You can draw patterns of your own for her clothes, or make them from
+  pictures by Paint or Easel (My patterns, or New Pattern in the dye pot).  Underwear is all lined and opaque.  Everything about her is made in code: there are no models or
   pictures to load.
 * The Drawing School has no Python twin.  It teaches drawing in seventeen lessons, from
   straight lines to whole anime girls, a step at a time, by tracing, copying or from
@@ -129,7 +130,8 @@ Only run ones you trust.
     js/script.js                      runs user scripts, with stepping and breakpoints
     js/apps/                          the programs; from-python.js is the translator
     js/apps/euchre*.js                Euchre: its window, and the rules with the computer's players
-    js/apps/doll-*.js                 the Fitting Room's doll, wardrobe, rules and places
+    js/apps/doll-*.js                 the Fitting Room's doll, wardrobe, rules and places, and the
+                                        patterns you draw and the window for drawing them
     js/apps/drawschool*.js            the Drawing School: its window, its lessons, how drawings are
                                         compared, the people in them, and the lines they are made of
     js/apps/righthand*.js             Right-Hand Piano: its window, its lessons and songs, how music
@@ -159,7 +161,7 @@ Only run ones you trust.
                                       check_tilerpg.py, port_blobber.py, check_blobber.py, make_sw.py,
                                       kalokairi_lines.py, record_kalokairi.py,
                                       build_neogenera.py, neogenera.mjs, port_oberon.py, check_oberon.mjs,
-                                      oberon.mjs
+                                      oberon.mjs, check_patterns.mjs
     voice/                            Kalokairi's recordings, if you make them; not in git
     neogenera/                        NeoGenera's system, once it is made; not in git
 

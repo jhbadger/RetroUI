@@ -6,6 +6,7 @@
 // piece's two colours, and its name.
 import { CLEAR, CROTCH, SOLE, TAU, THREE, WAIST, ball, clamp, curve, dark, hex, legWeights, lerp, lite, loft, luma, material, merge, mix, only, sideName, skull, smooth, surface, sweep, torsoWeights } from "./doll-kit.js";
 import { SKINS, TIES, foot } from "./doll-figure.js";
+import { cloth, designs, mainInks, oneInk } from "./doll-patterns.js";
 
 const { sin, cos, abs, floor, hypot, atan2, max, min, PI, sqrt } = Math;
 
@@ -494,7 +495,7 @@ function studded(k, c1, c2) {
 const CUTS = {
   // ---- tops
   tee(k, c1, c2, kind, name) {
-    const crop = /crop/.test(name), y1 = crop ? 73.5 : 91, m = k.main(), art = PRINTS[k.piece]?.("#" + c2.toString(16).padStart(6, "0")), small = k.piece === "t_tee_cat", cy = small ? 53 : crop ? 58 : 59.5, cx = small ? 6.5 : 0;
+    const crop = /crop/.test(name), y1 = crop ? 73.5 : 91, m = k.main(), art = !k.once && PRINTS[k.piece]?.("#" + c2.toString(16).padStart(6, "0")), small = k.piece === "t_tee_cat", cy = small ? 53 : crop ? 58 : 59.5, cx = small ? 6.5 : 0;
     k.hang({ y0: 36.6, y1, cling: 0.22, ease: 1, cut: neckline(3.4, 0.8, 6.6), paint: over(bands(edged(m, neckline(4.5, 1.8, 7.7), art && luma(c1) > 0.5 ? dark(c1, 0.1) : dark(c1, 0.14)), [y1 - 0.9, 99, dark(c1, 0.08)]), art ? (x, y, z, s, t) => (z > 0 && abs(x) < 12 ? art((x - cx) * 1.02, y - cy, m(x, y, z, s, t)) : null) : () => null), fold: crop ? null : soft(76, 0.35) });
     k.sleeves({ y1: 57, ease: 1.3, cling: -0.06, paint: bands(k.piece === "t_tee_sakura" ? scatter(c1, blossom(c2), 7) : m, [56, 60, dark(c1, 0.08)]) });
   },
@@ -504,7 +505,7 @@ const CUTS = {
     k.sleeves({ y1: 88, ease: 0.8, paint: p });
   },
   hoodie(k, c1, c2, kind, name) {
-    const crop = /crop/.test(name), y1 = crop ? 75 : 97, m = k.main(), art = PRINTS[k.piece]?.("#" + c2.toString(16).padStart(6, "0")), rib = dark(c1, 0.12);
+    const crop = /crop/.test(name), y1 = crop ? 75 : 97, m = k.main(), art = !k.once && PRINTS[k.piece]?.("#" + c2.toString(16).padStart(6, "0")), rib = dark(c1, 0.12);
     k.hang({ y0: 36.6, y1, ease: 2.2, cling: 0.05, stuff: "wool", cut: neckline(2.6, 0, 5.6), paint: over(bands(m, [y1 - 5, 200, rib]), (x, y, z, s, t) => {
       if (z > 0 && abs(abs(x) - 2.6) < 0.35 && y < 53) return c2;
       if (art && z > 0 && abs(x) < 12 && y > 52 && y < 64) return art(x, y - 58, m(x, y, z, s, t));
@@ -1505,6 +1506,10 @@ export const OUTFITS = [
 // Getting dressed
 // --------------------------------------------------------------------------
 const TUCKED = new Set(["blouse", "silk", "tank", "scoopknit", "santatop", "turtleneck", "offshoulder", "plaintee", "printtee", "stripe", "camitop"]);
+const SHORT_TOPS = new Set(["croptank", "crophoodie", "croptee"]), LEGS = new Set(["jeans", "slacks", "track", "shorts", "cargo", "pjshorts", "pjlegs"]);
+// Cuts with no cloth to print on
+const UNPRINTED = new Set(("sleepmask ribbon headband hairband sweatband flower pillbox tiara catears bunnyears antlers santahat startopper veil round square cateye shades hearts_ rednose cross clutch flightbag bouquet " +
+  "heart locket pearlstrand choker neckbow studs hoops drops stars cherries hearts beads bangles gloves").split(" "));
 const BUTTONED = new Set(["airjacket", "trench", "woolcoat"]); // coats that close over a bow in front
 const HATS = new Set(["strawhat", "floppyhat", "buckethat", "cap", "toque", "santahat", "pillbox"]);
 export const heelOf = (wear) => (wear.shoes ? HEEL[CLOTHES[wear.shoes].cut] : [0, 0]);
@@ -1520,11 +1525,31 @@ export function colours(look, piece) {
   return look.dyed[piece] || CLOTHES[piece].colours;
 }
 const contrast = (c1, c2) => (abs(luma(c1) - luma(c2)) > 0.18 ? c2 : luma(c1) > 0.55 ? 0x2a2a3a : 0xffffff);
-export const printColour = (look, piece) => look.prints[piece]?.[1] ?? "#" + contrast(...colours(look, piece).map(hex)).toString(16).padStart(6, "0");
+export const printColour = (look, piece) => look.prints[piece]?.[1] || "#" + contrast(...colours(look, piece).map(hex)).toString(16).padStart(6, "0");
+
+// A print is [the name of a pattern, its colour], or [the id of one of your own, a
+// colour or ""]: only one of a single colour can be had in another.
+export const isPrint = (v) => Array.isArray(v) && (Object.hasOwn(PATTERNS, v[0]) ? !!v[1] : designs.has(v[0]));
+export const printInks = (look, piece) => {
+  const v = look.prints[piece];
+  return !v ? [] : designs.has(v[0]) ? mainInks(designs.get(v[0]), v[1]) : [v[1]];
+};
+export const canPrint = (piece) => !UNPRINTED.has(CLOTHES[piece].cut) && CLOTHES[piece].slot !== "face";
+// Where one that isn't to repeat goes: on her chest, the back of a coat, the
+// front of a skirt or the leg of her trousers.  most is how big it can be.
+function spotOn({ key, slot, cut, name }) {
+  if (slot === "top") return { x: 0, y: SHORT_TOPS.has(cut) ? 58 : DRESSES.has(key) ? 65 : 60, most: SHORT_TOPS.has(cut) ? 20 : 26 };
+  if (slot === "outer") return { x: 0, y: 63, most: 28, back: true };
+  if (slot === "swim") return cut === "onepiece" || cut === "haltersuit" ? { x: 0, y: 76, most: 16 } : null;
+  if (slot !== "bottom") return null;
+  if (LEGS.has(cut)) return /short/.test(cut + name) ? { x: 9, y: 109, most: 10, side: 1 } : { x: 9, y: 122, most: 14, side: 1 };
+  return { x: 0, y: 95, most: 20 };
+}
 
 function make(k, look, piece) {
-  const { cut, name } = CLOTHES[piece], [c1, c2] = colours(look, piece).map(hex), p = look.prints[piece];
-  k.start(piece, c1, c2, p ? PATTERNS[p[0]](c1, hex(p[1])) : null);
+  const { cut, name } = CLOTHES[piece], [c1, c2] = colours(look, piece).map(hex), p = isPrint(look.prints[piece]) && look.prints[piece], mine = p && designs.get(p[0]), spot = mine && spotOn(CLOTHES[piece]);
+  k.once = !!spot && mine.how === "once";
+  k.start(piece, c1, c2, mine ? cloth(mine, c1, oneInk(mine) ? p[1] || null : null, spot) : p ? PATTERNS[p[0]](c1, hex(p[1])) : null);
   k.dyed = !!look.dyed[piece];
   CUTS[SAME[cut] || cut](k, c1, c2, cut, name, look);
 }

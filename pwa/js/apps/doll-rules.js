@@ -5,7 +5,7 @@
 // a point for every two that have it, and one off for each that hasn't.  Some
 // pieces are better together.
 import { TIED } from "./doll-figure.js";
-import { CLOTHES, DRESSES, HEEL, NIGHTWEAR, UNDER } from "./doll-wardrobe.js";
+import { CLOTHES, DRESSES, HEEL, NIGHTWEAR, UNDER, printInks } from "./doll-wardrobe.js";
 
 const THEMES = ["cute", "cool", "elegant", "sporty", "casual", "bold", "boyish", "cosplay"];
 // Better together: what it's called, the pieces, and what that's worth
@@ -63,7 +63,7 @@ const hsv = (c) => {
   return [h / 6, v ? d / v : 0, v];
 };
 const dyes = (look, p) => look.dyed[p] || CLOTHES[p].colours;
-const coloured = (name) => (look) => shown(look.wear).some((p) => CLOTHES[p].slot !== "face" && [...dyes(look, p), ...(look.prints[p] ? [look.prints[p][1]] : [])].some((c) => {
+const coloured = (name) => (look) => shown(look.wear).some((p) => CLOTHES[p].slot !== "face" && [...dyes(look, p), ...printInks(look, p)].some((c) => {
   const [hue, s, v] = hsv(c), [lo, hi] = HUES[name];
   return hue >= lo && hue <= hi && s > 0.18 && v > 0.35;
 }));
