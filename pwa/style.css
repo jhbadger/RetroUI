@@ -366,3 +366,19 @@ canvas.fr-dab { width: 24px; height: 24px; }
 /* Euchre: what is asked, and the answers */
 .euchre-prompt { flex: none; padding: 6px 10px 0; min-height: 1.3em; text-align: center; }
 .euchre-bar { flex: none; flex-wrap: wrap; justify-content: center; gap: 6px 8px; padding: 5px 8px; min-height: 34px; }
+
+/* Game Boy: the list of cartridges, the screen, and buttons for fingers */
+.gb-home { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 12px; } .gb-home > .list-box { flex: 1; } .gb-home > .message { flex: 1; } .gb-home > .row { flex-wrap: wrap; }
+.gb-where { float: right; opacity: 0.6; margin-left: 12px; }
+.gb-machine { flex: 1; min-height: 0; display: grid; grid-template: "glass glass glass" minmax(0, 1fr) "left middle right" auto / 1fr auto 1fr; background: #cfcbc4; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.gb-machine.wide { grid-template: "left glass right" minmax(0, 1fr) "middle glass middle2" auto / 150px minmax(0, 1fr) 150px; }
+.gb-machine.bare { grid-template: "glass" minmax(0, 1fr) / minmax(0, 1fr); } .gb-machine.bare > :not(.gb-glass) { display: none; }
+.gb-glass { grid-area: glass; min-width: 0; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; background: #1c1c22; }
+.gb-screen { display: block; flex: none; image-rendering: pixelated; outline: none; }
+.gb-left { grid-area: left; display: flex; align-items: center; justify-content: center; padding: 22px 8px; } .gb-right { grid-area: right; display: flex; align-items: center; justify-content: center; gap: 14px; padding: 22px 8px; }
+.gb-middle { grid-area: middle; display: flex; align-items: flex-end; justify-content: center; gap: 12px; padding: 0 0 12px; }
+.gb-cross { position: relative; width: 116px; height: 116px; } .gb-cross > i { position: absolute; background: #2b2b33; border-radius: 6px; } .gb-cross > i:first-child { left: 0; right: 0; top: 34%; bottom: 34%; } .gb-cross > i:last-child { top: 0; bottom: 0; left: 34%; right: 34%; }
+.gb-cross.up { transform: perspective(300px) rotateX(12deg); } .gb-cross.down { transform: perspective(300px) rotateX(-12deg); } .gb-cross.left { transform: perspective(300px) rotateY(-12deg); } .gb-cross.right { transform: perspective(300px) rotateY(12deg); }
+.gb-button { display: grid; place-items: center; color: #fff; font: bold 17px sans-serif; } .gb-a, .gb-b { width: 58px; height: 58px; border-radius: 50%; background: #a02058; } .gb-a { margin-top: -34px; } .gb-b { margin-top: 34px; }
+.gb-select, .gb-start { position: relative; width: 48px; height: 15px; margin-bottom: 18px; border-radius: 8px; background: #77757c; } .gb-select > span, .gb-start > span { position: absolute; top: 18px; line-height: 14px; color: #44424a; font-size: 11px; }
+.gb-button.on { filter: brightness(0.7); }

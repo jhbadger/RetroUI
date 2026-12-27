@@ -3,7 +3,7 @@ import * as fs from "../fs.js";
 import { Scroller, h } from "../ui.js";
 import { popup } from "../menus.js";
 import { iconBehaviour, iconElement, programIcon, emptyTrash, runProgram, specialMenu, trashName } from "../shell.js";
-import { appFor, iconImage, launch, openPath } from "../app.js";
+import { iconImage, launch, openPath, programFor } from "../app.js";
 import { alert, askString } from "../dialogs.js";
 import { getTheme } from "../theme.js";
 
@@ -25,9 +25,9 @@ export default function files(app, dir) {
       const p = one(), n = await askString("New name:", { initial: fs.base(p) });
       if (n && n !== fs.base(p)) await fs.rename(p, fs.unused(fs.join(dir, n.replaceAll("/", "-"))));
     },
-    info() {
+    async info() {
       const m = fs.stat(one());
-      alert(`${fs.base(m.path)}\n\nKind: ${m.dir ? "Folder" : appFor(m.path)?.name || "File"}\nSize: ${m.dir ? fs.list(m.path).length + " items" : fs.sizeText(m.size)}\nChanged: ${new Date(m.time).toLocaleString()}\nWhere: Disk${fs.dirname(m.path)}`);
+      alert(`${fs.base(m.path)}\n\nKind: ${m.dir ? "Folder" : (await programFor(m.path))?.name || "File"}\nSize: ${m.dir ? fs.list(m.path).length + " items" : fs.sizeText(m.size)}\nChanged: ${new Date(m.time).toLocaleString()}\nWhere: Disk${fs.dirname(m.path)}`);
     },
     async trash() {
       for (const p of picked()) await fs.trash(p);
@@ -76,7 +76,7 @@ export default function files(app, dir) {
     if (!fs.exists(dir)) return go("/");
     const mine = ++turn, keep = new Set(picked()), next = [];
     for (const m of fs.list(dir)) {
-      const isProgram = fs.ext(m.path) === ".rbp", a = appFor(m.path);
+      const isProgram = fs.ext(m.path) === ".rbp", a = m.dir ? null : await programFor(m.path);
       const image = m.dir ? null : isProgram ? (await programIcon(m.path)).image : a ? iconImage(a.icon) : null;
       next.push({ path: m.path, el: iconElement({ kind: m.dir ? "folder" : "document", image, label: fs.base(m.path) }) });
     }

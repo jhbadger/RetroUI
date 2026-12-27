@@ -148,9 +148,15 @@ export async function launch(id, file = null, extra = null) {
 
 export const appFor = (path) => apps.find((a) => a.opens?.includes(fs.ext(path)));
 
+/** the same, for a file whose name does not settle it: a .gb is a cartridge or a GenBank file */
+export async function programFor(path) {
+  for (const a of apps) if (a.claims?.[fs.ext(path)] && (await a.claims[fs.ext(path)](path).catch(() => false))) return a;
+  return appFor(path);
+}
+
 export async function openPath(path) {
   if (fs.stat(path)?.dir) return launch("files", path);
-  const app = appFor(path);
+  const app = await programFor(path);
   if (app) return launch(app.id, path);
   return alert(`No program here opens “${fs.base(path)}”.`);
 }

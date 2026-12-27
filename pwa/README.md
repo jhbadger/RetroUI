@@ -119,6 +119,13 @@ it, visitors keep the old files.  (`serve.py` does this by itself.)
   game's menu, goes back to the list.  Sound, music and the speed of fights carry over.
   The Grey Hush and the second Sunshine Squad can take on a party saved here in the game
   before.  A tall window (or a phone) gets the upright layout.
+* Game Boy has no Python twin.  It plays cartridges of the Game Boy and the Game Boy Color:
+  choose one from its list, bring in a `.gb` or `.gbc` file (or one in a `.zip`), or type
+  `gbemu cart.gb` in the Terminal.  None come with it.  Keys, taps and a gamepad all work;
+  Keys, in its Game menu, lists them.  What a game saves goes beside its cartridge, in a `.sav`
+  file that other emulators read too, and F5 and F8 save the whole machine and bring it back.
+  There is no link cable.  A `.gb` file that is really a GenBank one still opens in Genome:
+  the desktop looks inside to tell.
 * The Task Manager lists the desktop's programs, not the computer's.
 * In a browser tab, some shortcuts (Cmd+W, Cmd+N, Cmd+T) belong to the browser.
   They mostly reach the programs once the desktop is installed.
@@ -165,6 +172,9 @@ Only run ones you trust.
     js/apps/blobber.js                BlobberRPG's window; its games and their engine are in
     js/apps/blobber/                    blobber/, written by tools/port_blobber.py, but for
                                         shell.js and sounds.js
+    js/apps/gbemu.js                  Game Boy's window; the machine itself is in
+    js/apps/gbemu/                      gbemu/: core.js (processor, picture, timer), apu.js (sound)
+                                        and cart.js (cartridges) know nothing of the browser
     js/apps/neogenera.js              NeoGenera's window; the kernel that runs its Lisp is in
     js/apps/neogenera/                  neogenera/: worker.js runs it, world.js keeps the system
     js/apps/oberon/                     the Terminal's Oberon compiler; see Oberon, below
@@ -177,7 +187,7 @@ Only run ones you trust.
                                       port_appleblossom.py, check_appleblossom.py, make_sw.py,
                                       kalokairi_lines.py, record_kalokairi.py,
                                       build_neogenera.py, neogenera.mjs, port_oberon.py, check_oberon.mjs,
-                                      oberon.mjs, check_patterns.mjs
+                                      oberon.mjs, check_patterns.mjs, check_gbemu.mjs
     voice/                            Kalokairi's recordings, if you make them; not in git
     neogenera/                        NeoGenera's system, once it is made; not in git
 
@@ -239,6 +249,11 @@ all in both languages and pixel for pixel; name `things`, `places`, `play` or `s
 or some games, for less.  All of it takes a minute and a half.
 
 All four lean on `grognard/py.js`: check them all after changing it.
+
+After changing the Game Boy, run `node pwa/tools/check_gbemu.mjs [folder]`.  It plays the
+test cartridges of [game-boy-test-roms](https://github.com/c-sp/game-boy-test-roms/releases)
+(unpacked in `~/lib/src/game-boy-test-roms`, if no folder is given) and says which fail, in some
+ten seconds.
 
 ### NeoGenera
 

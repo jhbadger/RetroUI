@@ -72,6 +72,11 @@ add("Games", "solitaire", "Solitaire", "solitaire", () => import("./solitaire.js
 add("Games", "euchre", "Euchre", BOWERS, () => import("./euchre.js"), { single: true, about: "The card game for four, with a partner and two opponents." });
 add("Games", "mines", "Mines", "mines", () => import("./mines.js"), { about: "Clear the field without stepping on a mine." });
 add("Games", "jigsaw", "Jigsaw", "jigsaw", () => import("./jigsaw.js"), { opens: [".jigsaw"], about: "Turns a picture, or a page of a PDF, into a jigsaw puzzle." });
+// Game Boy's: one, with something falling on its screen.
+const HANDHELD = { plate: [[116, 96, 168], [58, 44, 104]], palette: { w: [226, 224, 216], s: [176, 172, 168], d: [84, 84, 100], G: [155, 188, 15], g: [48, 98, 48], k: [40, 40, 48], r: [168, 32, 88] }, rows: [
+  ".wwwwwwwwwwwwww.", "wwwwwwwwwwwwwwws", "wdddddddddddddds", "wdGGGGGGGGGGGGds", "wdGGGGGggGGGGGds", "wdGGGGGggGGGGGds", "wdGGGGGGGGGGGGds", "wdGGGGGGGGGgGGds", "wdGGgGGGGGggGGds", "wdGgggGggGgGGGds", "wdGggggggGggGGds",
+  "wdddddddddddddds", "wwwwwwwwwwwwwwws", "wwwkwwwwwwwwwwws", "wwwkwwwwwwwwrrws", "wkkkkkwwwwwwrrws", "wwwkwwwwwrrwwwws", "wwwkwwwwwrrwwwws", "wwwwwwwwwwwwwwws", "wwwwwkkwkkwwwwws", ".wwwwwwwwwwwwss."] };
+add("Games", "gbemu", "Game Boy", HANDHELD, () => import("./gbemu.js"), { opens: [".gbc"], claims: { ".gb": async (p) => (await import("./gbemu/disk.js")).isCartridge(p) }, about: "Plays the cartridges of the Game Boy and the Game Boy Color." });
 add("Games", "grognard", "Grognard", COUNTER, () => import("./grognard.js"), { single: true, about: "Wargames with hexagons and counters: thirty-six scenarios to choose from." });
 add("Games", "penultimate", "Penultimate", CASTLE, () => import("./penultimate.js"), { single: true, about: "Wander the realm of Lord Canadian, and win back what Moosedain the Wicked stole." });
 add("Games", "appleblossom", "Apple Blossom Village", BLOSSOM, () => import("./appleblossom.js"), { single: true, about: "Farm, fish and fall in love in a village by the sea." });

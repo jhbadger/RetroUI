@@ -22,6 +22,7 @@ grep [-inv] text [file...]     sort [-nr]    uniq [-c]    rev      nl
 echo words        seq a [b]    date          cal          df       find [dir] [text]
 gunzip [-c] file.gz            read [name]   a line that is typed
 open file|program theme [name] apps          kill program
+gbemu cart.gb     plays a cartridge of the Game Boy, or the Color; other programs start by name too
 run file.js       JavaScript in a file (await, print, input, read, write, list)
 js                JavaScript typed line by line          js 6*7   one line of it
 foo words         runs foo.js, when it is in the folder /bin (or another that $PATH lists)
