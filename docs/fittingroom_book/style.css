@@ -1,0 +1,13 @@
+body { font-family: Georgia, serif; line-height: 1.5; margin: 0 5%; }
+h1 { color: #b8336a; text-align: center; font-size: 1.8em; line-height: 1.2; margin: 1.6em 0 1em; }
+h2 { color: #b8336a; font-size: 1.2em; margin: 1.6em 0 .4em; page-break-after: avoid; break-after: avoid; }
+p { margin: 0 0 .8em; }
+li { margin-bottom: .35em; } li p { margin: 0; }
+figure { margin: 1.2em 0; text-align: center; page-break-inside: avoid; break-inside: avoid; }
+figure img { max-width: 100%; max-height: 72vh; }
+figcaption { font-style: italic; font-size: .9em; margin-top: .4em; }
+blockquote { margin: 1.4em 0; padding: .7em 1em; border-left: 4px solid #e58fb0; background: #fdf1f5; color: #2a1a24; font-size: .95em; page-break-inside: avoid; break-inside: avoid; }
+blockquote p { margin: 0; }
+table { border-collapse: collapse; width: 100%; margin: 1em 0; } th, td { text-align: left; padding: .35em .6em; border-bottom: 1px solid #e6c3d1; }
+.titlepage, section.titlepage { text-align: center; } h1.title { font-size: 2.1em; } p.subtitle { font-style: italic; } p.author { font-size: 1.2em; margin-top: 2em; } p.rights { font-size: .85em; margin-top: 3em; }
+nav#toc ol { list-style-type: none; padding-left: 0; } nav#toc li { margin: .4em 0; }

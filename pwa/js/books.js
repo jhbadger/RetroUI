@@ -7,6 +7,7 @@ const SHELF = "/Documents/Books";
 export const BOOKS = {
   "builder.epub": "Learn Builder in 24 Hours.epub",
   "magicdeck.epub": "Learn MagicDeck in 24 Hours.epub",
+  "fittingroom.epub": "Aya Kimura's Guide to the Fitting Room.epub",
 };
 
 export async function giveBooks() {

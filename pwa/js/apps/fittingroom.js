@@ -387,8 +387,8 @@ export default async function fittingroom(app) {
         target = q;
         marked = null;
         refresh();
-      }))), ...items, h("div.row", Button("New Pattern…", () => newPattern()), all.length && Button("Change…", need(draw1)), p && Button("Take It Off", () => change((l) => delete l.prints[p]), { disabled: !look.prints[p] })),
-        all.length && h("div.row", Button("Make a Copy…", need((d) => newPattern(p, d))), Button("Throw Away…", need(binDesign)))].filter(Boolean);
+      }))), ...items, h("div.row", Button("New Pattern…", () => newPattern()), all.length > 0 && Button("Change…", need(draw1)), p && Button("Take It Off", () => change((l) => delete l.prints[p]), { disabled: !look.prints[p] })),
+        all.length > 0 && h("div.row", Button("Make a Copy…", need((d) => newPattern(p, d))), Button("Throw Away…", need(binDesign)))].filter(Boolean);
     },
     occasions: () => simple(OCCASIONS, (o) => [o.name, best(o) ? stars(best(o)) : "", `${o.who}, ${o.place.toLowerCase()}`], (o) => invite(o), (o) => o === going),
     hairdo: () => [...labelled("Style", row(Choice(STYLES.map((s) => [s, s]), look.hairdo, change1("hairdo")))), ...labelled("Colour", chips(Object.entries(HAIRS), look.hair, change1("hair")), row(ColorWell(look.hair, change1("hair")), Label("Any colour you like"))),
