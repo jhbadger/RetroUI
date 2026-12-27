@@ -3,6 +3,7 @@
 import { Reflector } from "../../vendor/three/Reflector.js";
 import { Cut, Figure, SOLE, TAU, THREE, V, clamp, flow, lerp, makeSkeleton, smooth } from "./doll-kit.js";
 import { makeBody, makeHair, poseOf } from "./doll-figure.js";
+import { Idle } from "./doll-idle.js";
 import { heelOf, holding, longSkirt, makeupOf, wear } from "./doll-wardrobe.js";
 
 const { sin, cos, abs, max, min, PI, random, exp } = Math;
@@ -25,6 +26,10 @@ class Doll {
     this.lift = drop + sole;
     this.pose = poseOf(look.pose, this.k, { full, longSkirt: longSkirt(look.wear) });
     this.rig = rig;
+    this.drop = drop;
+    this.waves = look.pose === "Wave" && !full[-1];
+    this.room = Idle.room(this.k);
+    this.twoFeet = !this.pose.legR.angleTo(this.pose.legL);
     const { wrist: w, elbow: e } = fig.joints, d = new THREE.Vector3(w[0] - e[0], e[1] - w[1], w[2] - e[2]).normalize().multiplyScalar(6);
     this.palm = { 1: d, "-1": d.clone().setX(-d.x) };
   }
@@ -78,6 +83,7 @@ export class Stage {
     this.scene.add(this.key, this.key.target, this.fill, this.rim);
     this.#glow();
     Object.assign(this, { yaw: 0.35, spin: 0, lag: 0, flare: 0, wind: 0, windTo: 0, zoom: 1, zoomTo: 1, up: 0, tilt: 0, twirl: null, turnTo: null, blinkAt: 2, shut: false, time: 0, was: 0, dirty: true, lift: 0, dead: false });
+    this.idle = new Idle();
     this.frame = requestAnimationFrame((t) => this.#tick(t));
   }
   // Something for shiny things to shine with.
@@ -121,7 +127,7 @@ export class Stage {
   // Dress her afresh.  Her old pose melts into the new one.
   dress(look) {
     const old = this.doll, next = new Doll(look);
-    this.from = old && Object.fromEntries(Object.entries(old.rig.by).map(([n, b]) => [n, b.quaternion.clone()]));
+    this.from = this.posed;
     this.melt = old && !this.calm ? 0 : 1;
     old?.dispose();
     this.doll = next;
@@ -140,6 +146,8 @@ export class Stage {
       if (e < 1 && this.from) b.quaternion.slerpQuaternions(this.from[n], to, e);
       else b.quaternion.copy(to);
     }
+    this.posed = Object.fromEntries(Object.entries(d.rig.by).map(([n, b]) => [n, b.quaternion.clone()]));
+    if (idle) this.idle.apply(d);
     const breath = sin(t * 1.5) * idle;
     d.rig.by.chest.rotateX(-0.006 * breath);
     d.rig.by.chest.rotateZ(0.007 * sin(t * 0.6) * idle);
@@ -189,7 +197,7 @@ export class Stage {
     this.frame = requestAnimationFrame((t) => this.#tick(t));
     const el = this.renderer.domElement, busy = this.held || this.twirl || this.turnTo !== null || abs(this.spin) > 0.01 || this.melt < 1 || abs(this.zoomTo - this.zoom) > 0.002 || this.wind > 0.01 || abs(this.lag) > 0.004 || this.flare > 0.004;
     if (!this.doll || !this.w || !el.offsetParent) return;
-    const each = busy || this.dirty ? 0 : this.asleep?.() || this.calm ? 250 : 45, gone = now - this.was;
+    const each = busy || this.dirty ? 0 : this.asleep?.() || this.calm ? 250 : this.idle.busy ? 30 : 45, gone = now - this.was;
     if (gone < each || (this.calm && !busy && !this.dirty)) return;
     this.was = now;
     this.step(min(0.05, gone / 1000));
@@ -225,6 +233,7 @@ export class Stage {
       this.doll.body.blink(this.shut);
       this.blinkAt = this.time + (this.shut ? 0.13 : 2.2 + random() * 3.6);
     }
+    if (!this.calm) this.idle.step(dt, this.doll, this.held || this.twirl);
     this.#stand();
     this.set?.move?.(dt, this.time);
   }

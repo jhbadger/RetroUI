@@ -555,6 +555,7 @@ export class Cut {
     const fig = this.fig, n = (count || (fold ? 192 : 72)) + 1, num = (f) => (typeof f === "function" ? f : () => f), [e, cl, fl] = [ease, cling, flare].map(num);
     const ys = [], tuck = this.tucked && y1 > 80;
     if (tuck) y1 = 79;
+    if (!close && y1 > CROTCH) this.hem = Math.max(this.hem || 0, y1); // (a skirt goes with her hips, not her legs)
     for (let y = y0; y < y1 - 0.2; y++) ys.push(y);
     ys.push(y1);
     const rows = [];

@@ -76,7 +76,9 @@ it, visitors keep the old files.  (`serve.py` does this by itself.)
 * The Fitting Room has no Python twin.  It is a paper doll as a solid figure, with
   the wardrobe, Style and occasions of the separate fitting-room program.  It
   needs WebGL.  You can draw patterns of your own for her clothes, or make them from
-  pictures by Paint or Easel (My patterns, or New Pattern in the dye pot).  Underwear is all lined and opaque.  Everything about her is made in code: there are no models or
+  pictures by Paint or Easel (My patterns, or New Pattern in the dye pot).  She shifts
+  her weight and looks about while she waits, unless the system asks for less motion.
+  Underwear is all lined and opaque.  Everything about her is made in code: there are no models or
   pictures to load.
 * The Drawing School has no Python twin.  It teaches drawing in seventeen lessons, from
   straight lines to whole anime girls, a step at a time, by tracing, copying or from

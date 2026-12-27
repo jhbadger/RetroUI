@@ -550,7 +550,7 @@ function basis(dir, side) { // a turn whose x is dir, and whose y is as near `si
   const x = dir.clone().normalize(), z = new Vec().crossVectors(x, side).normalize(), y = new Vec().crossVectors(z, x);
   return new Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
 }
-const turnFrom = (d0, s0, d1, s1) => basis(d1, s1).multiply(basis(d0, s0).invert());
+export const turnFrom = (d0, s0, d1, s1) => basis(d1, s1).multiply(basis(d0, s0).invert());
 const euler = (x, y, z) => new Q().setFromEuler(new THREE.Euler(x, y, z));
 
 // Where every joint goes, for a pose: {bone: quaternion}.  full: which hands
