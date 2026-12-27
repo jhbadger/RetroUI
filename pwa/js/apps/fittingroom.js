@@ -396,11 +396,11 @@ export default async function fittingroom(app) {
     face_: () => [...labelled("Face", row(Choice(Object.keys(FACES).map((f) => [f, f]), look.face, change1("face")))), ...labelled("Expression", row(Choice(Object.keys(MOODS).map((m) => [m, m]), look.mood, change1("mood")))), ...labelled("Eyes", chips(Object.entries(EYES), look.eyes, change1("eyes")), row(ColorWell(look.eyes, change1("eyes")), Label("Any colour you like"))),
       ...labelled("Skin", h("div.fr-chips", Object.entries(SKINS).map(([n, c]) => chip(c, n, n === look.skin, () => change1("skin")(n))))), row(Button("Look Closer", () => stage.look(3.4, 0)), Button("Step Back", () => stage.look(1, 0)))],
     figure: () => {
-      const size = (k) => look.sizes[k] ?? BUILDS[look.build][k], slide = (k, name) => {
-        const [min, max] = SIZES[k], at = h("span.fr-inch", `${size(k)}″`);
+      const size = (k) => look.sizes[k] ?? BUILDS[look.build][k], slide = (k, name, { step = 0.5, say = (v) => `${v}″` } = {}) => {
+        const [min, max] = SIZES[k], at = h("span.fr-inch", say(size(k)));
         let wait = 0, first = true;
-        return h("div.fr-size", Label(name), Slider({ min, max, step: 0.5, page: 1, value: size(k), onchange: (v) => {
-          at.textContent = `${v}″`;
+        return h("div.fr-size", Label(name), Slider({ min, max, step, page: 1, value: size(k), onchange: (v) => {
+          at.textContent = say(v);
           clearTimeout(wait);
           wait = setTimeout(() => {
             if (!app.ended) change((l) => (l.sizes = { ...l.sizes, [k]: v }), { undoable: first, redo: false });
@@ -408,7 +408,7 @@ export default async function fittingroom(app) {
           }, 90);
         } }), at);
       };
-      return [...labelled("Build", row(Choice(Object.keys(BUILDS).map((b) => [b, b]), look.build, (b) => change((l) => Object.assign(l, { build: b, sizes: {} }))))), slide("bust", "Bust"), slide("waist", "Waist"), slide("hips", "Hips"), h("div.fr-note", "Her clothes are cut to fit, whatever her size.")];
+      return [...labelled("Build", row(Choice(Object.keys(BUILDS).map((b) => [b, b]), look.build, (b) => change((l) => Object.assign(l, { build: b, sizes: {} }))))), slide("bust", "Bust"), slide("waist", "Waist"), slide("hips", "Hips"), slide("rear", "Rear", { step: 0.25, say: (v) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v)}″` }), h("div.fr-note", "Her clothes are cut to fit, whatever her size.")];
     },
   };
   function dab(d) { // what a pattern looks like, in the list

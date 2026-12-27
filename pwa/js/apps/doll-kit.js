@@ -53,10 +53,11 @@ export function curve(...keys) {
   };
 }
 
-// Round her, in inches: what can be adjusted, and between what.
-export const SIZES = { bust: [28, 46], waist: [22, 30], hips: [28, 45] };
-export const BUILDS = { Petite: { bust: 33, waist: 23.5, hips: 32, shoulders: -0.8 }, Athletic: { bust: 35, waist: 26.5, hips: 34, shoulders: 1 },
-  Statuesque: { bust: 36, waist: 25, hips: 35, shoulders: 0 }, Curvy: { bust: 39, waist: 27, hips: 40, shoulders: 0 } };
+// Round her, in inches: what can be adjusted, and between what.  Her rear isn't
+// a size round her: it is how much further out behind she is than her hips make her.
+export const SIZES = { bust: [28, 46], waist: [22, 30], hips: [28, 45], rear: [-1, 2] };
+export const BUILDS = { Petite: { bust: 33, waist: 23.5, hips: 32, rear: 0, shoulders: -0.8 }, Athletic: { bust: 35, waist: 26.5, hips: 34, rear: 0, shoulders: 1 },
+  Statuesque: { bust: 36, waist: 25, hips: 35, rear: 0, shoulders: 0 }, Curvy: { bust: 39, waist: 27, hips: 40, rear: 0, shoulders: 0 } };
 
 // How much of her bust there is at x, 0 to 1.  Cloth is stretched across; skin isn't.
 function across(x, cloth, wide = 1) {
@@ -113,15 +114,16 @@ export class Figure {
       [77, wf], [80, wf], [86, to(0.7, hf, wf)], [92, hf + 0.2], [97, hf], [107, hf + 0.2]);
     const b = curve([27, 4.8], [34, 5.4], [38, 6.2], [42, 2 + cb * 0.7], [48, cb], [54, cb], [61, to(0.9, cb, wb)], [70, to(0.25, cb, wb)], [77, wb], [79, wb],
       [83, to(0.16, hb, wb)], [90, to(0.66, hb, wb)], [96.5, hb], [101, hb], [107, hb * 0.84]);
-    this.torso = (y) => [a(y), f(y), b(y)];
+    const seat = curve([77, 0], [83, 0.2], [89, 0.56], [94.5, 0.92], [98.5, 1], [103, 0.93], [108, 0.7], [114, 0.38], [121, 0.1], [127, 0]), rear = (this.rear = (y) => size.rear * INCH * seat(y));
+    this.torso = (y) => [a(y), f(y), b(y) + rear(y)];
     const hi2 = ha - 17, se = hb - 11.8, ff = hf - 7.2;
     const la = curve([97, 8.5 + hi2 / 2], [106, 8.4 + hi2 / 2], [115, 7.8 + hi2 * 0.4], [125, 6.8 + hi2 * 0.3], [137, 5.3 + hi2 * 0.1], [143, 5], [150, 5.3], [157, 5.4], [168, 4.1], [178, 3], [184, 2.9], [189, 3.2]);
     const lx = curve([97, 8.5 + hi2 / 2], [118, 8.2 + hi2 * 0.4], [143, 7.2 + hi2 * 0.2], [184, 6.4]);
     const lf = curve([97, 7.2 + ff], [110, 7.9 + ff * 0.7], [125, 7.1 + ff * 0.3], [137, 5.6], [143, 5.4], [150, 4.4], [168, 3.2], [184, 2.8], [189, 3.5]);
     const lb = curve([97, 11.6 + se], [103, 10.8 + se], [108, 8.6 + se * 0.6], [120, 7.2 + se * 0.3], [135, 5], [143, 4.4], [151, 6.2], [157, 6.5], [170, 4.4], [180, 3.2], [186, 3.6]);
-    this.leg = (y) => [lx(y), la(y), lf(y), lb(y)];
+    this.leg = (y) => [lx(y), la(y), lf(y), lb(y) + rear(y)];
     // What a skirt hangs over: her torso, then both legs together.
-    this.lower = (y) => (y < CROTCH ? this.torso(y) : [lx(y) + la(y), lf(y), lb(y)]);
+    this.lower = (y) => (y < CROTCH ? this.torso(y) : [lx(y) + la(y), lf(y), lb(y) + rear(y)]);
     this.armW = curve([40.2, 0.3], [41, 2.1], [43, 3.7], [46.5, 4.4], [52, 4.1], [62, 3.5], [72, 3], [79, 3.1], [88, 2.5], [95, 1.9], [99, 1.9]);
     const out = (y) => sh + (y > 60 ? Math.max(0, hi2 - 3 - sh) * Math.min(1, (y - 60) / 35) : 0);
     const ax = curve(...[[40, 13.2], [46, 15.6], [60, 18.3], [73, 21.8], [95, 26.4], [110, 27.6]].map(([y, x]) => [y, x + out(y)]));
@@ -591,7 +593,7 @@ export class Cut {
           }
         }
         if (y > 88 && y < 187 && !close) { // round each of her thighs
-          const l = Math.hypot(x, z) || 1, u = Math.abs(x) / l, v = z / l, [lx, la, lf, lb] = fig.leg(Math.max(y, 97)), g = 0.7 + (this.legRoom[Math.round(y)] ? this.legRoom[Math.round(y)] + 0.35 : 0), p = la + g, q = (v > 0 ? lf : lb) + g;
+          const l = Math.hypot(x, z) || 1, u = Math.abs(x) / l, v = z / l, [lx, la, lf, back] = fig.leg(Math.max(y, 97)), lb = back + fig.rear(y) - fig.rear(Math.max(y, 97)), g = 0.7 + (this.legRoom[Math.round(y)] ? this.legRoom[Math.round(y)] + 0.35 : 0), p = la + g, q = (v > 0 ? lf : lb) + g;
           const A = (u / p) ** 2 + (v / q) ** 2, H = (u * lx) / (p * p), C = (lx / p) ** 2 - 1, D = H * H - A * C, r = D > 0 ? ((H + Math.sqrt(D)) / A) * lerp(0.84, 1, smooth(84, 106, y)) : 0, m = Math.max(r, (thigh[i] || 0) - 0.3);
           if (l < m) {
             x *= m / l;
