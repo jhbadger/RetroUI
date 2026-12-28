@@ -41,10 +41,15 @@ const BOWERS = { plate: [[40, 150, 80], [20, 100, 50]], palette: { K: [0, 0, 0],
 const BLOSSOM = { plate: [[150, 206, 236], [96, 160, 206]], palette: { p: [236, 130, 170], P: [255, 222, 234], r: [232, 96, 140], g: [250, 196, 70], y: [255, 236, 140], d: [104, 74, 44], l: [110, 176, 84], L: [66, 128, 60] }, rows: [
   "....................", "......ppp..ppp......", ".....pPPPppPPPp.....", ".....pPPPPPPPPp.....", "..ppppPPPrrPPPpppp..", ".pPPPPpPPrrPPpPPPPp.", ".pPPPPPprggrpPPPPPp.", ".pPPPPPrgyygrPPPPPp.", "..pPPrrgyyyygrrPPp..", "...pppprgyygrpppp...",
   "...pPPPprggrpPPPp...", "..pPPPPPrPPrPPPPPp..", "..pPPPPrPppPrPPPPp..", "..pPPPPPPpdpPPPPPp..", "...pPPPPp.d.pPPPp.l.", "....pppp..d..pppllL.", "..........d...lllL..", "..........dd.lLLL...", "...........dddd.....", "...................."] };
+// The Address Book's: a card with a face on it, in front of others.
+const CARDS = { plate: [[232, 150, 74], [176, 84, 40]], palette: { k: [52, 44, 52], w: [255, 253, 246], c: [236, 226, 204], r: [208, 72, 72], b: [70, 104, 168], s: [250, 214, 186], h: [96, 60, 40], g: [168, 164, 172] }, rows: [
+  "......kkkkkkkkkkkkkk", "......kcccccccccccck", "......kcccccccccccck", "...kkkkkkkkkkkkkkcck", "...kccccccccccccckck", "...kccccccccccccckck", "kkkkkkkkkkkkkkkkkkck", "kwwwwwwwwwwwwwwwkckk", "kwkkkkkkkkkwwwwwkck.", "krrrrrrrrrrrrrrrkck.", "kwwwwwwwwwwwwwwwkck.",
+  "kwwhhhhwwwggggwwkck.", "kwwhsshwwwwwwwwwkck.", "kwwsssswwwggggwwkkk.", "kwwwsswwwwwwwwwwk...", "kwbbbbbbwwggggwwk...", "kwbbbbbbwwwwwwwwk...", "kwwwwwwwwwwwwwwwk...", "kkkkkkkkkkkkkkkkk..."] };
 const IMAGES = [".png", ".gif", ".jpg", ".jpeg", ".webp", ".bmp", ".svg"];
 
 add("Office", "writer", "Writer", "writer", () => import("./writer.js"), { opens: [".html", ".htm", ".txt", ".md"], about: "A word processor with rulers, styles and pictures." });
 add("Office", "sheet", "Sheet", "spreadsheet", () => import("./sheet.js"), { opens: [".sheet", ".csv"], about: "A spreadsheet with charts.  Formulas start with =, as in =SUM(A1:A5)." });
+add("Office", "addressbook", "Address Book", CARDS, () => import("./addressbook.js"), { opens: [".cards", ".vcf"], single: true, about: "Names and addresses on cards, in alphabetical order." });
 add("Office", "calculator", "Calculator", "calculator", () => import("./calculator.js"), { about: "Basic, scientific and RPN." });
 add("Office", "sliderule", "Slide Rule", "sliderule", () => import("./sliderule.js"), { about: "Multiply and divide the way engineers did until 1972." });
 add("Office", "abacus", "Abacus", "abacus", () => import("./abacus.js"), { about: "A soroban and a suanpan to use and to learn on." });

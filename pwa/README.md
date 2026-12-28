@@ -58,6 +58,12 @@ it, visitors keep the old files.  (`serve.py` does this by itself.)
   widths, Fill, Sort and charts (File > New Chart draws the selected cells).  These are
   kept in a `.sheet` file; a `.csv`, which is all the Python Sheet reads, keeps only
   what is in the cells.
+* Address Book has no Python twin.  It is a stack of cards in alphabetical order, like the
+  Cardfile of the first Windows, with room for a picture and notes; a plain card has only
+  notes.  Import Contacts reads the `.vcf` file that a phone's contacts program makes (or open
+  one in Files), and Export Contacts writes one.  It saves as you type, in `Address
+  Book.cards` in Documents.  Call, Write and Visit pass on to the device; Map looks the
+  address up on OpenStreetMap.  Nothing else leaves the desktop.
 * Viewer shows PDFs with the browser's own PDF viewer.  Present (the button, or in
   the View menu) shows one as slides on the whole screen: S puts two pages side
   by side, and ? shows the keys.
@@ -146,6 +152,7 @@ Only run ones you trust.
     js/app.js, js/shell.js            starting programs; the desktop and its bar
     js/script.js                      runs user scripts, with stepping and breakpoints
     js/apps/                          the programs; from-python.js is the translator
+    js/apps/addressbook*.js           Address Book: its window, and the cards with their vCards
     js/apps/euchre*.js                Euchre: its window, and the rules with the computer's players
     js/apps/doll-*.js                 the Fitting Room's doll, wardrobe, rules and places, and the
                                         patterns you draw and the window for drawing them
@@ -187,7 +194,8 @@ Only run ones you trust.
                                       port_appleblossom.py, check_appleblossom.py, make_sw.py,
                                       kalokairi_lines.py, record_kalokairi.py,
                                       build_neogenera.py, neogenera.mjs, port_oberon.py, check_oberon.mjs,
-                                      oberon.mjs, check_patterns.mjs, check_gbemu.mjs
+                                      oberon.mjs, check_patterns.mjs, check_gbemu.mjs,
+                                      check_addressbook.mjs
     voice/                            Kalokairi's recordings, if you make them; not in git
     neogenera/                        NeoGenera's system, once it is made; not in git
 
@@ -216,6 +224,9 @@ After changing a TileRPG game or its engine, run `python3 pwa/tools/port_tilerpg
 pwa/tools/check_tilerpg.py` compares every tile, sound and tune, plays every game at
 random in both languages, and runs the games' own tests in both; name `tiles`, `play`
 or `tested`, or some games, for less.  All of it takes a minute and a half.
+
+`node pwa/tools/check_addressbook.mjs` checks how the Address Book files, finds, imports and
+exports cards.
 
 `node pwa/tools/check_euchre.mjs` checks Euchre's rules and plays whole games, in
 about fifteen seconds.
