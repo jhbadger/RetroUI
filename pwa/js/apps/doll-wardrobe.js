@@ -189,6 +189,12 @@ const PRINTS = {
     g.textAlign = "center";
     g.fillText("RAID NIGHT", 0, 1.3, 19);
   }),
+  t_knights: (c) => print(20, 6, (g) => {
+    g.fillStyle = c;
+    g.font = "900 4.6px Impact, 'Arial Black', sans-serif";
+    g.textAlign = "center";
+    g.fillText("KNIGHTS", 0, 1.7, 17);
+  }),
   moon: (c) => print(16, 14, (g) => {
     g.fillStyle = c;
     g.beginPath();
@@ -593,6 +599,28 @@ const CUTS = {
     }
     buttons(k, [[0, 58], [0, 65], [0, 72]], 0x201820, { r: 0.8 });
   },
+  // Cropped, with a white V and red below it, and its straps tied in bows.
+  cheertop(k, c1, c2, kind, name, look) {
+    const ax = k.fig.apex, y1 = ax + 12.6, m = k.main(), art = !k.once && PRINTS.t_knights("#" + c2.toString(16).padStart(6, "0")), red = 0xd8283c, white = 0xf8f6f8;
+    const under = (x, y, z, s, t) => {
+      if (y > y1 - 2) return c1;
+      const v = y - (ax + 11 - abs(s) * 0.62);
+      return z > 0 && abs(v) < 0.9 ? white : z > 0 && v > 0 ? red : z > 0 && abs(x) < 6.6 && y < ax - 6 ? white : m(x, y, z, s, t);
+    };
+    k.hang({ y0: 36.6, y1, ease: 0.65, cling: 0.7, sharp: 13, cut: strappy(ax, -7.4, { at: 8.4, width: 1.5, back: 48 }), paint: (x, y, z, s, t) => (art && z > 0 && abs(s) < 10 ? art(s, y - ax + 0.6, under(x, y, z, s, t)) : under(x, y, z, s, t)) });
+    if (!look.wear.outer) for (const s of [1, -1]) k.bow([s * 8.6, 39.4, 3], 3.6, c1, dark(c1, 0.25), { tails: 0.7, dir: s * 0.35, stuff: "cotton" });
+  },
+  // It has slipped off her left shoulder, and its collar is black lace.
+  lacytee(k, c1, c2) {
+    const m = k.main(), hem = dark(c1, 0.2), neck = (x) => 38.6 + max(0, x + 5) * 0.62, off = (x, y) => y < neck(x);
+    k.hang({ y0: 36.6, y1: 88, ease: 1.2, cling: 0.45, cut: off, fold: soft(60, 0.5), paint: m });
+    k.sleeves({ y1: 61, ease: 1.7, sides: [-1], paint: bands(m, [59.4, 64, hem]) });
+    k.sleeves({ y0: 49, y1: 65, ease: 1.9, sides: [1], paint: bands(m, [49, 51, c2], [63.4, 68, hem]) });
+    k.hang({ y0: 36.6, y1: 62, ease: 1.4, cling: 0.45, gap: 0.35, sharp: 13, room: false, roll: false, cut: off, paint: (x, y, z, s) => {
+      const d = y - neck(x), edge = 7.6 + 1.4 * abs(sin(s * 0.62));
+      return d > edge ? CLEAR : d > 1.3 && edge - d > 1.3 && hypot(mod(s, 2) - 1, mod(y + (mod(s, 4) < 2 ? 1 : 0), 2) - 1) < 0.5 ? CLEAR : c2;
+    } });
+  },
   pjshirt(k, c1, c2, kind, name) {
     const own = /tartan/.test(name) ? plaid(c1, c2) : /striped/.test(name) ? upright(c1, c2, 4, 1.4) : null, p = k.main(own), satin = /satin/.test(name), stuff = satin ? "satin" : "cotton", pipe = satin || !own ? c2 : 0xffffff;
     k.hang({ y0: 36.6, y1: 99, ease: 1.9, cling: 0.1, stuff, cut: neckline(9, 0, 5.4, { vee: true }), fold: soft(60, 0.5), paint: over(p, (x, y, z) => (z > 0 && abs(x - 1.6) < 0.25 ? pipe : z > 0 && y > 54 && y < 55 && abs(x - 7) < 3 ? pipe : y > 97.6 ? pipe : null)) });
@@ -710,6 +738,18 @@ const CUTS = {
       const p = k.main();
       skirt(k, { y1: 104, paint: p, flare: 0.5, n: 16, amp: 2, waist: dark(c1, 0.06) });
       k.hang({ y0: 100, y1: 120, belt: 90, paint: bands(p, [119, 130, c2]), ease: 1, flare: 0.55, over: (y) => [k.extent(100)[0] - 1.6, k.extent(100)[1] - 1.6, k.extent(100)[2] - 1.6].map((v) => v + (y - 100) * 0.3), fold: gathers(99, 22, 1.9, 12) });
+    } else if (kind === "cheerskirt") { // every pleat has a red side
+      const n = 15, white = 0xf8f6f8, m = k.main();
+      skirt(k, { y0: 78, y1: 112, flare: 0.42, fold: pleats(84, n, 2.6), count: 240, stuff: "cotton", paint: (x, y, z, s, t) => (y < 82 ? c2 : y < 83.6 + (z > 0 ? max(0, 6 - abs(x)) * 0.5 : 0) ? white : y > 87 && mod((t * n) / TAU, 1) > 0.64 ? c2 : m(x, y, z, s, t)) });
+      const z = frontAt(k, 0, 80) + 0.5;
+      k.skin(sweep([[-2.1, 78.4, z], [2.1, 78.4, z], [2.1, 81.8, z], [-2.1, 81.8, z], [-2.1, 78.4, z]], 0.45, undefined, { steps: 24, segs: 6, round: 0, weights: only("hips") }), material("metal", { color: 0xf0c840 }));
+    } else if (kind === "tierskirt") {
+      const m = k.main(), trim = dark(c1, 0.3), pale = lite(c1, 0.35);
+      [[121, 15], [109, 13], [97, 11]].forEach(([y1, waves], i) => {
+        const edge = (t) => y1 - 1.5 + 1.4 * sin(t * floor(waves * 1.6) + y1);
+        k.hang({ y0: 78, y1, belt: 80, ease: 0.7 + i * 0.5, cling: 1, flare: 0.62, fold: gathers(80, waves, 2, 14), roll: false, sharp: 10, paint: (x, y, z, s, t) => (y > edge(t) ? CLEAR : y > edge(t) - 1.1 ? trim : k.print || y < y1 - 5.5 ? m(x, y, z, s, t) : pale) });
+      });
+      k.hang({ y0: 71, y1: 82, belt: 78, ease: 1, cling: 1, flare: 0.3, stuff: "leather", paint: bands(plain(c2), [71, 72.1, lite(c2, 0.25)], [76, 76.8, dark(c2, 0.3)]) });
     } else if (kind === "santaskirt") {
       skirt(k, { y1: 113, paint: k.main(), flare: 0.6, n: 12, amp: 2, waist: 0x201820, stuff: "velvet" });
       furHem(k, 113, c2, 12, 2);
@@ -728,7 +768,16 @@ const CUTS = {
     }
     for (const s of [1, -1]) k.skin(foot(s, k.drop, 0.22), material("hose", { color: k.print ? c1 : p(0, 190, 5, 0, 0) }));
   },
-  warmers(k, c1, c2) {
+  warmers(k, c1, c2, kind, name, look) {
+    if (["jeans", "slacks", "track", "cargo", "pjlegs"].includes(CLOTHES[look.wear.bottom]?.cut) || CLOTHES[look.wear.top]?.cut === "onesie") return; // they are under her trousers
+    if (kind === "longwarmer") { // buttoned up the outside
+      k.legs({ y0: 140, y1: 185, paint: bands(k.main(ribs(c1, 1.6)), [140, 143, dark(c1, 0.14)]), ease: 1.5, cling: 0.02, wide: (y) => 1.2 * smooth(150, 183, y), fold: (t, y) => 0.5 * sin(y * 0.8 + 1.1 * cos(t + y)), stuff: "knit" });
+      for (const s of [1, -1]) k.skin(merge([148, 155, 162, 169, 176].map((y) => {
+        const [cx, a] = k.fig.leg(y);
+        return ball([s * (cx + a + (k.legRoom[y] || 2) + 0.7), y, 0], [0.5, 1.1, 1.1], { segs: 12, steps: 8, weights: legWeights(s) });
+      })), material("plastic", { color: c2 }));
+      return;
+    }
     k.legs({ y0: 152, y1: 185, paint: k.main(ribs(c1, 1.6)), ease: 1.8, cling: 0.02, wide: (y) => 1.3 * smooth(172, 183, y), fold: (t, y) => 0.7 * sin(y * 1.15 + 1.2 * cos(t + y)), stuff: "knit" });
   },
   // ---- underwear: ordinary cotton things, and nothing you can see through
@@ -996,6 +1045,28 @@ const CUTS = {
       k.bow([8.4, -1.4 - r * 0.55, 1.6], 7, c1, c2, { bone: "head", tails: 0.45, dir: 0.3, tilt: 0.55 });
     }
   },
+  // One round each of her tails; or on her wrist, if she has none.
+  scrunchie(k, c1, c2, kind, name, look) {
+    const tie = TIES[look.hairdo], puff = (v) => 1.35 + 0.35 * sin(v * TAU * 9), mat = () => material("satin", { color: c1 });
+    if (!tie) return ringAt(k, -1, 93, 0.9, puff, c1, "satin");
+    const low = look.hairdo === "Braids", r = low ? 1.7 : look.hairdo === "Bun" ? 5.6 : 2.5;
+    for (const [x, y, z] of tie) {
+      const side = low ? [0, 1, 0] : x ? [Math.sign(x) * 0.9, 0.15, -0.3] : look.hairdo === "Bun" ? [0, -0.5, -0.86] : [0, 0.2, -1]; // which way the tail goes
+      const d = new THREE.Vector3(...side).normalize(), u = new THREE.Vector3(...(low ? [1, 0, 0] : [0, 1, 0])).cross(d).normalize(), v = d.clone().cross(u);
+      const at = new THREE.Vector3(x, y, z + (low ? k.extent(65)[1] - 11 : 0));
+      k.fix(sweep(Array.from({ length: 25 }, (_, i) => at.clone().addScaledVector(u, r * cos((i / 24) * TAU)).addScaledVector(v, r * sin((i / 24) * TAU)).toArray()), puff, undefined, { steps: 72, segs: 10, round: 0 }), mat(), low ? "chest" : "head");
+    }
+  },
+  rosebow(k, c1, c2, kind, name, look) {
+    const x = 8.8, y = 4 - hatRoom(look) * 0.8, z = 3.4;
+    k.bow([x, y, z], 6, c1, dark(c1, 0.25), { bone: "head", tails: 0.4, dir: 0.3, tilt: 0.5 });
+    const petals = [ball([x + 0.6, y, z + 2.6], 1.1, { segs: 10, steps: 8 })];
+    for (const [n, far, size, back] of [[3, 0.8, 1.2, 0.3], [5, 1.8, 1.75, 1]]) for (let i = 0; i < n; i++) {
+      const a = (i / n) * TAU + far;
+      petals.push(ball([x + 0.6 + far * cos(a), y + far * sin(a), z + 2.6 - back], [size, size, 0.7], { segs: 12, steps: 8 }));
+    }
+    k.fix(merge(petals), material("satin", { color: c2 }), "head");
+  },
   headband(k, c1, c2, kind, name, look) {
     if (kind === "sweatband") return void dome(k, look, { y1: 9.5, g: 0.5, stuff: "wool", cut: (x, y) => y < 5.4, paint: bands(plain(c1), [6.9, 8.1, c2]), sharp: 12 });
     if (kind === "hairband") return void hairband(k, look, c1);
@@ -1114,6 +1185,13 @@ const CUTS = {
       k.hang({ y0: 34, y1: 35.6, ease: 0.4, cling: 0, paint: plain(c1), stuff: "satin", room: false });
       return void k.bow([0, 36, 5.6], 4, c1, c2, { tails: 1 });
     }
+    if (kind === "beadropes") {
+      const beads = [[], []];
+      [[52, 6.6], [60, 7.4], [68, 8.2]].forEach(([low, wide], n) => {
+        new THREE.CatmullRomCurve3(k.string(low, wide, 0.8 + n * 0.15, 36.4).map((p) => new THREE.Vector3(...p))).getSpacedPoints(52 + n * 10).forEach((p, i) => beads[i % 4 ? 0 : 1].push(ball([p.x, p.y, p.z], i % 4 ? 0.62 : 0.8, { segs: 8, steps: 6, weights: torsoWeights })));
+      });
+      return void beads.forEach((list, i) => k.skin(merge(list), material("patent", { color: i ? c2 : c1 })));
+    }
     if (kind === "pearlstrand") {
       const pts = new THREE.CatmullRomCurve3(k.string(43, 6.8, 0.9, 36).map((p) => new THREE.Vector3(...p))).getSpacedPoints(44);
       return void k.skin(merge(pts.map((p) => ball([p.x, p.y, p.z], 0.72, { segs: 10, steps: 8, weights: torsoWeights }))), material("pearl", { color: c1 }));
@@ -1155,6 +1233,7 @@ const CUTS = {
       k.mitts = { piece: k.piece, c1, c2 };
       return void k.sleeves({ y0: 90.5, y1: 98, ease: 0.6, cling: 0.05, paint: bands(k.main(), [90, 92.4, c2], [95.2, 95.6, dark(c1, 0.4)]), stuff: "leather", tight: true });
     }
+    if (kind === "wristband") return void k.sleeves({ y0: 84, y1: 95, sides: [-1], ease: 0.5, cling: 0.05, paint: (x, y) => (mod(y - 84, 4.4) < 2.2 ? c1 : c2), stuff: "knit", tight: true });
     if (kind === "gloves") {
       k.glove = c1;
       return void k.sleeves({ y0: 90, y1: 98, ease: 0.3, paint: bands(plain(c1), [90, 91.2, c2]), stuff: "satin", tight: true });
@@ -1224,6 +1303,48 @@ const CUTS = {
     } else k.hold(geo, k.baked(geo, nu, nv, m, "satin"), 1);
     k.hold(merge([sweep([[0, top - 4, 0], [0, 8, 0]], 0.5, undefined, { steps: 8, segs: 8 }), sweep([[0, 7, 0], [0, 12, 0], [0.4, 15, 1.4], [0, 14.6, 4], [0, 12.6, 4.6]], 0.95, undefined, { steps: 20, segs: 10 })]), material("plastic", { color: c2 }), 1);
   },
+  // It hangs from its handle, pointing at the ground.
+  chainsaw(k, c1, c2) {
+    const X = 2.6, black = 0x2a2630, flat = (shape, depth, bevel, x) => { // a shape [forward, down], so thick, facing sideways
+      const g = new THREE.ExtrudeGeometry(shape, { depth, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 2, curveSegments: 16 });
+      g.translate(0, 0, -depth / 2);
+      g.rotateY(-PI / 2);
+      g.translate(x, SOLE, 0);
+      return g;
+    };
+    const slab = (w, y0, y1, r) => { // rounded at the bottom
+      const s = new THREE.Shape();
+      s.moveTo(-w, -y0);
+      s.lineTo(w, -y0);
+      s.lineTo(w, -y1 + r);
+      s.absellipse(0, -y1 + r, w, r, 0, -PI, true);
+      s.lineTo(-w, -y0);
+      return s;
+    };
+    const heart = (path, y, r) => {
+      for (let i = 0; i <= 28; i++) {
+        const a = (i / 28) * TAU;
+        path[i ? "lineTo" : "moveTo"]((r * 16 * sin(a) ** 3) / 16, -y + (r * (13 * cos(a) - 5 * cos(2 * a) - 2 * cos(3 * a) - cos(4 * a))) / 16);
+      }
+      return path;
+    };
+    const hold = (g, stuff, color) => k.hold(g, material(stuff, { color }), 1), end = 58, bar = slab(3.7, 12, end, 3.7);
+    k.lean = [0.05, -0.14];
+    for (let y = 21; y < end - 3; y += 7) bar.holes.push(heart(new THREE.Path(), y, 2));
+    hold(flat(bar, 0.5, 0.15, X), "metal", 0xe4dce4);
+    // the chain round it, and its teeth
+    const edge = [];
+    for (let y = 15; y < end - 3.7; y += 1.9) edge.push([3.9, y, 0]);
+    for (let i = 0; i <= 6; i++) edge.push([3.9 * cos((i / 6) * PI), end - 3.7 + 3.9 * sin((i / 6) * PI), (i / 6) * PI]);
+    for (let y = end - 5.6; y > 15; y -= 1.9) edge.push([-3.9, y, PI]);
+    hold(sweep(edge.map(([z, y]) => [X, y, z]), 0.42, 0.6, { steps: 120, segs: 6, round: 0, across: () => [1, 0, 0] }), "metal", black);
+    hold(merge(edge.map(([z, y, a]) => sweep([[X, y, z], [X, y + 0.9 * sin(a) + 0.3 * cos(a), z + 0.9 * cos(a)]], (v) => 0.6 * (1 - v * 0.7), 0.35, { steps: 4, segs: 6, across: () => [0, cos(a), -sin(a)] }))), "metal", 0xb0aeb8);
+    // the motor, a heart on each side of it, and the handles
+    hold(flat(slab(6, 3.4, 17, 4), 4.6, 0.9, X), "patent", c1);
+    hold(flat(heart(new THREE.Shape(), 10, 3), 6.8, 0.2, X), "patent", c2);
+    hold(sweep([[X, 5, -4.6], [X * 0.6, 1, -4.4], [0.3, -0.4, -2], [0.2, -0.4, 2], [X * 0.6, 1, 4.4], [X, 5, 4.6]], 1, undefined, { steps: 30, segs: 10 }), "rubber", c2);
+    hold(sweep([[X + 2, 12, 4.4], [X + 5.6, 11, 5.6], [X + 5.6, 11, 9], [X, 11, 9.4], [X - 2, 12, 6]], 0.7, undefined, { steps: 30, segs: 8 }), "rubber", black);
+  },
   bouquet(k, c1, c2) {
     const fl = [];
     for (let i = 0; i < 17; i++) {
@@ -1248,9 +1369,9 @@ function furHem(k, y, c, n, amp) {
 }
 // The things several names share
 const SAME = { plaintee: "tee", printtee: "tee", croptee: "tee", crophoodie: "hoodie", croptank: "tank", camitop: "tank", blazer: "jacket", shorts: "jeans", trench: "coat", woolcoat: "coat", bathrobe: "coat", pjshorts: "trousers", pjlegs: "trousers", slacks: "trousers", track: "trousers", cargo: "trousers",
-  pleated: "skirt", mini: "skirt", pencil: "skirt", long: "skirt", skater: "skirt", bowskirt: "skirt", ruffleskirt: "skirt", santaskirt: "skirt", overknee: "tights", haltersuit: "onepiece", sports: "bra", bralette: "bra", boyshorts: "briefs", lbd: "slip", strawhat: "hat", floppyhat: "hat", buckethat: "hat", sweatband: "headband", hairband: "headband", startopper: "headband", catears: "ears", bunnyears: "ears", antlers: "ears",
-  round: "glasses", square: "glasses", cateye: "glasses", shades: "glasses", hearts_: "glasses", rednose: "glasses", knitscarf: "scarf", plaidscarf: "scarf", neckerchief: "scarf", choker: "necklace", neckbow: "necklace", pearlstrand: "necklace", locket: "necklace", heart: "necklace",
-  hoops: "earrings", studs: "earrings", drops: "earrings", stars: "earrings", cherries: "earrings", hearts: "earrings", beads: "wrist", bangles: "wrist", gloves: "wrist", mitts: "wrist", bubble: "umbrella" };
+  pleated: "skirt", mini: "skirt", pencil: "skirt", long: "skirt", skater: "skirt", bowskirt: "skirt", ruffleskirt: "skirt", santaskirt: "skirt", cheerskirt: "skirt", tierskirt: "skirt", longwarmer: "warmers", overknee: "tights", haltersuit: "onepiece", sports: "bra", bralette: "bra", boyshorts: "briefs", lbd: "slip", strawhat: "hat", floppyhat: "hat", buckethat: "hat", sweatband: "headband", hairband: "headband", startopper: "headband", catears: "ears", bunnyears: "ears", antlers: "ears",
+  round: "glasses", square: "glasses", cateye: "glasses", shades: "glasses", hearts_: "glasses", rednose: "glasses", knitscarf: "scarf", plaidscarf: "scarf", neckerchief: "scarf", choker: "necklace", neckbow: "necklace", pearlstrand: "necklace", beadropes: "necklace", locket: "necklace", heart: "necklace",
+  hoops: "earrings", studs: "earrings", drops: "earrings", stars: "earrings", cherries: "earrings", hearts: "earrings", beads: "wrist", bangles: "wrist", gloves: "wrist", mitts: "wrist", wristband: "wrist", bubble: "umbrella" };
 for (const s of Object.keys(HEEL)) SAME[s] = "shoes";
 CUTS.shoes = shoes;
 
@@ -1285,6 +1406,8 @@ t_turtle|yellow ribbed turtleneck, three-quarter sleeves|ac|f2d24a d8b42c|turtle
 t_scoop|burgundy fine-knit top, a deep scoop neck piped in white|ab|861c38 ece6ee|scoopknit|2|42
 t_ugly|ugly Christmas sweater: a reindeer, fairy lights, and far too much else|ac|c01f30 1f7a45|uglysweater|2|45
 t_santa|red velvet Santa top, edged in fur|cbp|c8102e fbf8f4|santatop|2|45
+t_knights|San Romero Knights cheer top, tied at the shoulders|ps|2c40c0 f8dc30|cheertop|2|45
+t_lacy|magenta tee with a black lace collar, off one shoulder|pb|c8309c 2a2030|lacytee|2|38
 dress
 d_sundress|yellow sundress|c|f8d850 ffffff|sundress|2|70
 d_shirt|navy shirt dress|ea|2a3a6a f4f4f4|shirtdress|2|85
@@ -1326,6 +1449,8 @@ s_grid|black-and-white grid-knit skater skirt|ca|1c1a20 f4f2f2|skater|2|50
 s_bow|pink flared skirt with a big bow at the waist|c|f8a0c0 e03a6a|bowskirt|2|48
 s_ruffle|white cotton skirt in two ruffled tiers|ca|fbfafc dcd8e6|ruffleskirt|2|52
 s_santa|red velvet Santa skirt, with a black belt and fur at the hem|cp|c8102e fbf8f4|santaskirt|2|35
+s_knights|blue cheer skirt with red pleats and a red belt|ps|2c40c0 d8283c|cheerskirt|2|45
+s_tiers|ruffled grey skirt in three tiers, wide teal belt|pk|b4a8c0 1f5a66|tierskirt|3|65
 outer
 o_denim|denim jacket|ka|4a6aa0 d8b070|jacket|2|90
 o_cardigan|cream cardigan|c|f0e4c8 a08050|jacket|2|65
@@ -1391,10 +1516,12 @@ l_candy|candy-cane tights, red and white|cp|fbf8f4 c8102e|tights|2|18
 l_overknee|white over-the-knee socks|csp|f8f6f4 dcd8e0|overknee|1|16
 l_overknee_black|black over-the-knee socks|cb|1e1c22 38363e|overknee|2|16
 m_red|slouchy red leg warmers|sp|d0243a 8a1426|warmers|1|20
+m_purple|long purple leg warmers, buttons up the side|kcp|7a52c8 2a2036|longwarmer|1|24
 shoes
 x_sneakers|your old sneakers, two sizes too big|ao|e8e8ec 3a6ad0|sneakers|0|75
 x_canvas|white canvas sneakers, pink laces|as|f8f8f8 f070a0|sneakers|1|60
 x_runners|proper running shoes, red and white|s|e8303a f8f8f8|sneakers|2|140
+x_trainers|white trainers with a red stripe|sp|f8f8f8 c8203a|sneakers|1|65
 x_hightops|black canvas high-tops|ka|1e1c24 f4f4f4|hightops|2|70
 x_maryjane|black Mary Janes, with white socks|ce|1e1a22 f8f8f8|maryjane|2|80
 x_maryjane_red|red patent Mary Janes, frilly socks|c|d02a3a fff0f4|maryjane|2|85
@@ -1413,9 +1540,11 @@ x_flipflop|coral flip-flops|as|f8705c 2fa8a8|flipflop|0|20
 hair
 h_ribbon|big red ribbon|c|e03a4a ff8a9a|ribbon|1|14
 h_bow|pink satin hair bow|c|f890b8 e03a6a|ribbon|1|14
+h_rosebow|grey bow with a green rose on it|kp|a094ac 38a860|rosebow|1|16
 h_headband|black velvet headband|e|26222c 5a5a66|headband|1|15
 h_hitomi|Hitomi's coral hairband|ksc|f0647c f8a0ac|hairband|1|12
 h_sweatband|white terry sweatband with a red stripe|s|f4f4f0 e8303a|sweatband|1|10
+h_scrunchie_pink|pink satin scrunchies|csp|f880b0 fcc0d8|scrunchie|1|8
 h_flower|cherry-blossom hairpin|ce|ffc0d8 ffffff|flower|2|16
 h_straw|wide straw sun hat with a red ribbon|ca|eccf8a d8344c|strawhat|1|40
 h_floppy|big floppy white sun hat|ek|fbf7ee 26356e|floppyhat|2|38
@@ -1448,12 +1577,14 @@ g_airline|airline flight bag, with wings on the side|ekp|3068b0 f8f8f8|flightbag
 g_umbrella|big red umbrella, up|ce|d8344c 7a4a2a|umbrella|2|30
 g_bubble|see-through bubble umbrella, with a pink edge|ck|d4e8f4 f078a8|bubble|2|28
 g_bouquet|bouquet of pink and cream roses, tied with a ribbon|ec|f49ab4 fbf2e0|bouquet|2|150
+g_chainsaw|pink chainsaw with hearts cut in it (a prop!)|pb|e87aa4 d02438|chainsaw|1|45
 jewels
 j_heart|silver heart necklace|c|e0e4f0 ff7aa0|heart|1|55
 j_locket|gold locket on a long chain (it's empty, so far)|ec|e8b840 fff2c0|locket|2|85
 j_pearlstrand|a single strand of pearls (real-ish)|e|fff8f0 d8ccc0|pearlstrand|2|60
 j_choker|black velvet choker|kb|1a1a1e c8c8d0|choker|1|15
 j_bow|pink satin bow, tied round your neck|c|f890b8 e03a6a|neckbow|1|14
+j_ropes|long strings of beads, lots of them|bkp|4a5a34 e8b83c|beadropes|1|22
 j_pearls|pearl earrings (clip-on: you are not ready)|e|fff8f0 e0d8d0|studs|2|30
 e_hoops|big gold hoops|bk|f0c840 b88a20|hoops|2|28
 e_drops|crystal drop earrings|e|c8ecff e0e4f0|drops|2|35
@@ -1463,6 +1594,7 @@ e_cherries|cherry earrings, slightly silly|ca|e0303a 4aa040|cherries|1|18
 e_hearts|little red heart earrings|c|e0304a e0e4f0|hearts|1|20
 j_beads|rainbow bead bracelet|ac|f04a4a 4ab0f0|beads|1|15
 i_bangles|a stack of bangles|bkp|c03a78 e0902c|bangles|1|25
+i_band|black-and-white striped wristband|sp|24222a f8f8f8|wristband|1|8
 i_gloves|short white gloves|ec|fbfbf9 dcdce2|gloves|2|25
 i_hitomi|Hitomi's fingerless gloves, red leather and black|ksb|9c1c28 1c1a20|mitts|2|45
 makeup
@@ -1493,6 +1625,7 @@ export const DRESSES = new Set(Object.values(CLOTHES).filter((c) => c.heading ==
 export const UNDER = ["briefs", "bra", "cami"];
 export const NIGHTWEAR = new Set(Object.keys(CLOTHES).filter((k) => k[0] === "z"));
 
+// Some come with a wig, and contact lenses.
 export const OUTFITS = [
   ["First morning", "t_blouse s_pleated x_maryjane h_ribbon"], ["The old you", "t_hoodie s_jeans x_sneakers"], ["Heart set", "t_croptee s_skater_heart e_hearts x_canvas"], ["Bow set", "t_cami s_bow h_bow j_bow x_ankleboot"],
   ["Pearl set (Opera Night)", "d_black j_pearlstrand j_pearls x_pumps g_clutch"], ["Red set (Red Alert)", "d_red x_stiletto e_ruby k_boldlip"], ["Team set (Personal Best)", "t_tank s_track x_runners h_sweatband"], ["Double denim", "o_denim t_tee_white s_micro_denim x_hightops l_black"],
@@ -1501,16 +1634,17 @@ export const OUTFITS = [
   ["Riviera", "d_shirt h_floppy v_shades n_silk x_wedge"], ["Ribbon Café", "d_maid x_maryjane l_white h_catears"], ["Sakura Night", "d_yukata_navy x_sandal h_flower"], ["Alice", "d_alice x_maryjane l_white h_headband"], ["Wedding day", "d_wedding h_veil g_bouquet x_satin j_pearls"], ["Stewardess, 1963", "o_airline t_blouse_white s_airline h_airline i_gloves g_airline x_pumps j_pearls"],
   ["Princess Seren", "d_princess h_tiara x_strappy e_stars k_glam"], ["Pastel Comet", "d_magical x_platform h_bow l_white e_stars"], ["Sleepover", "z_moon z_moon_legs z_mask z_bunny"], ["Sunday morning", "z_robe z_tartan z_tartan_legs z_bunny"], ["Santa", "t_santa s_santa h_santa l_candy x_fluffy"], ["Rudolph", "d_reindeer h_antlers v_rudolph l_black x_kneeboot"],
   ["Ugly sweater day", "t_ugly s_jeans x_sneakers h_antlers"], ["O Christmas tree", "d_tree h_treestar l_white x_kneeboot"], ["Hitomi", "t_hitomi s_hitomi i_hitomi h_hitomi x_canvas"],
-].map(([name, list]) => ({ name, wear: Object.fromEntries(list.split(" ").map((k) => [CLOTHES[k].slot, k])) }));
+  ["Juliet Starling", "t_knights s_knights l_overknee m_red x_trainers i_band h_scrunchie_pink g_chainsaw", { hairdo: "Twin tails", hair: "#f0dfb4", streak: "", eyes: "#3a7ad8" }], ["Rosalind Starling", "t_lacy s_tiers l_striped m_purple x_pumps j_ropes i_bangles h_rosebow", { hairdo: "Pixie", hair: "#f0dfb4", streak: "#f050a8", eyes: "#3a7ad8" }],
+].map(([name, list, wig = {}]) => ({ name, wig, wear: Object.fromEntries(list.split(" ").map((k) => [CLOTHES[k].slot, k])) }));
 
 // --------------------------------------------------------------------------
 // Getting dressed
 // --------------------------------------------------------------------------
-const TUCKED = new Set(["blouse", "silk", "tank", "scoopknit", "santatop", "turtleneck", "offshoulder", "plaintee", "printtee", "stripe", "camitop"]);
-const SHORT_TOPS = new Set(["croptank", "crophoodie", "croptee"]), LEGS = new Set(["jeans", "slacks", "track", "shorts", "cargo", "pjshorts", "pjlegs"]);
+const TUCKED = new Set(["blouse", "silk", "tank", "scoopknit", "santatop", "turtleneck", "offshoulder", "plaintee", "printtee", "stripe", "camitop", "lacytee"]);
+const SHORT_TOPS = new Set(["cheertop", "croptank", "crophoodie", "croptee"]), LEGS = new Set(["jeans", "slacks", "track", "shorts", "cargo", "pjshorts", "pjlegs"]);
 // Cuts with no cloth to print on
 const UNPRINTED = new Set(("sleepmask ribbon headband hairband sweatband flower pillbox tiara catears bunnyears antlers santahat startopper veil round square cateye shades hearts_ rednose cross clutch flightbag bouquet " +
-  "heart locket pearlstrand choker neckbow studs hoops drops stars cherries hearts beads bangles gloves").split(" "));
+  "heart locket pearlstrand choker neckbow studs hoops drops stars cherries hearts beads bangles gloves wristband scrunchie rosebow beadropes chainsaw").split(" "));
 const BUTTONED = new Set(["airjacket", "trench", "woolcoat"]); // coats that close over a bow in front
 const HATS = new Set(["strawhat", "floppyhat", "buckethat", "cap", "toque", "santahat", "pillbox"]);
 export const heelOf = (wear) => (wear.shoes ? HEEL[CLOTHES[wear.shoes].cut] : [0, 0]);
@@ -1520,7 +1654,7 @@ export const makeupOf = (look) => {
   const p = look.wear.face, c = p && look.dyed[p];
   return p ? { kind: CLOTHES[p].cut, c1: hex((c || CLOTHES[p].colours)[0]), c2: hex((c || CLOTHES[p].colours)[1]) } : null;
 };
-export const holding = (wear) => (wear.bag ? { tote: { 1: "hang" }, clutch: { 1: "hang" }, flightbag: { 1: "hang" }, umbrella: { 1: "up" }, bubble: { 1: "up" }, bouquet: { 1: "both", "-1": "both" } }[CLOTHES[wear.bag].cut] || {} : {});
+export const holding = (wear) => (wear.bag ? { tote: { 1: "hang" }, clutch: { 1: "hang" }, flightbag: { 1: "hang" }, chainsaw: { 1: "hang" }, umbrella: { 1: "up" }, bubble: { 1: "up" }, bouquet: { 1: "both", "-1": "both" } }[CLOTHES[wear.bag].cut] || {} : {});
 
 export function colours(look, piece) {
   return look.dyed[piece] || CLOTHES[piece].colours;

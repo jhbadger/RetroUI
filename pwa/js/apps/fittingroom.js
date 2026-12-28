@@ -96,7 +96,7 @@ export default async function fittingroom(app) {
     ["Edit", () => [{ label: "Undo", command: undo, accel: "Cmd+Z", disabled: !past.length }, "-", { label: "Surprise Me", command: surprise }, { label: "New Pattern…", command: () => newPattern() }, { label: "Dyes as They Were", command: () => change((l) => Object.assign(l, { dyed: {}, prints: {} })) }, { label: "Take Everything Off", command: () => change((l) => (l.wear = {})) }]],
     ["Doll", () => [{ label: "Pose", menu: POSES.map((p) => ({ label: p, radio: p === look.pose, command: () => setPose(p) })) }, { label: "Expression", menu: Object.keys(MOODS).map((m) => ({ label: m, radio: m === look.mood, command: () => change((l) => (l.mood = m)) })) },
       { label: "Place", menu: PLACES.map((p) => ({ label: p, radio: p === look.place, command: () => setPlace(p) })) }, "-", { label: "Twirl", command: twirl }, { label: "Her Other Side", command: around }]],
-    ["Outfits", () => [...OUTFITS.map((o) => ({ label: o.name, command: () => putAll(o.wear) }))]],
+    ["Outfits", () => [...OUTFITS.map((o) => ({ label: o.name, command: () => putAll(o.wear, o.wig) }))]],
     ["Occasions", () => [...OCCASIONS.map((o) => ({ label: `${o.name}   ${best(o) ? stars(best(o)) : ""}`, radio: o === going, command: () => invite(o) })), "-", { label: "How Do I Look?", command: ask, disabled: !going }, { label: "Stay In", command: () => invite(null), disabled: !going }]],
   ] }, h("div.fill.fr", h("div.fr-stage", bubble, host, bar), panel));
 
@@ -178,8 +178,9 @@ export default async function fittingroom(app) {
     chosen = key;
     change((l) => (l.wear = wearing(key)));
   };
-  const putAll = (wear) => change((l) => {
+  const putAll = (wear, wig = {}) => change((l) => {
     chosen = null;
+    Object.assign(l, wig);
     l.wear = { ...beneath(wear), ...wear };
     for (const p of Object.values(wear)) {
       delete l.dyed[p];
@@ -353,7 +354,7 @@ export default async function fittingroom(app) {
   const change1 = (k) => (v) => change((l) => (l[k] = v));
   const labelled = (text, ...kids) => [h("div.label.fr-label", text), ...kids];
   const PANES = {
-    outfits: () => simple(OUTFITS, (o) => [o.name, `Style ${score(o.wear).total}`], (o) => putAll(o.wear), (o) => Object.keys(look.wear).filter((s) => !UNDER.includes(s)).length === Object.keys(o.wear).length && Object.entries(o.wear).every(([s, p]) => look.wear[s] === p)),
+    outfits: () => simple(OUTFITS, (o) => [o.name, `Style ${score(o.wear).total}`], (o) => putAll(o.wear, o.wig), (o) => Object.keys(look.wear).filter((s) => !UNDER.includes(s)).length === Object.keys(o.wear).length && Object.entries(o.wear).every(([s, p]) => look.wear[s] === p)),
     looks: () => {
       const looks = app.get("looks") || [];
       if (!looks.length) return [h("div.fr-note", "There are none yet.  Save This Look, in the File menu, keeps what she has on, her hair and face, and where she is."), h("div.row", Button("Save This Look…", keep))];
