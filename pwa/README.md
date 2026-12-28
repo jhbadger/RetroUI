@@ -153,6 +153,13 @@ it, visitors keep the old files.  (`serve.py` does this by itself.)
   game's menu, goes back to the list.  Sound, music and the speed of fights carry over.
   The Grey Hush and the second Sunshine Squad can take on a party saved here in the game
   before.  A tall window (or a phone) gets the upright layout.
+* Changeling has no Python twin.  It is a dungeon crawl in the manner of Rogue and NetHack, in
+  tiles: ten levels, new each time, with 13 potions, 11 scrolls, 12 wands and 7 rings whose looks
+  are shuffled for every game.  Nearly anything can be turned into nearly anything else: you, a
+  monster, a friend, or what lies on the floor.  In another shape you have its strength and its
+  tricks.  Animals are won over with food, and most others by a scroll or a wand; they follow you,
+  fight for you and grow up.  Tap where to go or use the keys; How to Play, in its Game menu, has
+  them all.  The game is kept as you go, and you have one life.
 * Game Boy has no Python twin.  It plays cartridges of the Game Boy and the Game Boy Color:
   choose one from its list, bring in a `.gb` or `.gbc` file (or one in a `.zip`), or type
   `gbemu cart.gb` in the Terminal.  None come with it.  Keys, taps and a gamepad all work;
@@ -229,6 +236,10 @@ Only run ones you trust.
     js/apps/blobber.js                BlobberRPG's window; its games and their engine are in
     js/apps/blobber/                    blobber/, written by tools/port_blobber.py, but for
                                         shell.js and sounds.js
+    js/apps/changeling.js             Changeling's window; the rest is in
+    js/apps/changeling/                 changeling/: game.js (the rules), dungeon.js (levels, sight),
+                                        data.js (creatures and things) and sprites.js (pictures, as
+                                        letters) know nothing of the browser; art.js draws them
     js/apps/gbemu.js                  Game Boy's window; the machine itself is in
     js/apps/gbemu/                      gbemu/: core.js (processor, picture, timer), apu.js (sound)
                                         and cart.js (cartridges) know nothing of the browser
@@ -253,7 +264,7 @@ Only run ones you trust.
                                       port_smalltalk.py, check_smalltalk.mjs, smalltalk/,
                                       oberon.mjs, check_patterns.mjs, check_gbemu.mjs,
                                       check_addressbook.mjs, check_tracker.mjs, check_slides.mjs,
-                                      check_magazines.mjs, make_radio.mjs, check_radio.mjs, check_adventure.mjs and its stories/
+                                      check_changeling.mjs, check_magazines.mjs, make_radio.mjs, check_radio.mjs, check_adventure.mjs and its stories/
     voice/                            Kalokairi's recordings, if you make them; not in git
     neogenera/                        NeoGenera's system, once it is made; not in git
 
@@ -295,6 +306,9 @@ counts the broadcasts and their years at the Archive.
 
 `node pwa/tools/check_euchre.mjs` checks Euchre's rules and plays whole games, in
 about fifteen seconds.
+
+`node pwa/tools/check_changeling.mjs [games]` checks Changeling's rules, then plays whole games, some with
+sense and some at random, in about half a minute.
 
 `node pwa/tools/check_tracker.mjs` checks Tracker's player, files, sounds and songs, in a few
 seconds; with `--wav FOLDER` it also writes the songs there, to listen to.

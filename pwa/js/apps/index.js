@@ -116,6 +116,11 @@ const HANDHELD = { plate: [[116, 96, 168], [58, 44, 104]], palette: { w: [226, 2
   ".wwwwwwwwwwwwww.", "wwwwwwwwwwwwwwws", "wdddddddddddddds", "wdGGGGGGGGGGGGds", "wdGGGGGggGGGGGds", "wdGGGGGggGGGGGds", "wdGGGGGGGGGGGGds", "wdGGGGGGGGGgGGds", "wdGGgGGGGGggGGds", "wdGgggGggGgGGGds", "wdGggggggGggGGds",
   "wdddddddddddddds", "wwwwwwwwwwwwwwws", "wwwkwwwwwwwwwwws", "wwwkwwwwwwwwrrws", "wkkkkkwwwwwwrrws", "wwwkwwwwwrrwwwws", "wwwkwwwwwrrwwwws", "wwwwwwwwwwwwwwws", "wwwwwkkwkkwwwwws", ".wwwwwwwwwwwwss."] };
 add("Games", "gbemu", "Game Boy", HANDHELD, () => import("./gbemu.js"), { opens: [".gbc"], claims: { ".gb": async (p) => (await import("./gbemu/disk.js")).isCartridge(p) }, about: "Plays the cartridges of the Game Boy and the Game Boy Color." });
+// Changeling's: somebody whose other half is a dragon.
+const HALVES = { plate: [[70, 52, 100], [28, 20, 48]], palette: { k: [18, 12, 24], h: [138, 76, 40], s: [240, 192, 152], b: [122, 72, 184], B: [84, 46, 134], y: [248, 208, 72], r: [208, 48, 56], R: [138, 28, 48], o: [240, 176, 80], w: [255, 255, 250] }, rows: [
+  "................w...", "......kkkkk..kkww...", ".....khhhhkrkkww....", "....khhhhhkrrrwk....", "....khhhhhkrrrrrk...", "....khssshkrrrrrrk..", "....khsksskryyrrrk..", "....khsksskrykrrrrk.", "....kssssskrrrrrrrk.", ".....ksssskrrwrwrrk.",
+  "......kssskrrkkkkk..", "....kkbbbbkrrrk.....", "...kbbbbbbkrrrrkk...", "..kbbbbbbbkoorrrrk..", "..kbbBbbbbkooorrrrk.", "..kbbBbbbbkoorrRrrk.", "..kssByyyykooorRrrk.", "..kssBbbbbkoorrRwwk.", "...kkBbbbbkooorrkk..", "....kBBBBBkoorrRk..."] };
+add("Games", "changeling", "Changeling", HALVES, () => import("./changeling.js"), { single: true, about: "Ten levels of dungeon in tiles, with potions, scrolls and wands, monsters to tame, and a shape that seldom stays the same." });
 add("Games", "grognard", "Grognard", COUNTER, () => import("./grognard.js"), { single: true, about: "Wargames with hexagons and counters: thirty-six scenarios to choose from." });
 add("Games", "penultimate", "Penultimate", CASTLE, () => import("./penultimate.js"), { single: true, about: "Wander the realm of Lord Canadian, and win back what Moosedain the Wicked stole." });
 add("Games", "appleblossom", "Apple Blossom Village", BLOSSOM, () => import("./appleblossom.js"), { single: true, about: "Farm, fish and fall in love in a village by the sea." });
