@@ -69,6 +69,11 @@ it, visitors keep the old files.  (`serve.py` does this by itself.)
   reminder comes in front of whatever is open, with the Calendar open or not, but only while the
   desktop is running: one missed is shown at the next start.  Export and Import use `.ics`
   files, as other calendars do.  Appointments are kept in `/Documents/.calendar`.
+* Slides has no Python twin.  It makes presentations: ten designs, eight layouts, words, shapes,
+  pictures, charts, tables and notes for the speaker.  Show (F5) puts them on the whole screen,
+  with transitions, things that come a click at a time, a pen to draw on them, and the notes (T)
+  with the next slide.  File > Example Presentation has some of each.  It saves `.slides` files,
+  pictures included, and exports PDF; it does not read or write PowerPoint's files.
 * Viewer shows PDFs with the browser's own PDF viewer.  Present (the button, or in
   the View menu) shows one as slides on the whole screen: S puts two pages side
   by side, and ? shows the keys.
@@ -173,6 +178,9 @@ Only run ones you trust.
                                         compared, the people in them, and the lines they are made of
     js/apps/righthand*.js             Right-Hand Piano: its window, its lessons and songs, how music
                                         is read, arranged and judged, the page and keys, the sound
+    js/apps/slides*.js                Slides: its window, what a presentation is (which knows nothing of the
+                                        browser), how slides are drawn, the show, and the example
+    js/apps/show.js                   the whole screen for a show, for Slides and for Viewer's PDFs
     js/apps/tracker*.js               Tracker: its window, the player and .mod files (which know nothing
                                         of the browser), its sounds and songs, the way to the
                                         speakers, and the window for one sound
@@ -211,7 +219,7 @@ Only run ones you trust.
                                       kalokairi_lines.py, record_kalokairi.py,
                                       build_neogenera.py, neogenera.mjs, port_oberon.py, check_oberon.mjs,
                                       oberon.mjs, check_patterns.mjs, check_gbemu.mjs,
-                                      check_addressbook.mjs, check_tracker.mjs
+                                      check_addressbook.mjs, check_tracker.mjs, check_slides.mjs
     voice/                            Kalokairi's recordings, if you make them; not in git
     neogenera/                        NeoGenera's system, once it is made; not in git
 
@@ -249,6 +257,9 @@ about fifteen seconds.
 
 `node pwa/tools/check_tracker.mjs` checks Tracker's player, files, sounds and songs, in a few
 seconds; with `--wav FOLDER` it also writes the songs there, to listen to.
+
+`node pwa/tools/check_slides.mjs` checks what Slides does with words, outlines, builds, layouts
+and files, in a second.
 
 `node pwa/tools/check_calendar.mjs` checks the Calendar's dates, repeats, reminders and
 `.ics` files, in a second.

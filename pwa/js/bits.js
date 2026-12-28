@@ -499,6 +499,10 @@ export async function make_pdf(pages, paper = [612, 792]) {
     kids.push(`${objs.length} 0 R`);
   }
   objs[1] = [`<< /Type /Pages /Count ${kids.length} /Kids [${kids.join(" ")}] >>`];
+  return pdfFile(objs);
+}
+// A PDF of its objects: lists of text and bytes, the catalogue first.
+export function pdfFile(objs) {
   const parts = ["%PDF-1.4\n"], at = [];
   let n = 9;
   const put = (p) => {

@@ -127,7 +127,7 @@ export async function bytes(path) {
 }
 export const MIME = { ".png": "image/png", ".gif": "image/gif", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp",
   ".bmp": "image/bmp", ".svg": "image/svg+xml", ".pdf": "application/pdf", ".html": "text/html", ".htm": "text/html", ".txt": "text/plain",
-  ".csv": "text/csv", ".sheet": "application/json", ".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".ogg": "audio/ogg", ".wav": "audio/wav", ".flac": "audio/flac",
+  ".csv": "text/csv", ".sheet": "application/json", ".slides": "application/json", ".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".ogg": "audio/ogg", ".wav": "audio/wav", ".flac": "audio/flac",
   ".js": "text/javascript", ".json": "application/json" };
 export const blob = async (path) => new Blob([await bytes(path)], { type: MIME[ext(path)] || "application/octet-stream" });
 

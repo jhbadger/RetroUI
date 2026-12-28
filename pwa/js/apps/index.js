@@ -49,10 +49,15 @@ const CARDS = { plate: [[232, 150, 74], [176, 84, 40]], palette: { k: [52, 44, 5
 const LEAF = { plate: [[120, 150, 196], [62, 84, 140]], palette: { r: [206, 48, 52], R: [150, 26, 36], w: [255, 253, 246], g: [206, 204, 200], k: [40, 40, 52], s: [226, 228, 234] }, rows: [
   "...ss......ss...", "...ss......ss...", "rrrssrrrrrrssrrr", "rrrssrrrrrrssrrr", "RRRRRRRRRRRRRRRR", "wwwwwwwwwwwwwwww", "wwwkkkwwwkkkkwww", "wwkwwwkwwwwwkwww", "wwwwwwkwwwwkwwww",
   "wwwwkkwwwwwkwwww", "wwwwwwkwwwkwwwww", "wwkwwwkwwwkwwwww", "wwwkkkwwwwkwwwww", "wwwwwwwwwwwwwwww", "wwwwwwwwwwwwwwgg", "wwwwwwwwwwwwwgg."] };
+// Slides': a slide on its screen, with a chart on it.
+const SCREEN = { plate: [[214, 96, 66], [140, 40, 60]], palette: { k: [44, 38, 52], w: [255, 253, 246], b: [38, 62, 150], y: [255, 214, 74], c: [96, 200, 236], g: [120, 212, 120], s: [190, 186, 196], d: [120, 116, 130] }, rows: [
+  "ssssssssssssssssssss", "dddddddddddddddddddd", ".kbbbbbbbbbbbbbbbbk.", ".kbbbbbbbbbbbbbbbbk.", ".kbbyyyyyyyyyybbbbk.", ".kbbbbbbbbbbbbbbbbk.", ".kbbbbbbbbbbbbbbbbk.", ".kbwwwwbbbbbbbbggbk.", ".kbbbbbbbbbbbbbggbk.", ".kbwwwwwbbbccbbggbk.",
+  ".kbbbbbbbbbccbbggbk.", ".kbwwwbbyybccbbggbk.", ".kbbbbbbyybccbbggbk.", ".kbbbbbbbbbbbbbbbbk.", ".kkkkkkkkkkkkkkkkkk.", ".........dd.........", ".........dd.........", "........dddd........", ".......dd..dd.......", "......dd....dd......"] };
 const IMAGES = [".png", ".gif", ".jpg", ".jpeg", ".webp", ".bmp", ".svg"];
 
 add("Office", "writer", "Writer", "writer", () => import("./writer.js"), { opens: [".html", ".htm", ".txt", ".md"], about: "A word processor with rulers, styles and pictures." });
 add("Office", "sheet", "Sheet", "spreadsheet", () => import("./sheet.js"), { opens: [".sheet", ".csv"], about: "A spreadsheet with charts.  Formulas start with =, as in =SUM(A1:A5)." });
+add("Office", "slides", "Slides", SCREEN, () => import("./slides.js"), { opens: [".slides"], about: "Makes presentations, and shows them on the whole screen." });
 add("Office", "addressbook", "Address Book", CARDS, () => import("./addressbook.js"), { opens: [".cards", ".vcf"], single: true, about: "Names and addresses on cards, in alphabetical order." });
 add("Office", "calendar", "Calendar", LEAF, () => import("./calendar.js"), { opens: [".ics"], single: true, about: "Appointments by the day, week and month, with reminders." });
 add("Office", "calculator", "Calculator", "calculator", () => import("./calculator.js"), { about: "Basic, scientific and RPN." });
