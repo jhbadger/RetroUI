@@ -1,0 +1,316 @@
+// Magazine Rack's window for reading: the pages of one issue, one or two at a time.
+import { Button, Label, List, Scroller, Separator, Slider, clamp, h, spring } from "../ui.js";
+import { alert, askString, dialog } from "../dialogs.js";
+import * as core from "./magazines-core.js";
+
+const ZOOMS = [1, 1.25, 1.5, 2, 2.5, 3, 4, 6];
+
+// Items that hold a whole run of a magazine: which one?
+async function choosePart(info, owner) {
+  let picked = null;
+  const list = List(info.parts.map((p) => ({ ...p, text: p.title })), { onselect: (p) => (picked = p), onopen: () => ok() });
+  list.classList.add("mag-parts");
+  const body = h("div.col", Label(`“${info.title}” holds ${info.parts.length} issues.  Which one?`, { className: "message" }), list);
+  const ok = () => body.closest(".window")?.querySelector(".buttons .button:last-child")?.invoke();
+  const got = await dialog(body, { buttons: ["Cancel", "Read"], focus: list.list, owner, check: (b) => b !== "Read" || !!picked });
+  return got === "Read" ? picked : null;
+}
+
+// item: { id, title, date, part, partTitle }.  seen(item) is told where the reader is, to be
+// remembered; was(id, part) says where they were.
+export async function openReader(app, item, seen, was) {
+  let info = null, part = null, pages = [], rtl = false, groups = [], at = 0, two = app.get("two", "auto"), zoom = 1, showing = false, going = new AbortController(), noted = 0, turn = 0;
+  const b = (text, fn, tip) => Button(text, fn, { minWidth: 32, tip });
+  const stage = h("div.mag-stage", { tabIndex: 0 }), sheet = h("div.mag-sheet"), message = h("div.mag-message", "Fetching the pages…"), small = h("div.mag-grid.mag-small", { hidden: true });
+  const leave = h("button.mag-leave", { ariaLabel: "Leave the full screen", title: "Leave the full screen", onclick: () => document.exitFullscreen() }, "✕");
+  stage.append(sheet, message);
+  const smallScroller = Scroller(small, { unit: 80 }), room = h("div.mag-stage-room", stage, leave);
+  smallScroller.hidden = true;
+  const count = Label("", { className: "label mag-count" }), slider = Slider({ min: 0, max: 1, value: 0, page: 10, onchange: (v) => {
+    tell(v);
+    clearTimeout(slid);
+    slid = setTimeout(() => go(v), 180);
+  } });
+  let slid = 0;
+  const twoBtn = b("Two Pages", () => setTwo(isTwo() ? "one" : "two"), "One page or two (T)"), allBtn = b("All Pages", () => all(!showing), "Every page, small (P)");
+  const mi = (label, command, accel, rest) => ({ label, command, accel, disabled: !pages.length, ...rest });
+  const name = item.partTitle || item.title;
+  const win = app.window({ title: name, width: 720, height: 600, minWidth: 240, minHeight: 240, menus: [
+    ["File", () => [mi("Get the PDF", pdf, null, { disabled: !info }), { label: "Show Its Web Page", command: web }, "-", { label: "Close", command: () => win.close(), accel: "Cmd+W" }]],
+    ["Go", () => [mi("Next Page", () => step(1)), mi("Previous Page", () => step(-1)), mi("First Page", () => go(0)), mi("Last Page", () => go(pages.length - 1)), "-", mi("Go to Page…", ask, "Cmd+G")]],
+    ["View", () => [mi("Closer", () => closer(1), "Cmd+="), mi("Farther", () => closer(-1), "Cmd+-"), mi("Whole Page", () => setZoom(1), "Cmd+0"), mi("Fit the Width", width, "Cmd+1"), "-", ...[["auto", "One Page or Two, by the Window"], ["one", "One Page"], ["two", "Two Pages"]].map(([k, label]) => ({ label, check: two === k, command: () => setTwo(k) })), "-", mi("All Pages", () => all(!showing), null, { check: showing }), mi("Full Screen", full, "Cmd+Shift+F")]],
+  ] }, h("div.row.mag-bar", b("◀", () => side(-1), "Turn back"), b("▶", () => side(1), "Turn on"), b("−", () => closer(-1), "Farther"), b("+", () => closer(1), "Closer"), b("Fit", () => setZoom(1), "The whole page"), twoBtn, allBtn, spring(), b("Full Screen", full, "The whole screen (F)")),
+    Separator(), room, smallScroller, h("div.row.mag-foot", slider, count));
+  win.focusEl = stage;
+  stage.focus();
+
+  const space = () => [stage.clientWidth, stage.clientHeight];
+  const isTwo = () => (two === "auto" ? space()[0] > space()[1] * 1.1 : two === "two");
+  const group = () => groups.findIndex((g) => g.includes(at));
+  const tell = (i) => {
+    const g = groups.find((x) => x.includes(i)) || [i];
+    count.textContent = pages.length ? `${g.map((n) => n + 1).join("–")} of ${pages.length}` : "";
+  };
+
+  // ---- drawing
+  // One page as an element of the right size, with its picture on the way.  `old` is the one
+  // there now, whose picture stays until a sharper one has come.
+  function paper(i, w, ht, old) {
+    const el = old || h("div.mag-page"), src = core.picture(pages[i], w * (window.devicePixelRatio || 1));
+    Object.assign(el.style, { width: w + "px", height: ht + "px" });
+    el.page = i;
+    if (el.src === src) return el;
+    el.src = src;
+    const im = h("img", { alt: `Page ${i + 1}`, draggable: false, referrerPolicy: "no-referrer", decoding: "async" });
+    el.classList.add("waiting");
+    im.onload = () => {
+      if (el.src !== src) return;
+      el.classList.remove("waiting");
+      el.replaceChildren(im);
+    };
+    im.onerror = () => {
+      if (el.src !== src) return;
+      el.classList.remove("waiting");
+      el.src = null;
+      if (!el.querySelector("img")) el.replaceChildren(h("button.mag-again", { onclick: (e) => {
+        e.stopPropagation();
+        el.replaceChildren();
+        draw();
+      } }, "This page did not come.\nTry again"));
+    };
+    im.src = src;
+    return el;
+  }
+  function fit(g) {
+    const [w, ht] = space(), pad = 8, tall = Math.max(...g.map((i) => pages[i].h));
+    // (pages side by side are made equally tall: scans differ by a few dots)
+    const wide = g.reduce((n, i) => n + (pages[i].w * tall) / pages[i].h, 0);
+    return { k: Math.min((w - pad * 2) / wide, (ht - pad * 2) / tall), wide, tall };
+  }
+  function draw() {
+    if (!pages.length || !stage.clientWidth || win.closed) return;
+    groups = core.spreads(pages, isTwo());
+    const g = groups[group()], { k, tall } = fit(g), old = [...sheet.children].filter((e) => e.page !== undefined);
+    const order = rtl ? [...g].reverse() : g, ht = Math.max(1, Math.floor(tall * k * zoom));
+    const els = order.map((i) => paper(i, Math.floor((pages[i].w * ht) / pages[i].h), ht, old.find((e) => e.page === i)));
+    if (els.length !== sheet.children.length || els.some((e, i) => sheet.children[i] !== e)) sheet.replaceChildren(...els);
+    stage.classList.toggle("closer", zoom > 1);
+    twoBtn.selected = isTwo();
+    tell(at);
+    if (slider.value !== at) slider.value = at;
+    // the next pages are fetched early, the ones before after them
+    if (zoom === 1) for (const n of [group() + 1, group() - 1]) for (const i of groups[n] || []) {
+      const f = fit(groups[n]), im = new Image();
+      im.referrerPolicy = "no-referrer";
+      im.src = core.picture(pages[i], ((pages[i].w * f.tall * f.k) / pages[i].h) * (window.devicePixelRatio || 1));
+    }
+  }
+  function setZoom(z, x = space()[0] / 2, y = space()[1] / 2) {
+    if (!pages.length) return;
+    z = clamp(z, 1, 8);
+    const r = sheet.getBoundingClientRect(), s = stage.getBoundingClientRect(), fx = (x + s.left - r.left) / r.width, fy = (y + s.top - r.top) / r.height;
+    zoom = z;
+    draw();
+    const q = sheet.getBoundingClientRect();
+    stage.scrollLeft += q.left + fx * q.width - (x + s.left);
+    stage.scrollTop += q.top + fy * q.height - (y + s.top);
+  }
+  const closer = (d) => setZoom(d > 0 ? ZOOMS.find((z) => z > zoom * 1.01) || 6 : ZOOMS.findLast((z) => z < zoom * 0.99) || 1);
+  function width() {
+    if (!pages.length) return;
+    const { k, wide } = fit(groups[group()]);
+    setZoom((space()[0] - 32) / (wide * k), space()[0] / 2, 0);
+    stage.scrollTop = 0;
+  }
+  function setTwo(v) {
+    two = v;
+    app.set({ two });
+    draw();
+  }
+
+  // ---- turning pages
+  function go(i, bottom = false) {
+    if (!pages.length) return;
+    clearTimeout(slid);
+    if (showing) all(false);
+    at = clamp(i, 0, pages.length - 1);
+    draw();
+    stage.scrollTop = bottom ? stage.scrollHeight : 0;
+    stage.scrollLeft = rtl ? stage.scrollWidth : 0;
+    note();
+  }
+  function step(d, bottom) {
+    const g = groups[group() + d];
+    if (g) go(g[0], bottom);
+  }
+  const side = (d) => step(rtl ? -d : d); // the page on the right is the one before, in a manga
+  const note = () => {
+    clearTimeout(noted);
+    noted = setTimeout(remember, 800);
+  };
+  function remember() {
+    clearTimeout(noted);
+    noted = 0;
+    if (pages.length) seen({ id: item.id, title: item.title, date: item.date || info.date, ...(part && { part: part.name, partTitle: part.title }), page: at });
+  }
+  async function ask() {
+    const n = parseInt(await askString(`Go to page (1 to ${pages.length}):`, { initial: String(at + 1), owner: win }));
+    if (n) go(n - 1);
+  }
+  function all(on) {
+    showing = on;
+    allBtn.selected = on;
+    room.hidden = on;
+    smallScroller.hidden = small.hidden = !on;
+    if (!on) {
+      stage.focus();
+      return draw();
+    }
+    if (!small.children.length) small.append(...pages.map((p, i) => h("div.mag-item", { onclick: () => go(i) },
+      h("div.mag-cover", h("img", { alt: "", loading: "lazy", decoding: "async", referrerPolicy: "no-referrer", src: core.picture(p, 110 * (window.devicePixelRatio || 1)) })), h("div.mag-date", String(i + 1)))));
+    [...small.children].forEach((c, i) => c.classList.toggle("on", !!groups[group()]?.includes(i)));
+    small.children[at]?.scrollIntoView({ block: "center" });
+  }
+
+  // ---- the mouse and fingers
+  let press = null, moved = false, pinch = null, rolled = 0, clicked = 0;
+  stage.addEventListener("pointerdown", (e) => {
+    if (e.button) return;
+    press = { x: e.clientX, y: e.clientY, left: stage.scrollLeft, top: stage.scrollTop };
+    moved = false;
+    if (e.pointerType !== "touch" && zoom > 1) stage.setPointerCapture(e.pointerId);
+  });
+  stage.addEventListener("pointermove", (e) => {
+    if (!press || pinch) return;
+    const dx = e.clientX - press.x, dy = e.clientY - press.y;
+    if (Math.hypot(dx, dy) > 6) moved = true;
+    if (zoom > 1 && e.pointerType !== "touch") { // (a finger scrolls by itself)
+      stage.scrollLeft = press.left - dx;
+      stage.scrollTop = press.top - dy;
+    }
+  });
+  stage.addEventListener("pointerup", (e) => {
+    if (!press) return;
+    const dx = e.clientX - press.x, dy = e.clientY - press.y;
+    press = null;
+    if (!moved) return tap(e);
+    if (pinch || zoom > 1 || e.pointerType !== "touch" || Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy)) return;
+    side(dx < 0 ? 1 : -1);
+  });
+  stage.addEventListener("pointercancel", () => (press = null));
+  // (not "click": after a swipe, a browser may take the next tap for the end of it)
+  function tap(e) {
+    if (!pages.length || e.target.closest("button")) return;
+    const r = stage.getBoundingClientRect(), x = (e.clientX - r.left) / r.width;
+    if (zoom === 1 && (x < 0.3 || x > 0.7)) {
+      clicked = 0;
+      return side(x < 0.5 ? -1 : 1);
+    }
+    // (a double click told by hand: a finger's does not always make one)
+    if (e.timeStamp - clicked < 400) {
+      clicked = 0;
+      setZoom(zoom > 1 ? 1 : 2.5, e.clientX - r.left, e.clientY - r.top);
+    } else clicked = e.timeStamp;
+  }
+  const apart = (e) => Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+  stage.addEventListener("touchstart", (e) => {
+    if (e.touches.length !== 2 || !pages.length) return;
+    e.preventDefault();
+    pinch = { d: apart(e), zoom };
+    moved = true;
+  }, { passive: false });
+  stage.addEventListener("touchmove", (e) => {
+    if (!pinch || e.touches.length !== 2) return;
+    e.preventDefault();
+    const r = stage.getBoundingClientRect();
+    setZoom((pinch.zoom * apart(e)) / pinch.d, (e.touches[0].clientX + e.touches[1].clientX) / 2 - r.left, (e.touches[0].clientY + e.touches[1].clientY) / 2 - r.top);
+  }, { passive: false });
+  for (const k of ["touchend", "touchcancel"]) stage.addEventListener(k, (e) => {
+    if (!pinch || e.touches.length) return;
+    pinch = null;
+    if (zoom < 1.08) setZoom(1);
+  });
+  stage.addEventListener("wheel", (e) => {
+    if (e.ctrlKey || e.metaKey) {
+      e.preventDefault();
+      const r = stage.getBoundingClientRect();
+      return setZoom(zoom * Math.exp(-clamp(e.deltaY, -60, 60) / 150), e.clientX - r.left, e.clientY - r.top);
+    }
+    if (zoom > 1) return;
+    e.preventDefault();
+    if (e.timeStamp - rolled < 300 || Math.abs(e.deltaY) < 4) return;
+    rolled = e.timeStamp;
+    step(Math.sign(e.deltaY));
+  }, { passive: false });
+  function full() {
+    if (document.fullscreenElement) return document.exitFullscreen();
+    if (showing) all(false);
+    // An iPhone has no full screen for pages: there the window fills the desktop instead.
+    if (room.requestFullscreen) room.requestFullscreen({ navigationUI: "hide" }).catch(() => {});
+    else win.zoom();
+  }
+  // Down the page while there is more of it, and then on to the next.
+  function down(d) {
+    const most = stage.scrollHeight - stage.clientHeight;
+    if (zoom > 1 && (d > 0 ? stage.scrollTop < most - 4 : stage.scrollTop > 4)) stage.scrollBy({ top: d * stage.clientHeight * 0.85 });
+    else step(d, d < 0);
+  }
+  win.onkey = (e, typing) => {
+    if (typing || e.metaKey || e.ctrlKey || e.altKey || !pages.length) return;
+    const pan = (x, y) => stage.scrollBy({ left: x * 80, top: y * 80 });
+    const fn = { ArrowRight: () => (zoom > 1 ? pan(1, 0) : side(1)), ArrowLeft: () => (zoom > 1 ? pan(-1, 0) : side(-1)), ArrowDown: () => (zoom > 1 ? pan(0, 1) : step(1)), ArrowUp: () => (zoom > 1 ? pan(0, -1) : step(-1)), " ": () => down(e.shiftKey ? -1 : 1), PageDown: () => step(1), PageUp: () => step(-1), Backspace: () => step(-1), Home: () => go(0), End: () => go(pages.length - 1), "+": () => closer(1), "=": () => closer(1), "-": () => closer(-1), 0: () => setZoom(1), t: () => setTwo(isTwo() ? "one" : "two"), p: () => all(!showing), f: full, Escape: () => showing && all(false) }[e.key.length === 1 ? e.key.toLowerCase() : e.key];
+    if (!fn) return;
+    if (e.target.closest?.(".slider") && e.key.startsWith("Arrow")) return;
+    e.preventDefault();
+    fn();
+  };
+
+  // ---- the rest of the menus
+  const web = () => window.open(core.pageOf(item.id), "_blank", "noopener");
+  function pdf() {
+    const p = part || info.parts[0];
+    if (!p?.pdf) return alert("The Internet Archive has no PDF of this one.  Its web page may have other files.", { owner: win });
+    window.open(`${core.SITE}download/${encodeURIComponent(item.id)}/${p.pdf.split("/").map(encodeURIComponent).join("/")}`, "_blank", "noopener");
+  }
+
+  const sizes = new ResizeObserver(() => draw());
+  sizes.observe(stage);
+  win.ondestroy = () => {
+    if (noted) remember();
+    turn++;
+    clearTimeout(slid);
+    sizes.disconnect();
+    going.abort();
+    if (document.fullscreenElement === room) document.exitFullscreen().catch(() => {});
+  };
+
+  // ---- fetching it
+  async function fetchIt() {
+    const now = ++turn;
+    message.hidden = false;
+    message.replaceChildren("Fetching the pages…");
+    try {
+      info ??= await core.details(item.id, going.signal);
+      if (win.closed || now !== turn) return;
+      if (info.dark) throw new core.Trouble("This one is no longer at the Internet Archive.");
+      if (info.locked) throw new core.Trouble("The Internet Archive only lends this one out, on its own web page.");
+      if (info.parts.length > 1 && !part) {
+        part = info.parts.find((p) => p.name === item.part) || (await choosePart(info, win));
+        if (win.closed) return;
+        if (!part) return win.close();
+        win.title = part.title;
+      }
+      const got = await core.pages(info, part || undefined, going.signal);
+      if (win.closed || now !== turn) return;
+      ({ pages, rtl } = got);
+      message.hidden = true;
+      slider.max = Math.max(1, pages.length - 1);
+      groups = core.spreads(pages, isTwo());
+      go(was(item.id, part?.name));
+    } catch (e) {
+      if (win.closed || now !== turn) return;
+      message.replaceChildren(h("div", e.message), h("div.row", Button("Try Again", fetchIt), Button("Web Page", web)));
+    }
+  }
+  await fetchIt();
+}

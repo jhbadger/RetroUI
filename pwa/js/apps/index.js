@@ -79,6 +79,11 @@ const LAMBDA = { plate: [[92, 44, 120], [40, 18, 70]], palette: { w: [250, 240, 
 add("Making Programs", "neogenera", "NeoGenera", LAMBDA, () => import("./neogenera.js"), { opens: [".lisp"], single: true, about: "A Lisp system in the manner of the Lisp Machines, with windows of its own, on a kernel in JavaScript." });
 add("Reading & Listening", "browser", "Browser", "browser", () => import("./browser.js"), { about: "Shows web pages that allow themselves to be shown inside others, and pages from the disk." });
 add("Reading & Listening", "reader", "Reader", "reader", () => import("./reader.js"), { opens: [".epub"], about: "Reads EPUB books." });
+// Magazine Rack's: three covers standing in a rack.
+const RACK = { plate: [[196, 214, 206], [104, 140, 136]], palette: { r: [206, 52, 48], y: [250, 214, 84], w: [255, 253, 246], b: [48, 88, 168], c: [120, 200, 226], g: [58, 134, 84], l: [170, 214, 130], t: [150, 98, 52], T: [104, 64, 32], k: [44, 38, 44] }, rows: [
+  "....................", ".rrrrr.bbbbbb.ggggg.", ".ryyyr.bwwwwb.glllg.", ".rrrrr.bbbbbb.ggggg.", ".rwwwr.bbccbb.glglg.", ".rwkwr.bccccb.ggllg.", ".rwwwr.bccccb.gllgg.", ".rrwrr.bbccbb.glglg.", ".rwwwr.bbbbbb.ggggg.", "tttttttttttttttttttt",
+  "TTTTTTTTTTTTTTTTTTTT", ".bbbbb.rrrrrr.yyyyy.", ".bcccb.rwwwwr.ykkky.", ".bbbbb.rrrrrr.yyyyy.", ".bwwbb.ryyyyr.yrryy.", ".bwwwb.ryrryr.yrrry.", ".bbwwb.ryyyyr.yyrry.", "tttttttttttttttttttt", "TTTTTTTTTTTTTTTTTTTT", "T..................T"] };
+add("Reading & Listening", "magazines", "Magazine Rack", RACK, () => import("./magazines.js"), { single: true, about: "Magazines from the Internet Archive, to browse by category and by year, and to read." });
 add("Reading & Listening", "music", "Music", "music", () => import("./music.js"), { opens: [".mp3", ".m4a", ".aac", ".flac", ".ogg", ".opus", ".wav", ".m3u", ".pls"], about: "Plays your files, internet radio and the Internet Archive." });
 add("Reading & Listening", "righthand", "Right-Hand Piano", KEYHAND, () => import("./righthand.js"), { single: true, about: "Learn to play the piano with the right hand alone." });
 // Tracker's: notes running down its columns, and the row that is playing.

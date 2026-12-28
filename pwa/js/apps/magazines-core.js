@@ -1,0 +1,196 @@
+// Magazine Rack's dealings with the Internet Archive: what to ask it, and what to make of
+// its answers.  This knows nothing of the browser but `fetch`, so tools/check_magazines.mjs
+// can run it.
+export const SITE = "https://archive.org/";
+export const PAGE = 60; // covers asked for at a time
+
+const any = (words) => `(${words.map((s) => (/[^\w-]/.test(s) ? `"${s}"` : s)).join(" OR ")})`;
+const about = (...subjects) => `subject:${any(subjects)}`;
+// The categories are shelves of the Archive's own: collections that hold magazines, which are
+// collections in their turn.  An issue is in all those above it.
+const shelf = (id, name, ...collections) => ({ id, name, collections });
+export const CATEGORIES = [
+  shelf("all", "All Magazines", "magazine_rack"),
+  shelf("computers", "Computers", "computermagazines"),
+  shelf("videogames", "Video Games", "videogamemagazines"),
+  shelf("games", "Board & Other Games", "gamemagazines"),
+  shelf("electronics", "Electronics & Radio", "electronicsmagazines", "radiomagazines", "audiomagazines"),
+  shelf("science", "Science", "sciencemagazines", "academicmagazines"),
+  shelf("pulps", "Pulps", "pulpmagazinearchive"),
+  shelf("sf", "Science Fiction", "sfmagazines", "science_fiction_mags", "pulp_misc_sf"),
+  shelf("stories", "Stories & Writing", "writingmagazines"),
+  shelf("news", "News", "newsmagazines"),
+  shelf("politics", "Politics", "politicalmagazines"),
+  shelf("history", "History", "historymagazines"),
+  shelf("military", "Military", "militarymagazines", "gunmagazines"),
+  shelf("business", "Business", "businessmagazines"),
+  shelf("faith", "Religion", "faithmagazines"),
+  shelf("art", "Art & Photography", "artmagazines", "photographymagazines"),
+  shelf("film", "Film & Television", "cinemamagazines", "videomagazines"),
+  shelf("music", "Music", "musicmagazines"),
+  shelf("anime", "Anime & Manga", "animemangamagazines"),
+  shelf("humor", "Humour & Cartoons", "humor_magazines"),
+  shelf("life", "Fashion & Living", "lifestylemagazines", "fashionmagazines"),
+  shelf("home", "House & Garden", "househomemagazines", "horticultural-magazines"),
+  shelf("food", "Food & Cooking", "foodmagazines"),
+  shelf("health", "Health & Fitness", "healthandfitnessmagazines"),
+  shelf("hobbies", "Hobbies & Crafts", "hobbymagazines", "knittingmagazines"),
+  shelf("sport", "Sport", "sportsmagazines"),
+  shelf("travel", "Travel & Places", "travelmagazines", "regional_culture_magazines"),
+  shelf("outdoors", "Nature & Outdoors", "outdoormagazines", "diving_magazines", "boatingmagazines"),
+  shelf("transport", "Cars, Planes & Trains", "transportationmagazines"),
+  shelf("young", "For the Young", "kidmagazines"),
+];
+const LEWD = ["porn", "pornography", "pornographic", "erotica", "erotic", "nude", "nudes", "nudity", "xxx", "hentai", "playboy", "penthouse", "hustler", "barely legal", "undressed", "sex"];
+const ADULT = `(${about(...LEWD, "adult magazine", "adult magazines", "men's magazine", "men's magazines", "lad mag")} OR title:${any(LEWD)} OR collection:(adultgamemagazines OR adultgamemagazinesmisc) OR identifier:(adultgamemagazines OR adultgamemagazinesmisc))`;
+const FIRST = 1650; // before this there were no magazines
+export const LANGUAGES = [["Any language", ""], ["English", "eng OR English OR en"], ["French", "fre OR fra OR French OR fr"], ["German", "ger OR deu OR German OR de"], ["Spanish", "spa OR Spanish OR es"], ["Italian", "ita OR Italian OR it"], ["Portuguese", "por OR Portuguese OR pt"], ["Dutch", "dut OR nld OR Dutch OR nl"], ["Polish", "pol OR Polish OR pl"], ["Russian", "rus OR Russian OR ru"], ["Japanese", "jpn OR Japanese OR ja"], ["Greek", "gre OR ell OR Greek OR el"]];
+export const SORTS = [["Most Read", "downloads desc"], ["Oldest First", "date asc"], ["Newest First", "date desc"], ["By Title", "titleSorter asc"], ["Lately Added", "addeddate desc"]];
+
+// Words somebody typed, with what the search would take for its own marks removed.
+// "Quoted words" stay together.
+export function plain(words) {
+  const out = [];
+  for (const [, phrase, word] of words.matchAll(/"([^"]*)"|([^\s"]+)/g)) {
+    const w = (phrase ?? word).replace(/[^\p{L}\p{N}'’\s]+/gu, " ").replace(/\s+/g, " ").trim();
+    if (!w) continue;
+    if (phrase !== undefined || w.includes(" ")) out.push(`"${w}"`);
+    else out.push(/^(AND|OR|NOT|TO)$/.test(w) ? w.toLowerCase() : w);
+  }
+  return out.join(" ");
+}
+
+// want: { category, words, from, to, language, magazine, titles }
+//   from, to   years, or null;  magazine  the collection its issues are in
+//   titles     look for magazines instead of issues
+//   adult      true to have those for adults too
+export function question(want) {
+  const kind = CATEGORIES.find((c) => c.id === want.category) || CATEGORIES[0], words = plain(want.words || "");
+  const parts = [`mediatype:${want.titles ? "collection" : "texts"}`, `collection:${want.magazine || any(kind.collections)}`];
+  if (!want.titles) parts.push("NOT access-restricted-item:true");
+  if (words) parts.push(`(title:(${words})^10 OR (${words}))`);
+  if (!want.adult) parts.push(`NOT ${ADULT}`);
+  if (!want.titles) {
+    if (want.from || want.to) parts.push(`date:[${want.from || FIRST}-01-01 TO ${want.to || 2100}-12-31]`);
+    // slips of the pen, such as the year 1066, would come first
+    else if (/^date/.test(want.sort || "")) parts.push(`NOT date:[* TO ${FIRST - 1}-12-31]`, `NOT date:[${new Date().getFullYear() + 1}-02-01 TO *]`);
+  }
+  if (!want.titles && want.language) parts.push(`language:(${want.language})`);
+  return parts.join(" AND ");
+}
+export function searchAddress(want, page = 1) {
+  const p = new URLSearchParams([["q", question(want)], ...["identifier", "title", "date", "year", "creator", "collection", "downloads"].map((f) => ["fl[]", f]), ["rows", PAGE], ["page", page], ["output", "json"]]);
+  // no order asked for, and words to look for: the best match first
+  const sort = want.sort || (want.words?.trim() ? "" : want.magazine ? "date asc" : "downloads desc");
+  if (sort) p.append("sort[]", sort);
+  return SITE + "advancedsearch.php?" + p;
+}
+export const one = (v) => String((Array.isArray(v) ? v[0] : v) ?? "").replace(/\s+/g, " ").trim();
+export const many = (v) => (Array.isArray(v) ? v : v === undefined || v === null ? [] : [v]).map(String);
+export const coverOf = (id) => SITE + "services/img/" + encodeURIComponent(id);
+export const pageOf = (id) => SITE + "details/" + encodeURIComponent(id);
+
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+// "1984-06-01T00:00:00Z" is "June 1984".  The Archive writes the first of January for a
+// year alone, so that is only the year.
+export function dateText(date) {
+  const [, y, m, d] = /^(\d{4})(?:-(\d\d))?(?:-(\d\d))?/.exec(one(date)) || [];
+  if (!y) return "";
+  if (!m || m === "00" || !MONTHS[m - 1] || (m === "01" && (d ?? "01") === "01")) return y;
+  return (d && d !== "01" && d !== "00" ? +d + " " : "") + `${MONTHS[m - 1]} ${y}`;
+}
+const issue = (d, titles) => ({ id: d.identifier, title: one(d.title) || d.identifier, date: titles ? "" : dateText(d.date || d.year), by: one(d.creator), collections: many(d.collection), magazine: !!titles });
+
+export class Trouble extends Error {
+  constructor(text, status = 0) {
+    super(text);
+    this.status = status;
+  }
+}
+// Ask, and give the answer as JSON.  What goes wrong is said in words for the window.
+export async function ask(address, signal) {
+  const limit = AbortSignal.timeout(45000);
+  let r;
+  try {
+    r = await fetch(address, { signal: signal ? AbortSignal.any([signal, limit]) : limit });
+    if (r.ok) return await r.json();
+  } catch (e) {
+    if (signal?.aborted) throw signal.reason;
+    if (globalThis.navigator?.onLine === false) throw new Trouble("There is no network.");
+    if (e instanceof SyntaxError) throw new Trouble("The Internet Archive's answer could not be understood.");
+    throw new Trouble(e.name === "TimeoutError" ? "The Internet Archive took too long to answer." : "The Internet Archive could not be reached.");
+  }
+  throw new Trouble(r.status === 429 ? "The Internet Archive asks for a little patience.  Try again in a minute." : `The Internet Archive answered with an error (${r.status}).`, r.status);
+}
+
+export async function search(want, page = 1, signal) {
+  const got = await ask(searchAddress(want, page), signal);
+  if (!got.response) throw new Trouble("The Internet Archive could not make sense of that search.");
+  const { docs = [], numFound = 0 } = got.response;
+  return { items: docs.map((d) => issue(d, want.titles)), found: numFound, more: page * PAGE < Math.min(numFound, 10000) && docs.length > 0 };
+}
+
+// Collections that hold many magazines, and so are not "this magazine".
+const SHELVES = /^(magazine_rack|magazine_packs|.*(misc|inbox).*|.+magazines|.+_mags|pulpmagazinearchive|additional_collections|opensource|texts|folkscanomy.*|community|fav-.*|journals|periodicals|americana|internetarchivebooks|inlibrary|printdisabled|.*-unsorted)$/;
+export const magazinesOf = (collections) => collections.filter((c) => !SHELVES.test(c));
+
+const PICTURES = /_(jp2|tif|jpg)\.(zip|tar)$/i;
+// What the Archive says of one item.  `parts` are the issues in it: most have one, but some
+// people put a whole run into a single item.
+export function describe(meta) {
+  const m = meta.metadata || {}, files = meta.files || [], parts = [], packs = files.filter((f) => PICTURES.test(f.name) && !/_(orig|raw)_/i.test(f.name));
+  for (const f of packs) {
+    const name = f.name.replace(PICTURES, "");
+    if (parts.some((p) => p.name === name)) continue;
+    const pdf = files.find((x) => x.name === name + ".pdf") || files.find((x) => x.name === name + "_text.pdf");
+    parts.push({ name, title: name.split("/").at(-1).replace(/_/g, " ").trim(), pdf: pdf?.name || null, size: +pdf?.size || 0 });
+  }
+  parts.sort((a, b) => a.name.localeCompare(b.name, "en", { numeric: true, sensitivity: "base" }));
+  return { id: m.identifier, title: one(m.title), date: dateText(m.date || m.year), publisher: one(m.publisher) || one(m.creator), language: many(m.language).join(", "), description: many(m.description).join("\n\n"),
+    subjects: many(m.subject).flatMap((s) => s.split(";")).map((s) => s.trim()).filter(Boolean), collections: many(m.collection), count: parseInt(m.imagecount) || 0, servers: [...new Set([meta.server, ...(meta.workable_servers || []), meta.d1, meta.d2].filter(Boolean))], dir: meta.dir, parts, dark: !!meta.is_dark || !m.identifier, locked: one(m["access-restricted-item"]) === "true" };
+}
+export async function details(id, signal) {
+  return describe(await ask(SITE + "metadata/" + encodeURIComponent(id), signal));
+}
+
+// The pages of one issue: [{ w, h, uri }], and whether it is read from right to left.
+export function pagesFrom(answer) {
+  const o = answer?.data?.brOptions, all = (o?.data || []).flat();
+  return { pages: all.filter((p) => p.uri).map((p) => ({ w: +p.width || 1000, h: +p.height || 1400, uri: p.uri })), rtl: o?.pageProgression === "rl" };
+}
+export async function pages(info, part = info.parts[0], signal) {
+  let wrong = null;
+  // everything is kept on two servers, and now and then one is resting
+  for (const server of info.servers) try {
+    const p = new URLSearchParams({ id: info.id, itemPath: info.dir, server, format: "json", requestUri: `/details/${info.id}`, ...(part && { subPrefix: part.name }) });
+    const got = pagesFrom(await ask(`https://${server}/BookReader/BookReaderJSIA.php?${p}`, signal));
+    if (got.pages.length) return got;
+    break;
+  } catch (e) {
+    if (signal?.aborted) throw e;
+    if (e.status === 400 || e.status === 404) break; // (it has no pictures of the pages)
+    wrong ??= e;
+  }
+  throw wrong || new Trouble("The Internet Archive has no pictures of these pages.  Its web page may have a file to download.");
+}
+// The address of a page that is to be `width` real pixels wide: the server halves the
+// picture as often as it is told to.
+export function picture(page, width) {
+  let scale = 1;
+  while (scale < 32 && page.w / (scale * 2) >= width * 0.85) scale *= 2;
+  return `${page.uri}${page.uri.includes("?") ? "&" : "?"}scale=${scale}&rotate=0`;
+}
+
+// Which pages lie open together.  The cover is alone, and so is a page that is a picture of
+// two already.
+export function spreads(pages, two) {
+  const out = [], wide = (p) => p.w > p.h * 1.15;
+  for (let i = 0; i < pages.length; i++) {
+    if (two && i > 0 && i + 1 < pages.length && !wide(pages[i]) && !wide(pages[i + 1])) out.push([i, ++i]);
+    else out.push([i]);
+  }
+  return out;
+}
+
+// A list that is remembered: the newest first, each once.
+export const remember = (list, item, most) => [item, ...list.filter((x) => x.id !== item.id || x.part !== item.part)].slice(0, most);

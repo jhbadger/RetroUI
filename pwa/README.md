@@ -88,6 +88,12 @@ it, visitors keep the old files.  (`serve.py` does this by itself.)
   `make_sw.py`.  `node pwa/tools/check_books.mjs` runs the examples of the first two
   in a browser without a window.
 * Music plays files, internet radio and the Internet Archive.
+* Magazine Rack has no Python twin.  It browses the magazines that the Internet Archive has
+  scanned, by category (the Archive's own shelves), by decade and year, by language, or by words,
+  as single issues or as titles with all their issues, and shows them a page or two at a time.
+  An issue opens where you left it, and there is a list of favourites.  It needs a network, but
+  not `serve.py`.  Magazines marked as being for adults are left out unless you ask, in its
+  Options menu.  Those the Archive only lends out are left out too.
 * Euchre has no Python twin.  You and a partner play against two others; the computer
   plays all three.  Click or tap a card to play it, or press 1 to 5; P passes, O orders
   up, H gives a hint.  The game is saved as you go.  Good Players deal the cards they can't see
@@ -175,6 +181,8 @@ Only run ones you trust.
     js/app.js, js/shell.js            starting programs; the desktop and its bar
     js/script.js                      runs user scripts, with stepping and breakpoints
     js/apps/                          the programs; from-python.js is the translator
+    js/apps/magazines*.js             Magazine Rack: its window, the reader, and what it asks the Internet
+                                        Archive (magazines-core.js, which knows nothing of the browser)
     js/apps/addressbook*.js           Address Book: its window, and the cards with their vCards
     js/apps/calendar*.js              Calendar: its window, its sums (dates, repeats, .ics), and its
                                         store, which main.js starts so that reminders always come
@@ -232,7 +240,7 @@ Only run ones you trust.
                                       build_neogenera.py, neogenera.mjs, port_oberon.py, check_oberon.mjs,
                                       oberon.mjs, check_patterns.mjs, check_gbemu.mjs,
                                       check_addressbook.mjs, check_tracker.mjs, check_slides.mjs,
-                                      check_adventure.mjs and its stories/
+                                      check_magazines.mjs, check_adventure.mjs and its stories/
     voice/                            Kalokairi's recordings, if you make them; not in git
     neogenera/                        NeoGenera's system, once it is made; not in git
 
@@ -264,6 +272,9 @@ or `tested`, or some games, for less.  All of it takes a minute and a half.
 
 `node pwa/tools/check_addressbook.mjs` checks how the Address Book files, finds, imports and
 exports cards.
+
+`node pwa/tools/check_magazines.mjs` checks what Magazine Rack asks the Internet Archive and how it
+reads the answers, in a second; with `--live` it also asks the Archive what each category holds.
 
 `node pwa/tools/check_euchre.mjs` checks Euchre's rules and plays whole games, in
 about fifteen seconds.
