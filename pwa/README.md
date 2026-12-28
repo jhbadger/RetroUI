@@ -102,6 +102,12 @@ it, visitors keep the old files.  (`serve.py` does this by itself.)
   music is written in letters, or on the staff.  Given a tune and its chords, it makes
   five one-hand arrangements itself; New Piece does this for your own.  Play on the
   screen, the computer's keys, or a MIDI keyboard.  The piano is worked out in code.
+* Tracker has no Python twin.  It writes music in patterns, in the manner of the Amiga's
+  trackers, and opens and saves their `.mod` files, of four channels or more.  Thirty-five
+  sounds, worked out in code, come with it, and three songs to take apart (File > Example
+  Songs); sound files can be made into sounds too.  Play on the screen, or on the computer's
+  keys.  Export as a Sound File makes a `.wav`.  Oberon's `.mod` files still open in the
+  Terminal: the desktop looks inside to tell.
 * Grognard is the thirty-six wargames of the separate grognard program in one
   window.  Choose one from the list, or from the Scenarios menu at any time; the
   game being played is saved, and each scenario keeps its own.  Quit, in a game,
@@ -160,6 +166,9 @@ Only run ones you trust.
                                         compared, the people in them, and the lines they are made of
     js/apps/righthand*.js             Right-Hand Piano: its window, its lessons and songs, how music
                                         is read, arranged and judged, the page and keys, the sound
+    js/apps/tracker*.js               Tracker: its window, the player and .mod files (which know nothing
+                                        of the browser), its sounds and songs, the way to the
+                                        speakers, and the window for one sound
     js/apps/grognard.js               Grognard's window; its games and their engine are in
     js/apps/grognard/                   grognard/, written by tools/port_grognard.py, but for
                                         py.js (Python's ways, for them) and sounds.js
@@ -195,7 +204,7 @@ Only run ones you trust.
                                       kalokairi_lines.py, record_kalokairi.py,
                                       build_neogenera.py, neogenera.mjs, port_oberon.py, check_oberon.mjs,
                                       oberon.mjs, check_patterns.mjs, check_gbemu.mjs,
-                                      check_addressbook.mjs
+                                      check_addressbook.mjs, check_tracker.mjs
     voice/                            Kalokairi's recordings, if you make them; not in git
     neogenera/                        NeoGenera's system, once it is made; not in git
 
@@ -230,6 +239,9 @@ exports cards.
 
 `node pwa/tools/check_euchre.mjs` checks Euchre's rules and plays whole games, in
 about fifteen seconds.
+
+`node pwa/tools/check_tracker.mjs` checks Tracker's player, files, sounds and songs, in a few
+seconds; with `--wav FOLDER` it also writes the songs there, to listen to.
 
 ### Kalokairi's Greek voice
 

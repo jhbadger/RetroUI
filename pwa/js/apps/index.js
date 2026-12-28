@@ -71,6 +71,11 @@ add("Reading & Listening", "browser", "Browser", "browser", () => import("./brow
 add("Reading & Listening", "reader", "Reader", "reader", () => import("./reader.js"), { opens: [".epub"], about: "Reads EPUB books." });
 add("Reading & Listening", "music", "Music", "music", () => import("./music.js"), { opens: [".mp3", ".m4a", ".aac", ".flac", ".ogg", ".opus", ".wav", ".m3u", ".pls"], about: "Plays your files, internet radio and the Internet Archive." });
 add("Reading & Listening", "righthand", "Right-Hand Piano", KEYHAND, () => import("./righthand.js"), { single: true, about: "Learn to play the piano with the right hand alone." });
+// Tracker's: notes running down its columns, and the row that is playing.
+const COLUMNS = { plate: [[40, 48, 92], [14, 16, 40]], palette: { w: [242, 244, 255], c: [108, 208, 232], o: [240, 176, 80], d: [78, 90, 136], b: [70, 100, 200], k: [14, 16, 40], g: [88, 216, 120] }, rows: [
+  "...........ggggggg", "...........ggggggg", "...........g.....g", "www.cc.....g.....g", "...........g.....g", "ddd.dd...ggg...ggg", ".........ggg...ggg", "www.cc.oo.........", "..................", "bbbbbbbbbbbbbbbbbb", "bwwwbccboobwwwbccb", "bbbbbbbbbbbbbbbbbb",
+  "..................", "ddd.dd.dd.www.cc.o", "..................", "www.cc.oo.ddd.dd.d", "..................", "ddd.dd.dd.www.cc.o"] };
+add("Reading & Listening", "tracker", "Tracker", COLUMNS, () => import("./tracker.js"), { claims: { ".mod": async (p) => (await import("./tracker-engine.js")).looksLikeModule(await (await import("../fs.js")).bytes(p)) }, about: "Write music in patterns, in the manner of the Amiga's trackers." });
 add("Reading & Listening", "teletext", "Teletext", "teletext", () => import("./teletext.js"), { about: "Pages of 40 by 24 blocky characters." });
 add("Reading & Listening", "genome", "Genome", "genome", () => import("./genome.js"), { opens: [".gb", ".gbk", ".gbff", ".genbank"], about: "Shows a genome from a GenBank file." });
 add("Games", "solitaire", "Solitaire", "solitaire", () => import("./solitaire.js"), { about: "Klondike." });
