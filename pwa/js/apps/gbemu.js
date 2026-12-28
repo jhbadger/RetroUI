@@ -3,12 +3,13 @@
 // The machine itself is in gbemu/core.js, and knows nothing of windows.  This is the list
 // to choose a cartridge from, the screen, the buttons, and what is kept on the disk.
 import * as fs from "../fs.js";
-import { Button, Label, List, Radio, Var, col, h, row, spring } from "../ui.js";
+import { Button, Check, Label, List, Var, h, row, spring } from "../ui.js";
 import { alert, confirm, openFile } from "../dialogs.js";
 import { activeWindow, area } from "../windows.js";
 import { menuOpen } from "../menus.js";
 import { helpWindow, toBlob, toCanvas } from "./common.js";
 import { FRAME, GREYS, GameBoy, H, KEYS, W, colors } from "./gbemu/core.js";
+import { header } from "./gbemu/cart.js";
 import { EXTS, bring, cartridges, readRom } from "./gbemu/disk.js";
 import { Player } from "./gbemu/player.js";
 
@@ -27,6 +28,10 @@ const HELP = `A keyboard
   Tab, held              faster
   F5                     save the state
   F8                     go back to it
+
+Many Color cartridges also play on the original Game Boy.  To play them that way,
+tick Original Game Boy, on the list of cartridges or below the picture.  The few
+made for the Color alone play on that whatever is ticked.
 
 A gamepad works too: its cross or left stick, the right button for A, the lower
 one for B.  On a touch screen there are buttons below the picture (View > Buttons
@@ -59,7 +64,7 @@ export default async function gbemu(app, file) {
   const list = List([], { render: (p) => h("span", fs.base(p), h("span.gb-where", fs.dirname(p).slice(1).replaceAll("/", " ▸ "))), onselect: () => (playBtn.disabled = false), onopen: (p) => begin(p) });
   const none = Label("There are no cartridges on the disk yet.\n\nBring in a .gb or .gbc file from this device, or drop one on the desktop.", { className: "message" });
   const playBtn = Button("Play", () => list.item && begin(list.item), { isDefault: true, minWidth: 80, disabled: true });
-  const home = h("div.gb-home", Label("Choose a cartridge:"), list, none, row(Button("From This Device…", fromDevice), Button("Open…", choose), spring(), playBtn));
+  const home = h("div.gb-home", Label("Choose a cartridge:"), list, none, Check("Original Game Boy, for Color games that allow it", first, (v) => app.set({ first: v })), row(Button("From This Device…", fromDevice), Button("Open…", choose), spring(), playBtn));
   let turn = 0;
   async function refresh() {
     if (gb) return;
@@ -95,7 +100,8 @@ export default async function gbemu(app, file) {
   const cross = h("div.gb-cross", h("i"), h("i")), btn = (key, name) => h(`div.gb-button.gb-${key}`, { ariaLabel: name }, h("span", name));
   const pads = { a: btn("a", "A"), b: btn("b", "B"), select: btn("select", "Select"), start: btn("start", "Start") };
   const glass = h("div.gb-glass", canvas), left = h("div.gb-left", cross), middle = h("div.gb-middle", pads.select, pads.start), right = h("div.gb-right", pads.b, pads.a);
-  const machine = h("div.gb-machine", { hidden: true }, glass, left, middle, right), status = h("div.status", { hidden: true });
+  const machine = h("div.gb-machine", { hidden: true }, glass, left, middle, right), status = h("div.status");
+  const force = Check("Original Game Boy", first, machineIs), foot = h("div.gb-foot", { hidden: true }, status, force);
   function fit() {
     machine.classList.toggle("bare", !buttons);
     machine.classList.toggle("wide", machine.clientWidth > machine.clientHeight * 1.2);
@@ -108,7 +114,10 @@ export default async function gbemu(app, file) {
     g.putImageData(image, 0, 0);
   }
   const paint = () => gb?.paint((INKS[look.value] ?? INKS.green)[1], colors(washed));
+  /** whether the cartridge plays on either Game Boy */
+  const either = () => !!gb?.cart.info.color && !gb.cart.info.colorOnly;
   function say() {
+    force.hidden = !either();
     status.textContent = !gb ? "" : [fs.stem(path), gb.color ? "Game Boy Color" : "Game Boy", paused && "paused (P goes on)", fast && "fast"].filter(Boolean).join("  •  ");
   }
 
@@ -122,7 +131,7 @@ export default async function gbemu(app, file) {
       const rom = await readRom(p), sav = savePath(p), charge = fs.exists(sav) ? await fs.bytes(sav) : null;
       if (app.ended) return;
       player ??= new Player(volume.value);
-      const next = new GameBoy(rom, { color: !first.value || (rom[0x143] & 0xc0) === 0xc0, rate: player.rate });
+      const next = new GameBoy(rom, { color: !first.value || header(rom).colorOnly, rate: player.rate });
       if (charge && next.cart.battery) next.cart.charge(charge);
       playing.delete(path);
       [gb, path, paused, owed, rest, unsaved, held] = [next, p, false, 0, 0, 0, new Set()];
@@ -134,7 +143,7 @@ export default async function gbemu(app, file) {
     paint();
     win.title = fs.stem(p);
     home.hidden = true;
-    machine.hidden = status.hidden = false;
+    machine.hidden = foot.hidden = false;
     win.focusEl = canvas;
     canvas.focus({ preventScroll: true });
     fit();
@@ -146,7 +155,7 @@ export default async function gbemu(app, file) {
     gb = path = null;
     win.title = "Game Boy";
     home.hidden = false;
-    machine.hidden = status.hidden = true;
+    machine.hidden = foot.hidden = true;
     win.focusEl = list.list;
     list.list.focus();
     refresh();
@@ -195,7 +204,8 @@ export default async function gbemu(app, file) {
   }
   const restart = async (why, yes = "Restart") => (await waiting(() => confirm(why, { yes, owner: win }))) && (await begin(path), true);
   async function machineIs() {
-    if (await restart("The other Game Boy begins the game again.  What has not been saved in the game is lost.")) app.set({ first: first.value });
+    if (first.value === !gb.color) app.set({ first: first.value }); // (it is that one already)
+    else if (await restart("The other Game Boy begins the game again.  What has not been saved in the game is lost.")) app.set({ first: first.value });
     else first.value = !gb.color;
   }
   async function picture() {
@@ -310,12 +320,12 @@ export default async function gbemu(app, file) {
     ["File", [it("Open…", choose, "Cmd+O"), it("From This Device…", fromDevice), it("Choose Another", eject, null, { disabled: off }), "-", it("Save Picture", picture, null, { disabled: off }), "-", it("Close", () => win.close(), "Cmd+W")]],
     ["Game", () => [it("Pause", () => pause(), "P", { check: () => paused, disabled: off }), it("Restart", () => restart("Begin the game again?  What has not been saved in the game is lost."), null, { disabled: off }), "-",
       it("Save State", saveState, "F5", { disabled: off }), it("Load State", loadState, "F8", { disabled: () => !gb || !fs.exists(statePath()) }), "-",
-      it("On a Game Boy Color", machineIs, null, { radio: first, value: false, disabled: () => !gb?.cart.info.color }), it("On the First Game Boy", machineIs, null, { radio: first, value: true, disabled: () => !gb?.cart.info.color || gb.cart.info.colorOnly }), "-",
+      it("On a Game Boy Color", machineIs, null, { radio: first, value: false, disabled: () => !gb?.cart.info.color }), it("On the Original Game Boy", machineIs, null, { radio: first, value: true, disabled: () => !either() }), "-",
       it("Play On Behind Other Windows", () => flip("behind", (behind = !behind)), null, { check: () => behind }), it("Keys…", () => helpWindow(app, "Keys", HELP, win))]],
     ["View", () => [...Object.entries(INKS).map(([value, [label]]) => it(label, () => flip("ink", look.value), null, { radio: look, value })), "-",
       it("Colors as on Its Screen", () => flip("washed", (washed = !washed)), null, { check: () => washed }), it("Whole Pixels Only", () => flip("whole", (whole = !whole)), null, { check: () => whole }), it("Buttons on the Screen", () => flip("buttons", (buttons = !buttons)), null, { check: () => buttons })]],
     ["Sound", [0, 10, 25, 40, 55, 70, 85, 100].map(loud)],
-  ] }, home, machine, status);
+  ] }, home, machine, foot);
   win.focusEl = list.list;
   win.onresize = fit;
   win.onkey = (e) => {

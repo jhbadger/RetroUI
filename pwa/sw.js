@@ -2,7 +2,7 @@
 // VERSION and FILES are written by tools/make_sw.py: run it after changing
 // anything, or pages that were visited before will not see the change.
 // (serve.py does the same by itself, each time it is asked for this file.)
-const VERSION = "393f314878ec";
+const VERSION = "50200e40e8f1";
 const FILES = [
   "./",
   "books/builder.epub",

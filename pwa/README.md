@@ -158,7 +158,8 @@ it, visitors keep the old files.  (`serve.py` does this by itself.)
   `gbemu cart.gb` in the Terminal.  None come with it.  Keys, taps and a gamepad all work;
   Keys, in its Game menu, lists them.  What a game saves goes beside its cartridge, in a `.sav`
   file that other emulators read too, and F5 and F8 save the whole machine and bring it back.
-  There is no link cable.  A `.gb` file that is really a GenBank one still opens in Genome:
+  Tick Original Game Boy, on the list or below the picture, and Color cartridges that also play
+  on the first one do so.  There is no link cable.  A `.gb` file that is really a GenBank one still opens in Genome:
   the desktop looks inside to tell.
 * Text Adventures has no Python twin.  It plays stories for the Z-machine, versions 3, 4, 5 and 8:
   Infocom's, and those compiled with Inform or from ZIL.  Zork I, II and III come with it; bring in
