@@ -228,6 +228,7 @@ Only run ones you trust.
     js/apps/neogenera.js              NeoGenera's window; the kernel that runs its Lisp is in
     js/apps/neogenera/                  neogenera/: worker.js runs it, world.js keeps the system
     js/apps/oberon/                     the Terminal's Oberon compiler; see Oberon, below
+    js/apps/smalltalk/                  Smalltalk's virtual machine and class library; see Smalltalk, below
     vendor/acorn/                     the JavaScript parser script.js uses (MIT licence)
     vendor/pdfjs/                     PDF.js 6.2.108, draws PDF pages (Apache licence)
     vendor/three/                     three.js r180, 3D for the Fitting Room (MIT licence)
@@ -238,6 +239,7 @@ Only run ones you trust.
                                       port_appleblossom.py, check_appleblossom.py, make_sw.py,
                                       kalokairi_lines.py, record_kalokairi.py,
                                       build_neogenera.py, neogenera.mjs, port_oberon.py, check_oberon.mjs,
+                                      port_smalltalk.py, check_smalltalk.mjs, smalltalk/,
                                       oberon.mjs, check_patterns.mjs, check_gbemu.mjs,
                                       check_addressbook.mjs, check_tracker.mjs, check_slides.mjs,
                                       check_magazines.mjs, check_adventure.mjs and its stories/
@@ -399,3 +401,32 @@ it, `runtime.js` does it) and a terminal's control codes (`vt.js`).  The modules
 
 which looks in `~/lib/src/oberon-transpiler`.  `node pwa/tools/check_oberon.mjs [folder]` checks the
 compiler, and `node pwa/tools/oberon.mjs file.mod` runs a program without a browser.
+
+### Smalltalk
+
+Smalltalk (in Making Programs) is [mini-smalltalk](https://github.com/jhbadger/mini-smalltalk): its
+own virtual machine, compiled from the same C to WebAssembly, and its own class library and
+packages.  Only its text windows are left out: the Transcript, Workspaces, the System Browser,
+Inspectors, Notebooks, the lessons, the Debugger and the test runner are windows of the desktop.
+Tutorials in the Smalltalk menu is where to begin, and Using Smalltalk in the Help menu lists the keys.
+
+Classes and methods that are accepted are saved in `Documents/Smalltalk/changes.st` as they are
+made, and read again the next time; Save Image keeps the variables too, in `st.image` beside it.
+Programs in Smalltalk read and write the desktop's own disk.  A file over 256 KB outside
+`Documents/Smalltalk` is not there the first time it is asked for: it is brought in then, and the
+line at the bottom of the window says to try again.  What runs too long is stopped by the Stop
+button, or Ctrl+. (Cmd+. on a Mac).
+
+The browser sets two limits: pages can be fetched only from servers that let other web pages read
+them, and the browser may keep some keys for itself, such as Ctrl+T (Ctrl+I inspects as well).
+
+After changing mini-smalltalk, run
+
+    python3 pwa/tools/port_smalltalk.py [folder] && python3 pwa/tools/make_sw.py
+
+which looks in `~/lib/src/mini-smalltalk`.  For changes in its Smalltalk that is all.  If its C has
+changed, the virtual machine is made again, which needs [Emscripten](https://emscripten.org) (made with
+7.0.5) with `emcc` on the PATH; the script says so if it is missing.  `tools/smalltalk/web.c`
+takes the place of the C of the text windows, and calls the rest as it is.
+`node pwa/tools/check_smalltalk.mjs [folder]` runs mini-smalltalk's own tests and those of its packages
+in the browser's version, under node; it takes about two minutes.

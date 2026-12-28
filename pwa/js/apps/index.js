@@ -77,6 +77,11 @@ const LAMBDA = { plate: [[92, 44, 120], [40, 18, 70]], palette: { w: [250, 240, 
   "...www..........", "..wwwww.........", "..w..www........", ".....www........", "......www.......", "......www.......", ".....wwwww......", ".....wwwww......", "....www.www.....", "....www.www.....",
   "...www...www....", "...www...www....", "..www.....www.w.", "..www.....wwwww.", ".www.......www..", "................", "oooooooooooooooo"] };
 add("Making Programs", "neogenera", "NeoGenera", LAMBDA, () => import("./neogenera.js"), { opens: [".lisp"], single: true, about: "A Lisp system in the manner of the Lisp Machines, with windows of its own, on a kernel in JavaScript." });
+// Smalltalk's: the balloon from the cover of Byte, August 1981 (or one much like it).
+const BALLOON = { plate: [[120, 176, 226], [206, 226, 240]], palette: { r: [206, 48, 52], o: [240, 150, 52], y: [250, 214, 80], w: [255, 253, 246], b: [54, 84, 164], k: [60, 44, 40], n: [150, 100, 56], N: [112, 72, 40] }, rows: [
+  ".......rryywwr......", ".....rrroyywwbbb....", "....rrrooyywwwbbb...", "...rrrroyyyywwwbbb..", "...rrrooyyyywwwbbb..", "..rrrrooyyyywwwwbbb.", "..rrrrooyyyywwwwbbb.", "..rrrrooyyyywwwwbbb.", "...rrrooyyyywwwbbb..", "...rrrroyyyywwwbbb..",
+  "....rrrooyywwwbbb...", ".....rrrooyywwbb....", "......rrooyywbb.....", ".......kroyywk......", ".......k.k.k.k......", "........k.k.k.......", "........nnnnn.......", "........nNNNn.......", "........nnnnn......."] };
+add("Making Programs", "smalltalk", "Smalltalk", BALLOON, () => import("./smalltalk.js"), { single: true, opens: [".st"], about: "Smalltalk-80, with its System Browser, Workspaces, Inspectors and Notebooks, and packages for Prolog, Forth, Scheme, APL and more." });
 add("Reading & Listening", "browser", "Browser", "browser", () => import("./browser.js"), { about: "Shows web pages that allow themselves to be shown inside others, and pages from the disk." });
 add("Reading & Listening", "reader", "Reader", "reader", () => import("./reader.js"), { opens: [".epub"], about: "Reads EPUB books." });
 // Magazine Rack's: three covers standing in a rack.
