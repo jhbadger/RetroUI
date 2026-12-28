@@ -1,0 +1,40 @@
+! A very small story for check_adventure.mjs, with no library, so that it can be compiled for
+! versions 4 and 5 alike (Zork is version 3):
+!
+!     inform6 -v4 cottage.inf cottage.z4;  inform6 -v5 cottage.inf cottage.z5
+!
+! The variable with the room is not the first one, as in Infocom's own of these versions.
+Global one = 1; Global score = 5; Global moves; Global last; Global here;
+Property north; Property south; Property east; Property west;
+Array text -> 64;
+Array words --> 32;
+Array line -> 40;
+Object Kitchen "Kitchen" with north Garden, east Pantry;
+Object Garden "Garden" with south Kitchen, east Orchard;
+Object Pantry "Pantry" with west Kitchen;
+Object Orchard "Orchard" with west Garden, north Orchard2;
+Object Orchard2 "Orchard" with south Orchard;
+Object cup "cup" Kitchen;
+[ Main; here = Kitchen; print "A very small story.^^"; Look(); while (Turn()) ; @quit; ];
+[ Look; style bold; print (object) here; style roman; new_line; ];
+[ Go way to; to = here.way; if (to == 0) { print "No way.^"; return; } last = here; here = to; Look(); ];
+[ Top; @split_window 1; @set_window 1; style reverse; @set_cursor 1 1; spaces 60; @set_cursor 1 2; print (object) here;
+  @set_cursor 1 40; print "Score: ", score; style roman; @set_window 0; ];
+[ Late; one++; if (one > 4) rtrue; rfalse; ];
+[ Turn w;
+  Top(); print "^>"; text->0 = 60; words->0 = 10;
+  text->1 = 0; read text words;
+  moves++; w = words-->1;
+  switch (w) {
+    'north': Go(north); 'south': Go(south); 'east': Go(east); 'west': Go(west);
+    'look': Look();
+    'take': move cup to Garden; print "The cup is in the ", (object) parent(cup), ".^";
+    'save': @save -> w; print "save ", w, "^";
+    'restore': @restore -> w; print "restore ", w, "^";
+    'sums': print score * -7, " ", (-score) / 2, " ", (-7) % 3, " ", words->1, " ", moves, "^";
+    'wait': one = 1; line->0 = 30; line->1 = 0; print "Quick: "; @read_char 1 10 Late -> w; print w, "^";
+    'quit': rfalse;
+    default: print "What?^";
+  }
+  rtrue;
+];

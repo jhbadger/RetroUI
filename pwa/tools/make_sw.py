@@ -11,7 +11,7 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-WANTED = (".html", ".js", ".mjs", ".css", ".png", ".webmanifest", ".epub", ".zip")
+WANTED = (".html", ".js", ".mjs", ".css", ".png", ".webmanifest", ".epub", ".zip", ".z3")
 
 
 def files():

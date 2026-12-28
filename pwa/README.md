@@ -148,6 +148,13 @@ it, visitors keep the old files.  (`serve.py` does this by itself.)
   file that other emulators read too, and F5 and F8 save the whole machine and bring it back.
   There is no link cable.  A `.gb` file that is really a GenBank one still opens in Genome:
   the desktop looks inside to tell.
+* Text Adventures has no Python twin.  It plays stories for the Z-machine, versions 3, 4, 5 and 8:
+  Infocom's, and those compiled with Inform or from ZIL.  Zork I, II and III come with it; bring in
+  others as `.z3`, `.z4`, `.z5`, `.z8`, `.zblorb` or Infocom's own `.dat` files, or in a `.zip`.  A
+  second window draws the map as you explore.  Drag a room to move it, and its lines come along;
+  double-click one to walk there.  How to Play, in its Story menu, has the rest.  Undo Turn works in
+  every story, the story goes on where you left it, and saved games are in Quetzal, which Frotz and
+  others read too.  There are no pictures or recorded sounds, and version 6 is not played.
 * The Task Manager lists the desktop's programs, not the computer's.
 * In a browser tab, some shortcuts (Cmd+W, Cmd+N, Cmd+T) belong to the browser.
   They mostly reach the programs once the desktop is installed.
@@ -206,12 +213,17 @@ Only run ones you trust.
     js/apps/gbemu.js                  Game Boy's window; the machine itself is in
     js/apps/gbemu/                      gbemu/: core.js (processor, picture, timer), apu.js (sound)
                                         and cart.js (cartridges) know nothing of the browser
+    js/apps/adventure.js              Text Adventures' window; the rest is in
+    js/apps/adventure/                  adventure/: machine.js (the Z-machine), screen.js, quetzal.js
+                                        (saved games) and map.js (rooms, and where the player is)
+                                        know nothing of the browser; mapview.js is the map's window
     js/apps/neogenera.js              NeoGenera's window; the kernel that runs its Lisp is in
     js/apps/neogenera/                  neogenera/: worker.js runs it, world.js keeps the system
     js/apps/oberon/                     the Terminal's Oberon compiler; see Oberon, below
     vendor/acorn/                     the JavaScript parser script.js uses (MIT licence)
     vendor/pdfjs/                     PDF.js 6.2.108, draws PDF pages (Apache licence)
     vendor/three/                     three.js r180, 3D for the Fitting Room (MIT licence)
+    vendor/zork/                      Zork I to III, as Infocom compiled them (Microsoft, MIT licence)
     tools/                            port_themes.py, port_icons.py, port_buddy.py, port_grognard.py,
                                       check_grognard.py, port_penultimate.py, check_penultimate.py, port_tilerpg.py,
                                       check_tilerpg.py, port_blobber.py, check_blobber.py,
@@ -219,7 +231,8 @@ Only run ones you trust.
                                       kalokairi_lines.py, record_kalokairi.py,
                                       build_neogenera.py, neogenera.mjs, port_oberon.py, check_oberon.mjs,
                                       oberon.mjs, check_patterns.mjs, check_gbemu.mjs,
-                                      check_addressbook.mjs, check_tracker.mjs, check_slides.mjs
+                                      check_addressbook.mjs, check_tracker.mjs, check_slides.mjs,
+                                      check_adventure.mjs and its stories/
     voice/                            Kalokairi's recordings, if you make them; not in git
     neogenera/                        NeoGenera's system, once it is made; not in git
 
@@ -260,6 +273,9 @@ seconds; with `--wav FOLDER` it also writes the songs there, to listen to.
 
 `node pwa/tools/check_slides.mjs` checks what Slides does with words, outlines, builds, layouts
 and files, in a second.
+
+`node pwa/tools/check_adventure.mjs` checks Text Adventures' Z-machine, saved games and map, in a
+second; name a test story such as `praxix.z5` to run that too.
 
 `node pwa/tools/check_calendar.mjs` checks the Calendar's dates, repeats, reminders and
 `.ics` files, in a second.

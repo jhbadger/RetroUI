@@ -445,3 +445,19 @@ canvas.fr-dab { width: 24px; height: 24px; }
 .slides-notes { position: absolute; left: 0; right: 0; bottom: 0; height: 32%; display: flex; gap: 20px; padding: 14px 20px; background: #17171c; color: #eee; border-top: 1px solid #555; }
 .slides-say { flex: 1; font-size: 21px; line-height: 1.35; white-space: pre-wrap; overflow: auto; } .slides-next { flex: none; width: 27%; color: #aaa; } .slides-next > canvas { width: 100%; max-height: calc(100% - 24px); object-fit: contain; margin-top: 6px; }
 .slides-page { height: 7.6in; display: flex; align-items: center; } .slides-page > img { width: 100%; max-height: 7.6in; object-fit: contain; } .slides-notes-page > img { width: 100%; border: 1px solid #000; } .slides-notes-page > p { font: 13pt/1.4 'Times New Roman', Times, serif; white-space: pre-wrap; }
+
+/* Text Adventures */
+.if-play { flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--if-bg); color: var(--if-fg); }
+.if-top { flex: none; font: var(--if-small)/1.35 Menlo, Consolas, "DejaVu Sans Mono", "Courier New", monospace; overflow: hidden; max-height: 70%; }
+.if-row { display: flex; white-space: pre; } .if-row > span { flex: none; } .if-row > span:last-child { flex: 1 0 auto; }
+.if-status { display: flex; justify-content: space-between; gap: 12px; white-space: pre; color: var(--if-bg); background: var(--if-fg); } .if-status > span:first-child { overflow: hidden; text-overflow: ellipsis; }
+.if-room { flex: 1; min-height: 0; position: relative; display: flex; } .if-room > .scroller { flex: 1; }
+.if-page { position: relative; padding: 6px 12px 10px; font: var(--if-size)/1.4 var(--if-font); user-select: text; -webkit-user-select: text; cursor: text; touch-action: pan-y; }
+.if-lines, .if-now { max-width: 46em; margin: 0 auto; } .if-line { white-space: pre-wrap; overflow-wrap: break-word; min-height: 1.4em; }
+.if-now { display: flex; align-items: baseline; min-height: 1.4em; } .if-prompt { white-space: pre-wrap; overflow-wrap: break-word; min-width: 0; }
+.if-in { all: unset; flex: 1; min-width: 5em; font: inherit; font-weight: bold; color: inherit; caret-color: currentColor; padding-left: 1px; user-select: text; -webkit-user-select: text; } .if-now.key > .if-in { opacity: 0; }
+.if-more { all: unset; position: absolute; right: 26px; bottom: 8px; padding: 4px 10px; font: var(--font-small); background: var(--select); color: var(--select-fg); cursor: pointer; }
+.if-more:focus-visible { outline: 1px dotted var(--fg); outline-offset: 1px; }
+.if-pad { flex: none; display: flex; gap: 6px; padding: 6px; background: var(--window); } .if-key { all: unset; flex: 1; text-align: center; padding: 9px 2px; font: var(--font-ui); color: var(--fg); border: 1px solid var(--border); }
+.if-map-room { flex: 1; min-height: 0; position: relative; overflow: hidden; background: var(--field); } .if-map { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+.if-note { position: absolute; max-width: 180px; padding: 3px 6px; background: #ffffe1; color: #000; border: 1px solid #000; font: var(--font-small); pointer-events: none; white-space: pre-wrap; }

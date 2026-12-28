@@ -2,7 +2,7 @@
 // VERSION and FILES are written by tools/make_sw.py: run it after changing
 // anything, or pages that were visited before will not see the change.
 // (serve.py does the same by itself, each time it is asked for this file.)
-const VERSION = "444ee7d4a874";
+const VERSION = "ca775904fe0a";
 const FILES = [
   "./",
   "books/builder.epub",
@@ -24,6 +24,13 @@ const FILES = [
   "js/apps/abacus.js",
   "js/apps/addressbook-cards.js",
   "js/apps/addressbook.js",
+  "js/apps/adventure.js",
+  "js/apps/adventure/disk.js",
+  "js/apps/adventure/machine.js",
+  "js/apps/adventure/map.js",
+  "js/apps/adventure/mapview.js",
+  "js/apps/adventure/quetzal.js",
+  "js/apps/adventure/screen.js",
   "js/apps/appleblossom.js",
   "js/apps/appleblossom/game.js",
   "js/apps/appleblossom/shell.js",
@@ -307,6 +314,9 @@ const FILES = [
   "vendor/three/Reflector.js",
   "vendor/three/three.core.min.js",
   "vendor/three/three.module.min.js",
+  "vendor/zork/zork1.z3",
+  "vendor/zork/zork2.z3",
+  "vendor/zork/zork3.z3",
 ];
 
 const CACHE = "retroui-" + VERSION, HOME = new URL("./", self.location).href;

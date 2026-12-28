@@ -92,6 +92,11 @@ add("Games", "solitaire", "Solitaire", "solitaire", () => import("./solitaire.js
 add("Games", "euchre", "Euchre", BOWERS, () => import("./euchre.js"), { single: true, about: "The card game for four, with a partner and two opponents." });
 add("Games", "mines", "Mines", "mines", () => import("./mines.js"), { about: "Clear the field without stepping on a mine." });
 add("Games", "jigsaw", "Jigsaw", "jigsaw", () => import("./jigsaw.js"), { opens: [".jigsaw"], about: "Turns a picture, or a page of a PDF, into a jigsaw puzzle." });
+// Text Adventures': a prompt, and under it three rooms of a map.
+const ROOMS = { plate: [[62, 84, 66], [24, 36, 30]], palette: { g: [150, 240, 150], w: [250, 246, 226], k: [36, 40, 36], y: [250, 206, 90], l: [214, 210, 184] }, rows: [
+  "g...................", ".g..gg.ggg.g.gg.g...", "..g.................", ".g..ggg.gg.g........", "g...................", "....................", "wwwwwww......wwwwwww", "wkkkkkw......wkkkkkw", "wwwwwwwllllllwwwwwww", "wkkkwww......wkkkwww",
+  "wwwwwww......wwwwwww", "...l............l...", "...l...........l....", "...l..........l.....", "yyyyyyy......l......", "ykkkkky.....l.......", "yyyyyyyllllll.......", "ykkkyyy.............", "yyyyyyy............."] };
+add("Games", "adventure", "Text Adventures", ROOMS, () => import("./adventure.js"), { opens: [".z3", ".z4", ".z5", ".z8", ".zblorb", ".zlb"], about: "Plays Zork, and other stories you type your way through, and draws a map as you go." });
 // Game Boy's: one, with something falling on its screen.
 const HANDHELD = { plate: [[116, 96, 168], [58, 44, 104]], palette: { w: [226, 224, 216], s: [176, 172, 168], d: [84, 84, 100], G: [155, 188, 15], g: [48, 98, 48], k: [40, 40, 48], r: [168, 32, 88] }, rows: [
   ".wwwwwwwwwwwwww.", "wwwwwwwwwwwwwwws", "wdddddddddddddds", "wdGGGGGGGGGGGGds", "wdGGGGGggGGGGGds", "wdGGGGGggGGGGGds", "wdGGGGGGGGGGGGds", "wdGGGGGGGGGgGGds", "wdGGgGGGGGggGGds", "wdGgggGggGgGGGds", "wdGggggggGggGGds",
