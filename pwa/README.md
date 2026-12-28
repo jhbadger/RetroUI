@@ -94,6 +94,12 @@ it, visitors keep the old files.  (`serve.py` does this by itself.)
   An issue opens where you left it, and there is a list of favourites.  It needs a network, but
   not `serve.py`.  Magazines marked as being for adults are left out unless you ask, in its
   Options menu.  Those the Archive only lends out are left out too.
+* Radio Theatre has no Python twin.  It plays the old radio dramas and comedies that the Internet
+  Archive keeps.  Its shelf of 270 series is sorted by kind, and narrowed by decade, year and
+  country; Whole Archive searches everything else there.  A series opens as a list of its
+  broadcasts by date, to be narrowed by word or year.  It goes on where you left off, plays the
+  next one by itself, and has a sleep timer and a choice of speeds.  It needs a network, but not
+  `serve.py`.
 * Euchre has no Python twin.  You and a partner play against two others; the computer
   plays all three.  Click or tap a card to play it, or press 1 to 5; P passes, O orders
   up, H gives a hint.  The game is saved as you go.  Good Players deal the cards they can't see
@@ -183,6 +189,10 @@ Only run ones you trust.
     js/apps/                          the programs; from-python.js is the translator
     js/apps/magazines*.js             Magazine Rack: its window, the reader, and what it asks the Internet
                                         Archive (magazines-core.js, which knows nothing of the browser)
+    js/apps/radio*.js                 Radio Theatre: its window, its player, what it asks the Internet Archive and
+                                        how it reads the files' names (radio-core.js), and the shelf of series
+                                        (radio-shelf.js, written by tools/make_radio.mjs)
+    js/apps/covers.js                 the covers in rows of Magazine Rack and Radio Theatre
     js/apps/addressbook*.js           Address Book: its window, and the cards with their vCards
     js/apps/calendar*.js              Calendar: its window, its sums (dates, repeats, .ics), and its
                                         store, which main.js starts so that reminders always come
@@ -242,7 +252,7 @@ Only run ones you trust.
                                       port_smalltalk.py, check_smalltalk.mjs, smalltalk/,
                                       oberon.mjs, check_patterns.mjs, check_gbemu.mjs,
                                       check_addressbook.mjs, check_tracker.mjs, check_slides.mjs,
-                                      check_magazines.mjs, check_adventure.mjs and its stories/
+                                      check_magazines.mjs, make_radio.mjs, check_radio.mjs, check_adventure.mjs and its stories/
     voice/                            Kalokairi's recordings, if you make them; not in git
     neogenera/                        NeoGenera's system, once it is made; not in git
 
@@ -277,6 +287,10 @@ exports cards.
 
 `node pwa/tools/check_magazines.mjs` checks what Magazine Rack asks the Internet Archive and how it
 reads the answers, in a second; with `--live` it also asks the Archive what each category holds.
+
+`node pwa/tools/check_radio.mjs` does the same for Radio Theatre, and checks its shelf.  To put a
+series on the shelf, add a line to the list in `tools/make_radio.mjs` and run it with `--keep`: it
+counts the broadcasts and their years at the Archive.
 
 `node pwa/tools/check_euchre.mjs` checks Euchre's rules and plays whole games, in
 about fifteen seconds.

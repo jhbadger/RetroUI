@@ -2,7 +2,7 @@
 // VERSION and FILES are written by tools/make_sw.py: run it after changing
 // anything, or pages that were visited before will not see the change.
 // (serve.py does the same by itself, each time it is asked for this file.)
-const VERSION = "88bb4758b3c1";
+const VERSION = "393f314878ec";
 const FILES = [
   "./",
   "books/builder.epub",
@@ -80,6 +80,7 @@ const FILES = [
   "js/apps/clock-faces.js",
   "js/apps/clock.js",
   "js/apps/common.js",
+  "js/apps/covers.js",
   "js/apps/deck-engine.js",
   "js/apps/deck-model.js",
   "js/apps/deck-view.js",
@@ -204,6 +205,10 @@ const FILES = [
   "js/apps/penultimate/tiles.js",
   "js/apps/present.js",
   "js/apps/program.js",
+  "js/apps/radio-core.js",
+  "js/apps/radio-player.js",
+  "js/apps/radio-shelf.js",
+  "js/apps/radio.js",
   "js/apps/reader.js",
   "js/apps/righthand-book.js",
   "js/apps/righthand-music.js",

@@ -1,10 +1,11 @@
 // Magazine Rack: browses the magazines the Internet Archive has scanned, by category, by
 // year and by name, and opens them.  What it asks the Archive is in magazines-core.js, and
 // the window for reading in magazines-reader.js.
-import { Button, Field, Label, List, Scroller, Separator, clamp, h, onEnter, row, spring } from "../ui.js";
+import { Button, Field, Label, List, Scroller, Separator, h, onEnter, row, spring } from "../ui.js";
 import { alert, confirm } from "../dialogs.js";
 import { Combo } from "../menus.js";
 import { helpWindow } from "./common.js";
+import { Covers } from "./covers.js";
 import * as core from "./magazines-core.js";
 import { openReader } from "./magazines-reader.js";
 
@@ -46,54 +47,6 @@ const OWN = [{ id: "favourites", name: "★ Favourites" }, { id: "recent", name:
 const NOW = new Date().getFullYear(), DECADES = [["Any Time", null, null], ["Before 1900", null, 1899]];
 for (let y = 1900; y <= NOW; y += 10) DECADES.push([`${y}s`, y, Math.min(y + 9, NOW)]);
 
-// Covers in rows.  onpick(item), onopen(item), onend() when the last ones come into view.
-function Covers({ onpick, onopen, onend }) {
-  const grid = h("div.mag-grid", { role: "listbox", tabIndex: 0, ariaLabel: "Magazines" }), el = Scroller(grid, { unit: 60 });
-  let items = [], index = -1;
-  const cover = (it) => {
-    const im = h("img", { alt: "", loading: "lazy", decoding: "async", referrerPolicy: "no-referrer", src: core.coverOf(it.id), draggable: false });
-    im.onerror = () => im.replaceWith(h("div.mag-blank", it.title));
-    return h("div.mag-item", { role: "option", title: it.title }, h("div.mag-cover", im), h("div.mag-name", it.partTitle || it.title), h("div.mag-date", it.date || "\u00a0"));
-  };
-  const mark = () => [...grid.children].forEach((c, i) => {
-    c.classList.toggle("on", i === index);
-    c.setAttribute("aria-selected", i === index);
-  });
-  el.select = (i) => {
-    index = i;
-    mark();
-    grid.children[i]?.scrollIntoView({ block: "nearest" });
-    onpick(items[i] || null);
-  };
-  el.show = (list, more = false) => {
-    if (more) grid.append(...list.slice(items.length).map(cover));
-    else {
-      grid.replaceChildren(...list.map(cover));
-      grid.scrollTop = 0;
-      index = -1;
-    }
-    items = list;
-  };
-  const at = (e) => [...grid.children].indexOf(e.target.closest(".mag-item"));
-  grid.addEventListener("click", (e) => at(e) >= 0 && at(e) !== index && el.select(at(e)));
-  grid.addEventListener("dblclick", (e) => at(e) >= 0 && onopen(items[at(e)]));
-  grid.addEventListener("scroll", () => grid.scrollTop + grid.clientHeight * 2 > grid.scrollHeight && onend(), { passive: true });
-  grid.addEventListener("keydown", (e) => {
-    if (e.metaKey || e.ctrlKey || e.altKey || !items.length) return;
-    const across = Math.max(1, [...grid.children].findIndex((c) => c.offsetTop > grid.children[0].offsetTop));
-    const wide = across > 0 && grid.children.length > across ? across : items.length;
-    const n = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -wide, ArrowDown: wide, Home: -1e9, End: 1e9 }[e.key];
-    if (n) el.select(clamp(index + n, 0, items.length - 1));
-    else if (e.key === "Enter" && index >= 0) onopen(items[index]);
-    else return;
-    e.preventDefault();
-    e.stopPropagation();
-  });
-  Object.defineProperties(el, { items: { get: () => items }, item: { get: () => items[index] || null } });
-  el.grid = grid;
-  return el;
-}
-
 export default async function magazines(app) {
   app.aboutText = "Magazines from the Internet Archive, to browse by category, by year and by name, and to read.\n\nThe scans are the Archive's (archive.org), made by its volunteers.";
   const want = { category: app.get("category", "all"), words: "", decade: 0, year: null, titles: false, magazine: null, magazineTitle: "", language: "", sort: "" };
@@ -114,7 +67,12 @@ export default async function magazines(app) {
   const tongue = Combo(core.LANGUAGES.map((l) => l[0]), 0, (i) => go({ language: core.LANGUAGES[i][1] }));
   const inside = Label("", { className: "label mag-inside" }), backBtn = Button("◀ Back", () => back && go({ ...back, words: words.value = back.words }));
   const insideBar = h("div.row.mag-bar", { hidden: true }, backBtn, inside);
-  const covers = Covers({ onpick: (it) => pick(it), onopen: (it) => open(it), onend: () => more && !loading && load(true) });
+  const cover = (it) => {
+    const im = h("img", { alt: "", loading: "lazy", decoding: "async", referrerPolicy: "no-referrer", src: core.coverOf(it.id), draggable: false });
+    im.onerror = () => im.replaceWith(h("div.mag-blank", it.title));
+    return [im, it.partTitle || it.title, it.date];
+  };
+  const covers = Covers({ name: "Magazines", cover, onpick: (it) => pick(it), onopen: (it) => open(it), onend: () => more && !loading && load(true) });
   const nothing = h("div.mag-nothing", { hidden: true });
   const status = h("div.status"), say = (t) => (status.textContent = t);
   const picture = h("div.mag-picture"), name = Label("", { className: "label title-font" }), facts = Label("", { className: "label small" }), text = h("p");
