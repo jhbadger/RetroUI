@@ -414,3 +414,8 @@ canvas.fr-dab { width: 24px; height: 24px; }
 .tracker-sliders .slider { min-width: 190px; }
 @container win (min-width: 600px) { .tracker-box, .tracker-sound { display: none; } }
 @container win (max-width: 599px) { .tracker-side { display: none; } }
+.window.reminder { z-index: 85000 !important; } .reminder-list { width: min(300px, 80vw); height: 120px; flex: none; } .reminder-list .list-row { padding: 4px 6px; }
+.cal-bar { padding: 5px 6px; gap: 4px; flex: none; flex-wrap: wrap; } .cal-main { flex: 1; display: flex; min-height: 0; } .cal-title { font: var(--font-title); flex: 1 1 130px; padding: 0 4px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cal-list { flex: 1; } .cal-line { display: grid; grid-template-columns: 11.5em 5.5em 1fr; gap: 6px; } .cal-line > span { overflow: hidden; text-overflow: ellipsis; }
+@container win (max-width: 420px) { .cal-line { grid-template-columns: 7.4em 5.2em 1fr; } }
+.cal-form { grid-template-columns: auto minmax(0, 1fr); } .cal-form .field { max-width: 100%; } .cal-form .row { gap: 6px; }

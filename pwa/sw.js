@@ -2,7 +2,7 @@
 // VERSION and FILES are written by tools/make_sw.py: run it after changing
 // anything, or pages that were visited before will not see the change.
 // (serve.py does the same by itself, each time it is asked for this file.)
-const VERSION = "fd98c2f46418";
+const VERSION = "12a8ed3af876";
 const FILES = [
   "./",
   "books/builder.epub",
@@ -67,6 +67,9 @@ const FILES = [
   "js/apps/builder-run.js",
   "js/apps/builder.js",
   "js/apps/calculator.js",
+  "js/apps/calendar-core.js",
+  "js/apps/calendar-store.js",
+  "js/apps/calendar.js",
   "js/apps/clock-faces.js",
   "js/apps/clock.js",
   "js/apps/common.js",
@@ -319,6 +322,12 @@ self.addEventListener("fetch", (e) => {
   if (request.method !== "GET" || !url.startsWith(HOME)) return;
   if (request.mode === "navigate" && (url === HOME || url === HOME + "index.html")) e.respondWith(page(e));
   else e.respondWith(caches.match(url, { cacheName: CACHE }).then((hit) => hit || fetch(request)));
+});
+
+// A tap on a reminder of the Calendar's brings the desktop to the front.
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: "window" }).then((all) => (all.length ? all[0].focus() : self.clients.openWindow(HOME))));
 });
 
 // The page comes from the cache, always: a slow network must not hold it up.

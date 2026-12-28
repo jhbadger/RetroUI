@@ -4,6 +4,7 @@ import { h } from "./ui.js";
 import "./apps/index.js";
 import * as shell from "./shell.js";
 import { giveBooks } from "./books.js";
+import { start as startReminders } from "./apps/calendar-store.js";
 
 // A new version was fetched in the background: offer it, never force it.
 function offerUpdate() {
@@ -27,3 +28,4 @@ restyle();
 await fs.start();
 shell.start();
 giveBooks();
+startReminders();

@@ -64,6 +64,11 @@ it, visitors keep the old files.  (`serve.py` does this by itself.)
   one in Files), and Export Contacts writes one.  It saves as you type, in `Address
   Book.cards` in Documents.  Call, Write and Visit pass on to the device; Map looks the
   address up on OpenStreetMap.  Nothing else leaves the desktop.
+* Calendar has no Python twin.  It keeps appointments, shown by the day, week or month or in a
+  list, with repeats and reminders.  Calendar Help lists its keys and what a finger can do.  A
+  reminder comes in front of whatever is open, with the Calendar open or not, but only while the
+  desktop is running: one missed is shown at the next start.  Export and Import use `.ics`
+  files, as other calendars do.  Appointments are kept in `/Documents/.calendar`.
 * Viewer shows PDFs with the browser's own PDF viewer.  Present (the button, or in
   the View menu) shows one as slides on the whole screen: S puts two pages side
   by side, and ? shows the keys.
@@ -159,6 +164,8 @@ Only run ones you trust.
     js/script.js                      runs user scripts, with stepping and breakpoints
     js/apps/                          the programs; from-python.js is the translator
     js/apps/addressbook*.js           Address Book: its window, and the cards with their vCards
+    js/apps/calendar*.js              Calendar: its window, its sums (dates, repeats, .ics), and its
+                                        store, which main.js starts so that reminders always come
     js/apps/euchre*.js                Euchre: its window, and the rules with the computer's players
     js/apps/doll-*.js                 the Fitting Room's doll, wardrobe, rules and places, and the
                                         patterns you draw and the window for drawing them
@@ -242,6 +249,9 @@ about fifteen seconds.
 
 `node pwa/tools/check_tracker.mjs` checks Tracker's player, files, sounds and songs, in a few
 seconds; with `--wav FOLDER` it also writes the songs there, to listen to.
+
+`node pwa/tools/check_calendar.mjs` checks the Calendar's dates, repeats, reminders and
+`.ics` files, in a second.
 
 ### Kalokairi's Greek voice
 
