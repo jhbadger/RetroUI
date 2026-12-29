@@ -1,0 +1,139 @@
+// The orchestra and the noises off, worked out in code.
+import { audio, playSamples } from "../../sound.js";
+
+// ---- tunes: a melody and a bass, in letters (see parse), at so many beats a minute ----------------------
+const TUNE = {
+  overture: [132, "brass", "c5e e g c6 g5q e g c6e g5 e g d q g4e a b c5e e g c6 g5q c6 b5e a g f# g h", "c3q g c g c g c g g3 d3 g d c g c g d a g h"],
+  hurry: [168, "string", "a4e a5 a4 g#5 a4 e5 a4 d#5 a4 e5 a4 c5 b4 e5 g#4 b4 a4e a5 a4 g#5 a4 e5 a4 f5 e5 d c b4 a4 g# a q", "a2q a a a a a e2 e a2 a a a d3 e a2 a"],
+  mystery: [84, "string", "a3e r c4 r e4 r d#4 r e4 r c4 r a3 r r r g#3e r b3 r d4 r c#4 r d4 r b3 r g#3 r r r", "a2q r a r a r a r e2 r e r e r e r"],
+  sad: [66, "flute", "e5q. d5e c5q b4 a4h r q a4e b4 c5q. b4e a4q g# a4h r h", "a2h e3 f2 c3 d3 e a2 a"],
+  march: [116, "brass", "g4q. g4e c5q c5 e5q. d5e c5h e5q. f5e g5q e5 d5h r q g4 c5q. c5e d5q d5 e5q. f5e g5h a5q g5e f5 e5q d5 c5h r h", "c3q g c g c g c g c g c g g2 d3 g d c g g2 d3 c g c g f3 c g g2 c g c r"],
+  waltz: [168, "string", "e5h g5q c6h g5q a5h f5q d5h. b4h d5q g5h f5q e5h d5q c5h. e5h g5q c6h g5q a5h b5q c6h. b5q a5 g5 f5 e5 d5 c5h. c5q r r", "c3q g g c g g f3 c4 c4 f3 c4 c4 g2 g3 g g2 g3 g c3 g g c g g c g g c g g f3 c4 c4 f3 c4 c4 g2 g3 g g2 g3 g c3 g g c r r"],
+  hornpipe: [126, "flute", "g4e c5 c5 b4s c5 d5e c5 c5 e5 g5 e5 f5 a5 g5 e5 d5 b4 g4 g4 c5 c5 b4s c5 d5e c5 c5 e5 f5 a5 g5 e5 d5 b4 c5q c5", "c3e g3 c3 g3 c3 g3 c3 g3 f3 c4 c3 g3 g2 d3 g3 r c3 g3 c3 g3 c3 g3 c3 g3 f3 c4 g3 b3 c3 g3 c3 r"],
+  triumph: [120, "brass", "c5q c5e c5 c5q e5 g5h e5h f5q f5e f5 f5q a5 g5h. g5q a5q g5e f5 e5q c5 d5q e5e d5 c5q b4 c5h g4h c5h r h", "c3q c c c c g c g f3 c f c c g c g f3 g c3 e g2 b2 a2 g2 c3 g2 c3 g2 c h r h"],
+};
+const STEP = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 }, LENGTH = { w: 4, h: 2, q: 1, e: 0.5, s: 0.25 };
+// "c5q. e g#4e r": note, sharp or flat, octave, length; octave and length carry on, and a lone length changes it.
+export function parse(notes) {
+  const out = [];
+  let octave = 4, len = 1, at = 0;
+  for (const w of notes.split(/\s+/)) {
+    const l = /^([whqs])(\.?)$/.exec(w), m = /^([a-gr])([#b]?)(\d?)([whqes]?)(\.?)$/.exec(w);
+    if (l && out.length) { // the note before it is this long
+      const q = out.at(-1);
+      len = LENGTH[l[1]] * (l[2] ? 1.5 : 1);
+      at = q.at + len;
+      q.len = len;
+      continue;
+    }
+    if (!m) continue;
+    if (m[3]) octave = +m[3];
+    if (m[4]) len = LENGTH[m[4]] * (m[5] ? 1.5 : 1);
+    out.push({ at, len, f: m[1] === "r" ? 0 : 440 * 2 ** ((octave - 4) + (STEP[m[1]] - 9 + (m[2] === "#" ? 1 : m[2] ? -1 : 0)) / 12) });
+    at += len;
+  }
+  return { notes: out, beats: at };
+}
+const VOICE = { brass: ["sawtooth", 1500, 0.16, 0.7], string: ["sawtooth", 2300, 0.13, 0.9], flute: ["triangle", 4000, 0.3, 0.85], bass: ["triangle", 900, 0.3, 0.55] };
+const TOYS = 0.55;
+
+export class Orchestra {
+  constructor() {
+    this.volume = 0.7;
+    this.tune = null;
+  }
+  play(name) {
+    if (name === this.tune) return;
+    this.stop();
+    if (!name || !TUNE[name] || !this.volume) return;
+    this.tune = name;
+    const c = audio(), [bpm, voice, high, low] = TUNE[name], beat = 60 / bpm, parts = [[parse(high), voice], [parse(low), "bass"]], long = Math.max(...parts.map((p) => p[0].beats)) * beat;
+    const out = (this.out = c.createGain());
+    out.gain.value = this.volume * TOYS;
+    out.connect(c.destination);
+    let from = c.currentTime + 0.08;
+    const round = () => {
+      for (const [part, v] of parts) for (const n of part.notes) if (n.f) this.note(c, out, v, n.f, from + n.at * beat, n.len * beat);
+      from += long;
+      this.timer = setTimeout(round, Math.max(50, (from - c.currentTime - 0.4) * 1000));
+    };
+    round();
+  }
+  note(c, out, voice, f, at, secs) {
+    const [wave, cut, loud, held] = VOICE[voice], o = c.createOscillator(), g = c.createGain(), l = c.createBiquadFilter(), end = at + secs * held;
+    o.type = wave;
+    o.frequency.value = f;
+    l.type = "lowpass";
+    l.frequency.value = cut;
+    g.gain.setValueAtTime(0, at);
+    g.gain.linearRampToValueAtTime(loud, at + 0.02);
+    g.gain.exponentialRampToValueAtTime(loud * 0.4, end);
+    g.gain.linearRampToValueAtTime(0, end + 0.05);
+    o.connect(l).connect(g).connect(out);
+    o.start(at);
+    o.stop(end + 0.07);
+  }
+  quiet(on) { // while somebody speaks
+    if (this.out) this.out.gain.setTargetAtTime(this.volume * TOYS * (on ? 0.4 : 1), audio().currentTime, 0.15);
+  }
+  stop() {
+    clearTimeout(this.timer);
+    this.tune = null;
+    if (!this.out) return;
+    const c = audio(), old = this.out;
+    old.gain.setTargetAtTime(0, c.currentTime, 0.06);
+    setTimeout(() => old.disconnect(), 500);
+    this.out = null;
+  }
+}
+
+// ---- noises off --------------------------------------------------------------------------------------
+const RATE = 22050, make = (secs, f) => {
+  const out = new Float32Array(Math.floor(secs * RATE));
+  for (let i = 0; i < out.length; i++) out[i] = Math.max(-1, Math.min(1, f(i / RATE)));
+  return out;
+};
+const rumble = (k) => { // noise with the top taken off
+  let v = 0;
+  return () => (v += (Math.random() * 2 - 1 - v) * k);
+};
+const ring = (t, f, d) => (Math.sin(6.283 * f * t) + 0.6 * Math.sin(6.283 * f * 2.76 * t) + 0.4 * Math.sin(6.283 * f * 5.4 * t)) * Math.exp(-d * t) * 0.5;
+const hits = (times, each) => (t) => times.reduce((s, at) => (t >= at ? s + each(t - at) : s), 0);
+const NOISES = {
+  thunder: () => { const n = rumble(0.05), sheet = rumble(0.3); return make(3, (t) => (n() * 5 + sheet() * 0.25) * Math.exp(-1.3 * t) * (0.7 + 0.3 * Math.sin(t * 23 + Math.sin(t * 9) * 3)) * Math.min(1, t * 20)); }, // (a sheet of tin)
+  shot: () => { const n = rumble(0.4); return make(0.7, (t) => n() * 1.7 * Math.exp(-9 * t)); },
+  explosion: () => { const n = rumble(0.07), m = rumble(0.4); return make(3.2, (t) => n() * 7 * Math.exp(-1.5 * t) + m() * 0.8 * Math.exp(-6 * t)); },
+  clash: () => make(0.5, hits([0, 0.03], (t) => ring(t, 1450, 11) * 0.5)),
+  bell: () => make(2.4, (t) => ring(t, 520, 1.8)),
+  clock: () => make(8.4, hits([...Array(12)].map((_, i) => i * 0.62), (t) => ring(t, 392, 3.4) * 0.8)),
+  knock: () => { const n = rumble(0.2); return make(0.9, (t) => hits([0, 0.24, 0.48], (u) => Math.sin(6.283 * 130 * u) * Math.exp(-30 * u) + n() * Math.exp(-50 * u))(t)); },
+  splash: () => { const n = rumble(0.5); return make(1.1, (t) => n() * 0.9 * Math.min(1, t * 30) * Math.exp(-3.6 * t)); },
+  horn: () => make(1.6, (t) => { const f = t < 0.5 ? 294 : 392; return [1, 2, 3, 4, 5].reduce((s, k) => s + Math.sin(6.283 * f * k * t) / k, 0) * 0.28 * Math.min(1, t * 14, (1.6 - t) * 6); }),
+  roar: () => { const n = rumble(0.25); return make(1.5, (t) => (Math.sin(6.283 * (85 - 22 * t) * t + 5 * n()) * 0.6 + n() * 0.7) * Math.min(1, t * 7, (1.5 - t) * 3)); },
+  applause: () => { const claps = [...Array(340)].map(() => Math.random() ** 1.3 * 4); claps.sort((a, b) => a - b); const out = make(4.3, () => 0); for (const at of claps) { const s = Math.floor(at * RATE), k = 0.12 + Math.random() * 0.22; for (let i = 0; i < 420 && s + i < out.length; i++) out[s + i] += (Math.random() * 2 - 1) * k * Math.exp(-i / 95); } return out; },
+  scream: () => make(0.9, (t) => { const f = 900 + 500 * Math.min(1, t * 4) - 350 * t; return (Math.sin(6.283 * f * t + Math.sin(t * 44) * 0.9) * 0.35 + Math.sin(6.283 * 2 * f * t) * 0.1) * Math.min(1, t * 18, (0.9 - t) * 5); }),
+  brush: () => { const n = rumble(0.6); return make(0.16, (t) => n() * 0.4 * Math.min(1, t * 40, (0.16 - t) * 14)); },
+};
+const kept = new Map();
+export function noise(name, volume = 0.7) {
+  if (!NOISES[name] || !volume) return null;
+  if (!kept.has(name)) kept.set(name, NOISES[name]());
+  return playSamples(kept.get(name), { gain: volume });
+}
+
+// ---- voices: the browser's own, if it has any ----------------------------------------------------------
+export const canSpeak = () => typeof speechSynthesis !== "undefined";
+export function speak(text, { lady = false, scowl = false, small = false, n = 0 } = {}, volume = 1) {
+  if (!canSpeak()) return null;
+  const all = speechSynthesis.getVoices().filter((v) => /^en/i.test(v.lang)), hers = /female|samantha|victoria|karen|moira|tessa|fiona|kate|serena|susan|zira|hazel|martha/i, his = /\bmale|daniel|alex|fred|oliver|george|david|mark|arthur|gordon|rishi|thomas/i;
+  const fit = all.filter((v) => (lady ? hers : his).test(v.name)), from = fit.length ? fit : all, u = new SpeechSynthesisUtterance(text);
+  if (from.length) u.voice = from[n % from.length];
+  u.lang = u.voice?.lang || "en-GB";
+  u.volume = volume;
+  u.pitch = lady ? 1.15 + (n % 3) * 0.12 : scowl ? 0.45 : small ? 1.5 : 0.75 + (n % 3) * 0.15;
+  u.rate = scowl ? 0.88 : 0.98;
+  const ended = new Promise((done) => (u.onend = u.onerror = done));
+  speechSynthesis.cancel();
+  speechSynthesis.speak(u);
+  return { ended, stop: () => speechSynthesis.cancel() };
+}

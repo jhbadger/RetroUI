@@ -1,0 +1,439 @@
+// The characters: cardboard actors made of a pose and a dress, and the things they stand among.
+// A figure is written "coat jacket crimson, hat plume purple, beard full black": see KINDS.
+// They face right, their feet are at y = 0, and a man is some 200 high.
+import { Drawing, FOILS, PAINTS, band, box, chance, curve, oval, poly, puffs } from "./ink.js";
+
+// ---- poses: angles in degrees, 0 hanging down, + forward ---------------------------------------------
+const POSES = {
+  stand: { title: "at ease", lean: -2, near: [-42, 48], far: [14, 34], legs: [[-9, -10], [14, 6]] },
+  declaim: { title: "declaiming", lean: -5, tilt: -6, near: [-30, -46], far: [118, 146], legs: [[-20, -26], [24, 8]] },
+  defy: { title: "defying", lean: 7, near: [-58, -102], far: [84, 92], legs: [[-36, -48], [46, 4]] },
+  plead: { title: "imploring", lean: 6, tilt: -10, near: [62, 118], far: [78, 128], legs: [[-14, -24], [20, 6]] },
+  kneel: { title: "kneeling", lean: 4, tilt: -8, near: [58, 122], far: [74, 132], legs: [[-6, -92], [88, 2]] },
+  creep: { title: "creeping", lean: 30, tilt: 8, near: [34, 88], far: [64, 108], legs: [[-20, -62], [62, -8]] },
+  carouse: { title: "carousing", lean: -8, tilt: -8, near: [-44, 40], far: [104, 158], legs: [[-16, -18], [28, 10]] },
+  fight: { title: "fighting", lean: 12, near: [-64, -30], far: [112, 124], legs: [[-42, -56], [58, 8]] },
+};
+export { POSES };
+export const POSE_NAMES = Object.keys(POSES);
+
+// ---- what there is to wear ---------------------------------------------------------------------------
+export const KINDS = {
+  hat: ["none", "plume", "tricorne", "round", "miller", "crown", "turban", "helmet", "bonnet", "hood", "bicorne", "tall", "wreath"],
+  hair: ["short", "long", "ringlets", "bun", "queue", "bald"],
+  beard: ["none", "full", "moustache", "whiskers", "long"],
+  collar: ["none", "ruff", "falling", "kerchief"],
+  coat: ["jacket", "doublet", "tunic", "coat", "bodice", "armour", "robe", "shirt"],
+  sash: ["none", "sash", "belt", "apron"],
+  legs: ["boots", "hose", "trousers", "skirt", "gown"],
+  cape: ["none", "cape", "wings"],
+  prop: ["none", "sword", "pistol", "staff", "wand", "lantern", "goblet", "broom", "flag", "torch", "lance", "slipper", "letter", "lamp"],
+};
+const COLORS = { hat: "umber", plume: "crimson", hair: "umber", beard: null, collar: "", coat: "crimson", sash: "gamboge", legs: "straw", boots: "umber", cape: "blue", prop: "", skin: "flesh", trim: "gamboge" };
+const FIRST = { hat: "none", hair: "short", beard: "none", collar: "none", coat: "jacket", sash: "none", legs: "boots", cape: "none", prop: "none" };
+
+const colorWord = (w) => (PAINTS[w] || w === "plain" || /^#[0-9a-f]{6}$/i.test(w) ? (w === "plain" ? "" : w) : FOILS[w] ? "foil:" + w : null);
+// "coat jacket crimson, beard full black, small" -> what figure() wants; unknown words go to `oops`.
+export function readLook(text, oops = []) {
+  const look = { ...FIRST, colors: {}, size: 1, stout: 1, scowl: false };
+  for (const bit of text.toLowerCase().split(/[,;]/)) {
+    const words = bit.trim().split(/\s+/).filter(Boolean), part = words.shift();
+    if (!part) continue;
+    if (part === "thing" || THINGS[part]) {
+      look.thing = part === "thing" ? words.shift() : part;
+      if (!THINGS[look.thing]) oops.push(`There is no thing called “${look.thing}”.`);
+      for (const w of words) if (colorWord(w) !== null) look.colors.main = colorWord(w);
+    } else if (part === "small") look.size = 0.78;
+    else if (part === "tall") look.size = 1.08;
+    else if (part === "giant") look.size = 1.45;
+    else if (part === "stout") look.stout = 1.28;
+    else if (part === "scowling") look.scowl = true;
+    else if (part === "smiling") look.scowl = false;
+    else if (part in COLORS) {
+      for (const w of words) {
+        if (KINDS[part]?.includes(w)) look[part] = w;
+        else if (colorWord(w) !== null) look.colors[part] = colorWord(w);
+        else oops.push(`“${w}” is not a kind of ${part}, or a colour.`);
+      }
+    } else oops.push(`“${part}” is not something to wear.`);
+  }
+  return look;
+}
+export function writeLook(look) {
+  if (look.thing) return "thing " + look.thing + (look.colors.main ? " " + sayColor(look.colors.main) : "");
+  const out = [];
+  for (const part of Object.keys(COLORS)) {
+    const kind = KINDS[part] ? look[part] : null, color = look.colors[part];
+    if (kind === "none") continue;
+    if ((kind && kind !== FIRST[part]) || color !== undefined) out.push([part, kind, color === undefined ? null : sayColor(color)].filter(Boolean).join(" "));
+  }
+  if (look.size < 1) out.push("small");
+  else if (look.size > 1.3) out.push("giant");
+  else if (look.size > 1) out.push("tall");
+  if (look.stout > 1) out.push("stout");
+  if (look.scowl) out.push("scowling");
+  return out.join(", ") || "coat jacket crimson";
+}
+export const sayColor = (c) => (c ? c.replace("foil:", "") : "plain");
+
+// ---- a figure ----------------------------------------------------------------------------------------
+const R = Math.PI / 180, go = ([x, y], a, n) => [x + Math.sin(a * R) * n, y + Math.cos(a * R) * n];
+const made = new Map();
+export function figure(look, pose = "stand") {
+  const key = JSON.stringify([look, look.thing ? "" : pose]);
+  if (!made.has(key)) made.set(key, look.thing ? THINGS[look.thing](look) : person(look, POSES[pose] || POSES.stand, pose));
+  return made.get(key);
+}
+
+function person(L, P, pose) {
+  const D = new Drawing(), col = (k) => (L.colors[k] !== undefined ? L.colors[k] : k === "beard" ? col("hair") : COLORS[k]);
+  const s = (id, d, how) => D.shape(id, d, col(id) || null, how), l = (d, w, how) => D.line(d, w, how);
+  const lady = ["skirt", "gown"].includes(L.legs), fat = L.stout, kneel = pose === "kneel";
+  // the bones
+  const leg = (j) => {
+    const [t, c] = P.legs[j], k = lady && !kneel ? 0.35 : 1, hip = [j ? 5 : -5, -98], knee = go(hip, t * k, 47), foot = go(knee, c * k, 47);
+    return { hip, knee, foot };
+  };
+  const legs = [leg(0), leg(1)], drop = -Math.max(...legs.map((q) => q.foot[1])) - (kneel ? 0 : 3);
+  for (const q of legs) for (const k of ["hip", "knee", "foot"]) q[k][1] += drop;
+  const hip = [0, -98 + drop], neck = [hip[0] + Math.sin(P.lean * R) * 53, hip[1] - Math.cos(P.lean * R) * 53], along = (t, side = 0) => {
+    const x = hip[0] + (neck[0] - hip[0]) * t, y = hip[1] + (neck[1] - hip[1]) * t;
+    return [x + Math.cos(P.lean * R) * side, y + Math.sin(P.lean * R) * side];
+  };
+  const arm = ([u, f], side) => {
+    const sh = along(0.9, side), elbow = go(sh, u, 27), hand = go(elbow, f, 26);
+    return { sh, elbow, hand, f };
+  };
+  const wide = lady ? 10 : 14 * fat, near = arm(P.near, -wide + 3), far = arm(P.far, wide - 4), head = go(neck, 180 - (P.tilt || 0) - P.lean * 0.4, 19);
+  const robe = L.coat === "robe" || L.legs === "gown", slim = L.coat === "bodice";
+
+  // ---- behind
+  const flow = pose === "defy" || pose === "fight" ? 34 : pose === "creep" ? 20 : 10;
+  if (L.cape === "cape") {
+    const a = along(0.98, wide - 6), b = along(0.98, -wide + 1), yb = Math.min(-26, hip[1] + 62);
+    s("cape", curve([[...a, 1], [...b, 1], [b[0] - 14 - flow * 0.5, b[1] + 34], [b[0] - 20 - flow, yb - 14], [b[0] - 26 - flow * 1.4, yb + 6, 1], [b[0] - 10 - flow, yb + 1], [b[0] + 2 - flow * 0.4, yb + 12, 1], [b[0] + 12, yb + 3], [a[0] + 8, yb + 8, 1], [a[0] + 7, hip[1]]]), { shade: "l", deep: 13 });
+    l(curve([[b[0] + 4, b[1] + 20], [b[0] - 6 - flow * 0.6, yb - 30], [b[0] - 10 - flow, yb - 4]], false));
+    l(curve([[b[0] + 10, b[1] + 34], [b[0] + 4, yb - 26], [b[0] + 2 - flow * 0.4, yb + 6]], false));
+  } else if (L.cape === "wings") {
+    const b = along(0.85, -4);
+    for (const [k, y] of [[1, -1], [0.72, 1]]) {
+      s("cape", curve([[...b, 1], [b[0] - 26 * k, b[1] + y * 34 - 6], [b[0] - 58 * k, b[1] + y * 40 - 4], [b[0] - 64 * k, b[1] + y * 16], [b[0] - 34 * k, b[1] + y * 3]]), { shade: "b", deep: 8 });
+      l(curve([[b[0] - 4, b[1]], [b[0] - 30 * k, b[1] + y * 18], [b[0] - 56 * k, b[1] + y * 26]], false), 0.8);
+    }
+  }
+  if (L.hair === "long" || L.hair === "ringlets") {
+    const [x, y] = head;
+    s("hair", L.hair === "long" ? curve([[x - 3, y - 14], [x - 13, y - 5], [x - 15, y + 10], [x - 19, y + 24], [x - 12, y + 30], [x - 4, y + 26], [x + 2, y + 10]]) : curve([[x - 4, y - 14], [x - 13, y - 6], [x - 17, y + 4], [x - 12, y + 9, 1], [x - 18, y + 14], [x - 13, y + 20, 1], [x - 17, y + 26], [x - 10, y + 31], [x - 4, y + 24], [x, y + 8]]), { shade: "l", deep: 5, gap: 2.2 });
+  }
+  const limb = (a, b, c, w) => band([a, b, c], w);
+  const cuff = L.coat === "coat" ? "trim" : null;
+  const drawArm = (A) => {
+    const w = lady ? [6, 5, 3.4] : [7.6 * Math.sqrt(fat), 6.6, 4.4], wideSleeve = L.coat === "robe";
+    const wrist = go(A.elbow, A.f, 20), id = L.coat === "armour" ? "trim" : L.coat === "tunic" && L.collar === "falling" ? "collar" : "coat";
+    const palm = go(A.hand, A.f, 1);
+    // the hand, with a thumb
+    s("skin", curve([go(wrist, A.f + 90, 3), go(palm, A.f + 90, 4), go(palm, A.f + 30, 7), go(palm, A.f - 60, 5.4), go(wrist, A.f - 90, 3)]), { shade: "none", w: 1.3 });
+    s(id, wideSleeve ? band([A.sh, A.elbow, go(A.elbow, A.f, 22)], [8, 9, 12]) : limb(A.sh, A.elbow, wrist, w), { shade: "b", deep: 4.5, gap: 2.4 });
+    if (cuff) s(cuff, band([go(A.elbow, A.f, 12), wrist], [6.4, 7]), { shade: "none" });
+    else if (!wideSleeve) s("collar", band([go(A.elbow, A.f, 18), go(A.elbow, A.f, 23)], [4.6, 5.4], false), { shade: "none", w: 1.1 });
+    if (["doublet", "bodice"].includes(L.coat)) {
+      const m = go(A.sh, A === near ? P.near[0] : P.far[0], 6), rr = lady ? 8.5 : 10;
+      s("trim", oval(m[0], m[1], rr, rr * 0.95), { shade: "r", deep: 5, gap: 2.2 });
+      for (const k of [-4, 0, 4]) l(curve([[m[0] + k, m[1] - rr * 0.8], [m[0] + k * 1.6, m[1]], [m[0] + k, m[1] + rr * 0.8]], false), 0.8);
+    }
+  };
+  const prop = (A) => {
+    if (L.prop === "none") return;
+    const [x, y] = go(A.hand, A.f, 2), f = A.f, up = f > 100 ? f - 8 : f + 62, t = (n, a = up) => go([x, y], a, n);
+    const c = L.colors.prop, metal = c ?? null, wood = c ?? "umber", put = (id, d, color, how) => D.shape(id, d, color, how);
+    if (L.prop === "sword") {
+      const a = pose === "fight" ? 118 : pose === "defy" ? 98 : pose === "stand" ? 28 : up;
+      put("prop", band([t(3, a), t(38, a - 3), t(66, a - 8)], [2.3, 2.1, 0.3]), metal ?? "sky", { shade: "none", w: 1.2 });
+      put("trim", band([t(5, a + 90), t(5, a - 90)], [1.8, 1.8]), col("trim"), { shade: "none" });
+      put("trim", oval(...t(-6, a), 2.4), col("trim"), { shade: "none" });
+    } else if (L.prop === "pistol") {
+      const a = Math.min(f, 100);
+      put("prop", poly([t(-2, a), go(t(20, a), a + 90, 2.4), go(t(20, a), a - 90, 1.4), go(t(2, a), a - 90, 1.6), go(t(-1, a), a - 60, 9), go(t(-4, a), a - 66, 8)]), wood, { shade: "none", w: 1.2 });
+    } else if (L.prop === "staff" || L.prop === "lance" || L.prop === "flag" || L.prop === "broom") {
+      const lance = L.prop === "lance" && ["fight", "defy"].includes(pose), a = lance ? 92 : 176, top = t(L.prop === "lance" ? 92 : 78, a), low = lance ? t(-50, a) : [x + 3, Math.min(-1, y + 95)];
+      if (L.prop === "flag") put("prop", curve([[...top, 1], [top[0] + 18, top[1] + 3], [top[0] + 42, top[1] - 4, 1], [top[0] + 36, top[1] + 15], [top[0] + 42, top[1] + 32, 1], [top[0] + 20, top[1] + 28], [top[0] + 2, top[1] + 32, 1]]), c ?? "crimson", { shade: "b", deep: 7 });
+      put("wood", band([low, top], [1.8, 1.8]), "umber", { shade: "none", w: 1.2 });
+      if (L.prop === "lance") put("prop", poly([go(top, a, 15), go(top, a + 90, 4), go(top, a - 90, 4)]), metal ?? "sky", { shade: "none" });
+      if (L.prop === "broom") put("prop", curve([[low[0] - 3, low[1] - 20, 1], [low[0] + 3, low[1] - 20, 1], [low[0] + 12, low[1], 1], [low[0], low[1] + 1], [low[0] - 11, low[1], 1]]), c ?? "straw", { tone: 3 });
+    } else if (L.prop === "wand") {
+      put("wood", band([t(-4, up), t(34, up)], [1.4, 1]), "umber", { shade: "none", w: 1 });
+      const q = t(38, up);
+      put("prop", poly([...Array(10)].map((_, i) => go(q, i * 36 + 180, i % 2 ? 4 : 10))), c ?? "gamboge", { shade: "none", w: 1.2 });
+    } else if (L.prop === "torch") {
+      put("wood", band([t(-10, up), t(16, up)], [1.8, 3.2]), "umber", { shade: "none", w: 1.2 });
+      const q = t(17, up);
+      put("prop", curve([[q[0] - 6, q[1]], [q[0] - 9, q[1] - 12], [q[0] - 2, q[1] - 17], [q[0] + 2, q[1] - 30, 1], [q[0] + 8, q[1] - 14], [q[0] + 6, q[1]]]), c ?? "vermilion", { shade: "none" });
+    } else if (L.prop === "lantern") {
+      put("trim", box(x - 7, y + 10, 14, 19), col("trim"), { shade: "r", deep: 4 });
+      put("prop", box(x - 4, y + 13, 8, 13), c ?? "gamboge", { shade: "none", w: 1 });
+      l(curve([[x - 6, y + 10], [x, y - 1], [x + 6, y + 10]], false), 1.4);
+      put("trim", poly([[x - 8, y + 10], [x, y + 4], [x + 8, y + 10]]), col("trim"), { shade: "none" });
+    } else if (L.prop === "goblet") {
+      put("prop", curve([[x - 7, y - 16, 1], [x + 7, y - 16, 1], [x + 5, y - 6], [x + 1.5, y - 2], [x + 1.5, y + 6], [x + 6, y + 8, 1], [x - 6, y + 8, 1], [x - 1.5, y + 6], [x - 1.5, y - 2], [x - 5, y - 6]]), c ?? "gamboge", { shade: "r", deep: 4 });
+    } else if (L.prop === "slipper") put("prop", curve([[x - 8, y - 5, 1], [x - 2, y + 1], [x + 8, y], [x + 13, y + 3, 1], [x + 2, y + 5], [x - 6, y + 2], [x - 7, y + 6, 1], [x - 9, y + 6, 1]]), c ?? "sky", { shade: "none" });
+    else if (L.prop === "letter") {
+      put("prop", box(x - 3, y - 13, 15, 18), c ?? null, { shade: "none" });
+      for (const k of [-9, -5, -1]) l(poly([[x, y + k], [x + 9, y + k]], false), 0.7);
+    } else if (L.prop === "lamp") put("prop", curve([[x - 10, y - 6], [x - 4, y - 8], [x + 3, y - 8], [x + 14, y - 10, 1], [x + 7, y], [x + 1, y + 3], [x + 4, y + 6, 1], [x - 6, y + 6, 1], [x - 3, y + 2], [x - 9, y - 1]]), c ?? "gamboge", { shade: "b", deep: 4 });
+  };
+
+  if (pose !== "stand" || L.prop !== "none") prop(far);
+  drawArm(far);
+
+  // ---- legs
+  const shoe = ({ foot }, up, id) => {
+    const [x, y] = foot;
+    s(id, curve([[x - 5.5, y - up, 1], [x - 5.6, y - 2], [x - 6, y + 3.4, 1], [x + 6, y + 3, 1], [x + 17, y + 3.2, 1], [x + 15, y - 1.6], [x + 7, y - 4], [x + 5, y - up, 1]]), { shade: "none" });
+  };
+  const drawLeg = (q) => {
+    const w = 10.4 * Math.sqrt(fat), back = kneel && q === legs[0];
+    if (L.legs === "trousers") {
+      shoe(q, 4, "boots");
+      s("legs", band([q.hip, q.knee, go(q.foot, 0, -3)], [w, 9.4, 11]), { shade: "r", deep: 6 });
+    } else if (L.legs === "hose" || L.coat === "armour") {
+      shoe(q, 3, "boots");
+      s("legs", band([q.hip, q.knee, [q.knee[0] * 0.55 + q.foot[0] * 0.45, q.knee[1] * 0.55 + q.foot[1] * 0.45], [q.foot[0], q.foot[1] - 1]], [w - 0.6, 6.6, 7, 4]), { shade: "r", deep: 4.5, gap: 2.4 });
+      if (L.coat === "armour") s("trim", oval(q.knee[0] + 1, q.knee[1], 7.6), { shade: "r", deep: 3 });
+    } else {
+      s("legs", band([q.hip, q.knee, [q.knee[0] * 0.8 + q.foot[0] * 0.2, q.knee[1] * 0.8 + q.foot[1] * 0.2]], [w + 0.6, 8.4, 7]), { shade: "r", deep: 5.5, gap: 2.6 });
+      const top = [q.knee[0] * 0.8 + q.foot[0] * 0.2, q.knee[1] * 0.8 + q.foot[1] * 0.2], a = Math.atan2(q.foot[0] - q.knee[0], q.foot[1] - q.knee[1]) / R;
+      if (!back) shoe(q, 5, "boots");
+      else s("boots", oval(q.foot[0] - 5, q.foot[1] + 1, 10, 5), { shade: "none" });
+      s("boots", band([top, [q.foot[0], q.foot[1] - 1]], [8, 5.2]), { shade: "r", deep: 4, gap: 2.4 });
+      s("boots", band([go(top, a, -4), go(top, a, 6)], [9.6, 8.4]), { shade: "none" });
+    }
+  };
+  if (!robe && !lady) {
+    drawLeg(legs[1]);
+    drawLeg(legs[0]);
+  } else {
+    if (!kneel) for (const q of legs) shoe({ foot: [q === legs[1] ? Math.min(28, q.foot[0] + 5) : Math.max(-18, q.foot[0]), q.foot[1]] }, 4, "boots");
+    const y = hip[1], b = -2, big = (robe && !lady ? 19 : 31) * (kneel ? 1.05 : 1) * Math.sqrt(fat), f = legs[1].foot[0] * 0.55, tail = legs[0].foot[0] * 0.6 - (robe && !lady ? 0 : 7);
+    s(robe && !lady ? "coat" : "legs", curve([[...along(0.18, 9 * fat), 1], [13 * fat, y + 8], [f + big * 0.8, (y + b) / 2 + 12], [f + big, b - 3, 1], [f + big * 0.45, b + 1], [f, b - 2], [tail - big * 0.5, b + 1], [tail - big, b - 2, 1], [tail - big * 0.72, (y + b) / 2 + 12], [-13 * fat, y + 6], [...along(0.18, -9 * fat), 1]]), { shade: "l", deep: 13 });
+    for (const k of [-0.62, -0.25, 0.15, 0.55]) l(curve([[k * 14, y + 14], [k * 22 + (k > 0 ? f : tail) * 0.5, (y + b) / 2 + 6], [k * big * 1.15 + (k > 0 ? f : tail) * 0.8, b - 6]], false), 0.9);
+    s("trim", band([[tail - big + 1.5, b - 7], [tail - big * 0.4, b - 5], [f, b - 7.5], [f + big * 0.5, b - 4.5], [f + big - 1.5, b - 8]], [2.4, 2.4, 2.4, 2.4, 2.4]), { shade: "none", w: 1.1 });
+  }
+
+  // ---- the body
+  const w = slim ? 8.6 : 12.4 * fat, chest = slim ? 11.5 : 15.6 * Math.sqrt(fat), torso = (dip = 0) => curve([[...along(1, 5), 1], [...along(0.92, chest)], [...along(0.66, chest + (slim ? 2.6 : 0.4) + (fat > 1 ? 3 : 0))], [...along(0.3, w + (fat > 1 ? 6 : 0))], [...along(dip, w + 1.6), 1], [...along(dip - (slim ? 0.12 : 0), 0), slim ? 1 : 0], [...along(dip, -w - 1.6), 1], [...along(0.3, -w)], [...along(0.66, -chest)], [...along(0.92, -chest)], [...along(1, -5), 1]]);
+  if (L.coat === "coat") { // long skirts to it, behind and before
+    const y = hip[1];
+    s("coat", curve([[...along(0.25, w), 1], [w + 9, y + 26], [w + 13 + flow * 0.2, y + 50, 1], [4, y + 52, 1], [3, y + 20, 1], [-3, y + 20, 1], [-8, y + 54, 1], [-w - 17 - flow * 0.6, y + 50, 1], [-w - 9, y + 24], [...along(0.25, -w), 1]]), { shade: "l", deep: 9 });
+  } else if (L.coat === "tunic" || L.coat === "armour") {
+    const y = hip[1], n = 5;
+    const hem = [...Array(n * 2 + 1)].map((_, i) => [w + 9 - (i / (n * 2)) * (2 * w + 20), y + (i % 2 ? 35 : 29), 1]);
+    s(L.coat === "armour" ? "collar" : "coat", curve([[...along(0.2, w), 1], ...hem, [...along(0.2, -w), 1]]), { shade: "l", deep: 8 });
+    for (const k of [-0.5, 0, 0.5]) l(poly([[k * 16, y + 4], [k * 28, y + 27]], false), 0.9);
+  }
+  s("coat", torso(slim ? 0.12 : L.coat === "doublet" ? -0.12 : 0.02), { shade: "l", deep: slim ? 6 : 9, gap: 2.8 });
+  if (L.coat === "jacket" || L.coat === "coat") { // open, with a shirt and waistcoat
+    s("collar", curve([[...along(1, 6), 1], [...along(0.7, 8)], [...along(0.08, 6), 1], [...along(0.08, 0), 1], [...along(0.6, 1)], [...along(1, 1), 1]]), { shade: "none", w: 1.1 });
+    l(poly([along(0.96, 1), along(0.7, -4), along(0.62, 1)], false), 1.1);
+    for (const t of [0.5, 0.35, 0.2]) s("trim", oval(...along(t, -3), 1.7), { shade: "none", w: 0.9 });
+  } else if (L.coat === "doublet") {
+    for (const t of [0.8, 0.6, 0.4, 0.2]) s("trim", oval(...along(t, 6), 1.8), { shade: "none", w: 0.9 });
+    l(curve([along(0.98, 5), along(0.5, 8), along(-0.05, 5)], false), 1);
+  } else if (L.coat === "armour") {
+    l(curve([along(0.95, 6), along(0.5, 9), along(0.12, 5)], false), 1);
+    l(curve([along(0.36, -w), along(0.28, 2), along(0.36, w)], false), 1.2);
+    l(curve([along(0.2, -w), along(0.12, 2), along(0.2, w)], false), 1);
+  } else if (slim) {
+    s("skin", curve([[...along(1.02, 6), 1], [...along(0.86, 9), 1], [...along(0.82, 3)], [...along(0.86, -6), 1], [...along(1.02, -5), 1]]), { shade: "none", w: 1.1 });
+    for (const t of [0.66, 0.52, 0.38, 0.24]) l(poly([along(t, 1), along(t - 0.04, 6), along(t, 9)], false), 0.9);
+  } else if (L.coat === "shirt" || L.coat === "robe" || L.coat === "tunic") l(curve([along(1, 5), along(0.72, 6), along(0.6, 4)], false), 1);
+  if (L.sash === "sash") {
+    s("sash", band([along(0.12, -w - 2), along(0.06, 0), along(0.12, w + 2)], [5, 5.4, 5]), { shade: "none" });
+    l(curve([along(0.14, -w), along(0.07, 0), along(0.13, w)], false), 0.7);
+    const [x, y] = along(0.05, -w + 2);
+    s("sash", curve([[x - 3, y, 1], [x + 4, y, 1], [x + 3, y + 18], [x + 6, y + 31, 1], [x - 6, y + 29, 1], [x - 4, y + 14]]), { shade: "l", deep: 3, gap: 2.4 });
+  } else if (L.sash === "belt") {
+    s("sash", band([along(0.1, -w - 2), along(0.04, 0), along(0.1, w + 2)], [3.2, 3.2, 3.2]), { shade: "none" });
+    s("trim", box(along(0.06, 4)[0] - 4, along(0.06, 4)[1] - 4, 8, 8), { shade: "none", w: 1.2 });
+  } else if (L.sash === "apron") {
+    const y = hip[1], to = lady ? -26 : y + 42;
+    s("sash", curve([[...along(0.14, w), 1], [w + 8, (y + to) / 2], [w + 9, to, 1], [4, to + 4], [-8, to, 1], [-7, (y + to) / 2], [...along(0.14, -3), 1]]), { shade: "r", deep: 7 });
+  }
+
+  // ---- the head
+  const [x, y] = head, h = (pts) => pts.map(([a, b, c]) => [x + a, y + b, c]);
+  s("skin", band([along(0.93, 1), [x - 1, y + 8]], [6, 5.4]), { shade: "r", deep: 4, gap: 2 });
+  if (L.collar === "ruff") {
+    const [a, b] = along(1.02, 1);
+    s("collar", curve([...Array(24)].map((_, i) => [a + Math.cos((i / 24) * 6.283) * (i % 2 ? 14 : 16.5), b + Math.sin((i / 24) * 6.283) * (i % 2 ? 4.6 : 6)])), { shade: "none", w: 1.2 });
+    for (let i = -10; i <= 10; i += 5) l(poly([[a + i * 0.6, b - 2], [a + i * 1.2, b + 4]], false), 0.7);
+  } else if (L.collar === "falling") s("collar", curve([[...along(1.05, 6), 1], [...along(0.82, 13), 1], [...along(0.86, 5)], [...along(0.78, -1), 1], [...along(0.8, -13), 1], [...along(1.05, -7), 1]]), { shade: "none", w: 1.2 });
+  else if (L.collar === "kerchief") s("collar", curve([[...along(1.06, 7), 1], [...along(0.96, 9)], [...along(0.74, 5), 1], [...along(0.92, 1)], [...along(0.96, -9)], [...along(1.06, -7), 1]]), { shade: "none", w: 1.2 });
+  const soft = lady || L.size < 0.9 ? 1 : 0;
+  s("skin", curve(h([[-2, -15], [6, -14], [9.6, -9], [9.6, -5], [9, -3.6], [15.4 - soft * 1.6, 2.6, 1], [10.6, 4.2], [12.4, 6.2], [11, 7.6], [12, 9.4], [10.4, 11], [10.8, 14.6], [6.4, 17], [-1, 13], [-6, 8], [-10, 0], [-10, -8]])), { shade: "l", deep: 3.4, gap: 2 });
+  // the villain's scowl, or not
+  l(L.scowl ? poly(h([[2.2, -7.4], [9.6, -3.4]]), false) : curve(h([[2.6, -6], [6, -8 + soft], [9.4, -6]]), false), soft ? 1.1 : 2);
+  l(curve(h([[3, -3.4], [5.6, -4.8], [8.6, -3]]), false), 1.1);
+  l(oval(x + 6.6, y - 2.6, 1.3, 1.7), 1, { solid: true });
+  l(curve(h([[8, 7.8], [10, 7.3], [12, 7.6]]), false), 1.1);
+  if (soft) D.shape("cheek", oval(x + 4.4, y + 4, 2.8, 2.2), "rose", { shade: "none", w: 0 });
+  if (L.beard === "full") s("beard", curve(h([[-8, -1, 1], [-3, 2], [1, 6], [6, 5.4], [13, 5, 1], [9, 7.6], [13, 10], [12, 19], [7, 25, 1], [0, 19], [-6, 10]])), { shade: "l", deep: 6, gap: 2 });
+  else if (L.beard === "long") s("beard", curve(h([[-7, 0, 1], [-1, 4], [6, 5.4], [13, 5, 1], [10, 8], [14, 14], [13, 30], [6, 45, 1], [2, 30], [-5, 14]])), { shade: "l", deep: 6, gap: 2.4 });
+  else if (L.beard === "moustache") s("beard", curve(h([[14, 4.4, 1], [8, 5], [1, 9, 1], [-1, 6.6, 1], [5, 6], [8, 3.4]])), { shade: "none", w: 1 });
+  else if (L.beard === "whiskers") s("beard", curve(h([[-8, -2, 1], [-2.6, 0, 1], [0, 7], [5, 12, 1], [-1, 12], [-6, 7]])), { shade: "none", w: 1, tone: 2 });
+  if (L.hair === "bald") s("hair", curve(h([[-9, -7, 1], [-4, -4], [-4, 2], [-8, 7, 1], [-12, 1]])), { shade: "none", tone: 2.2 });
+  else {
+    s("hair", curve(h([[10, -9, 1], [4, -9.6], [0, -5], [-1.6, 1], [-4, 3, 1], [-7, 8], [-11, 7], [-14, -2], [-12, -12], [-4, -18.6], [5, -17.6]])), { shade: "l", deep: 6, gap: 2 });
+    l(curve(h([[6, -14], [-2, -12], [-7, -4]]), false), 0.8);
+    if (L.hair === "bun") s("hair", oval(x - 15, y - 9, 6.6), { shade: "l", deep: 4, gap: 2 });
+    if (L.hair === "queue") {
+      s("hair", curve(h([[-12, 2, 1], [-16, 9], [-18, 21], [-20, 26, 1], [-13, 22], [-10, 8]])), { shade: "none", tone: 2.4 });
+      s("trim", curve(h([[-12, 4], [-18, 1], [-18, 8], [-13, 6], [-10, 10], [-9, 4]])), { shade: "none", w: 1 });
+    }
+    if (L.hair === "ringlets") for (const [a, b] of [[-5, 7], [-6, 14], [-5, 21]]) s("hair", oval(x + a, y + b, 3.8, 4.6), { shade: "none", w: 1.1, tone: 2.4 });
+  }
+  const feather = (a, b, k = 1) => {
+    s("plume", curve([[a, b, 1], [a - 8 * k, b - 14], [a - 22 * k, b - 20], [a - 36 * k, b - 12], [a - 38 * k, b - 2, 1], [a - 28 * k, b - 6], [a - 14 * k, b - 3]]), { shade: "b", deep: 5, gap: 2.2 });
+    l(curve([[a, b], [a - 14 * k, b - 11], [a - 34 * k, b - 7]], false), 0.8);
+  };
+  if (L.hat === "plume") {
+    feather(x + 4, y - 20);
+    s("hat", curve(h([[-9, -14, 1], [-8, -25], [0, -28], [8, -25], [9, -14, 1]])), { shade: "l", deep: 6, gap: 2.4 });
+    s("trim", curve(h([[-9.4, -14, 1], [-9, -18, 1], [0, -19.6], [9, -18, 1], [9.4, -14, 1], [0, -16]])), { shade: "none", w: 1 });
+    s("hat", curve(h([[-22, -17, 1], [-10, -15.4], [0, -15.6], [10, -14], [21, -9, 1], [10, -9.4], [-2, -11], [-12, -10.6]])), { shade: "none" });
+  } else if (L.hat === "tricorne") {
+    s("hat", curve(h([[-17, -11, 1], [-12, -20], [-1, -26], [9, -19], [18, -11, 1], [8, -13], [-6, -13.4]])), { shade: "l", deep: 6, gap: 2.4 });
+    l(curve(h([[-15, -13], [-2, -17], [15, -13]]), false), 1.4);
+    s("trim", oval(x - 5, y - 18, 3), { shade: "none", w: 1 });
+  } else if (L.hat === "bicorne") {
+    s("hat", curve(h([[-20, -9, 1], [-14, -20], [0, -27], [14, -19], [21, -9, 1], [9, -13], [-8, -13]])), { shade: "l", deep: 7, gap: 2.4 });
+    s("trim", oval(x + 6, y - 18, 3.4), { shade: "none", w: 1 });
+  } else if (L.hat === "round") {
+    s("hat", curve(h([[-10, -13, 1], [-9, -24], [0, -27], [9, -24], [10, -13, 1]])), { shade: "l", deep: 6, gap: 2.4 });
+    s("trim", box(x - 10, y - 17.4, 20, 4), { shade: "none", w: 1 });
+    s("hat", curve(h([[-18, -13.4], [-8, -14.6], [8, -14.4], [18, -12], [10, -9.8], [-10, -10]])), { shade: "none" });
+  } else if (L.hat === "miller") s("hat", curve(h([[10, -10, 1], [9, -20], [0, -26], [-12, -22], [-22, -8], [-26, 4, 1], [-18, 2], [-11, -6], [0, -11]])), { shade: "l", deep: 7, gap: 2.8 });
+  else if (L.hat === "crown") {
+    s("hat", poly(h([[-10, -12], [-13, -27], [-6, -20], [-1, -30], [4, -20], [11, -27], [10, -11]])), { shade: "l", deep: 6, gap: 2.4 });
+    for (const [a, b] of [[-13, -27], [-1, -30], [11, -27]]) s("trim", oval(x + a, y + b, 2.2), { shade: "none", w: 1 });
+    l(poly(h([[-10, -15], [10, -14.4]]), false), 1.1);
+  } else if (L.hat === "turban") {
+    feather(x + 6, y - 26, 0.5);
+    s("hat", curve(h([[-13, -10], [-16, -18], [-8, -27], [3, -28], [12, -21], [12, -11], [0, -9]])), { shade: "l", deep: 7, gap: 2.4 });
+    for (const k of [0, 5, 10]) l(curve(h([[-14 + k, -13 - k], [0, -18 - k * 0.6], [11 - k * 0.6, -14 - k]]), false), 0.9);
+    s("trim", oval(x + 7, y - 19, 3), { shade: "none", w: 1 });
+  } else if (L.hat === "helmet") {
+    feather(x + 1, y - 26);
+    s("hat", curve(h([[11, -8, 1], [10, -20], [0, -27], [-10, -23], [-14, -8], [-12, 8, 1], [-5, 6], [-4, -5], [2, -9]])), { shade: "l", deep: 7, gap: 2.4 });
+    l(curve(h([[11, -11], [0, -14], [-13, -10]]), false), 1.1);
+  } else if (L.hat === "bonnet") {
+    s("hat", curve(h([[-6, -18], [-17, -14], [-19, -2], [-12, 8, 1], [-3, 3], [3, -8], [11, -11, 1], [15, -19, 1], [4, -22]])), { shade: "l", deep: 8, gap: 2.6 });
+    s("trim", band(h([[12, -14], [3, -13], [-3, -4], [-8, 5]]), [2, 2, 2, 2]), { shade: "none", w: 1 });
+  } else if (L.hat === "hood") s("hat", curve(h([[11, -12, 1], [4, -22], [-8, -21], [-17, -8], [-16, 12], [-19, 22, 1], [-3, 21], [0, 12], [-4, 2], [2, -9]])), { shade: "l", deep: 8, gap: 2.8 });
+  else if (L.hat === "tall") {
+    s("hat", curve(h([[-9, -13, 1], [-4, -36], [-6, -54, 1], [5, -34], [9, -13, 1]])), { shade: "l", deep: 6, gap: 2.4 });
+    s("hat", curve(h([[-20, -13], [0, -16], [20, -11], [8, -9.4], [-10, -9.6]])), { shade: "none" });
+    s("trim", box(x - 9, y - 18, 18, 4), { shade: "none", w: 1 });
+  } else if (L.hat === "wreath") for (const [a, b] of [[9, -13], [4, -17], [-2, -19], [-8, -17], [-12, -12]]) s("hat", oval(x + a, y + b, 3.8, 3.2), { shade: "none", w: 1 });
+
+  drawArm(near);
+  return D;
+}
+
+// ---- things ------------------------------------------------------------------------------------------
+function thing(draw) {
+  return (L) => {
+    const D = new Drawing(), main = L.colors.main;
+    draw(D, (own) => (main === undefined ? own : main || null));
+    return D;
+  };
+}
+export const THINGS = {
+  table: thing((D, m) => {
+    D.shape("legs", box(-42, -44, 9, 44), "umber").shape("legs", box(33, -44, 9, 44), "umber");
+    D.shape("cloth", poly([[-52, -54], [52, -54], [56, -22], [40, -28], [20, -21], [0, -28], [-20, -21], [-40, -28], [-56, -22]]), m("crimson"), { shade: "b", deep: 8 });
+    D.shape("top", box(-54, -58, 108, 6), "umber", { shade: "none" });
+    D.shape("bottle", curve([[-24, -58, 1], [-24, -76], [-19, -82], [-19, -92, 1], [-14, -92, 1], [-14, -82], [-9, -76], [-9, -58, 1]]), "bottle", { deep: 4 }).shape("cup", poly([[8, -72], [22, -72], [19, -58], [11, -58]]), "gamboge", { deep: 4 });
+  }),
+  barrel: thing((D, m) => {
+    D.shape("barrel", curve([[-20, -58, 1], [20, -58, 1], [26, -30], [20, 0, 1], [-20, 0, 1], [-26, -30]]), m("umber"));
+    for (const x of [-10, 0, 10]) D.line(curve([[x, -57], [x * 1.3, -30], [x, -1]], false), 0.8);
+    for (const y of [-48, -14]) D.shape("hoops", band([[-24, y], [0, y + 2], [24, y]], [3, 3, 3]), "black", { shade: "none" });
+    D.line("M-10 -26L10 -26M-10 -34L-10 -22M0 -36L0 -24M10 -34L10 -22", 1.4);
+  }),
+  chest: thing((D, m) => {
+    D.shape("chest", box(-36, -30, 72, 30), m("umber")).shape("lid", curve([[-38, -30, 1], [-36, -48], [0, -54], [36, -48], [38, -30, 1]]), m("umber"), { shade: "b", deep: 7 });
+    for (const x of [-26, 20]) D.shape("bands", box(x, -50, 7, 50), "gamboge", { shade: "none" });
+    D.shape("bands", box(-6, -36, 12, 14), "gamboge", { deep: 3 }).line(oval(0, -30, 2), 1.4, { solid: true });
+  }),
+  throne: thing((D, m) => {
+    D.shape("frame", curve([[-34, 0, 1], [-34, -92], [-20, -112], [0, -128, 1], [20, -112], [34, -92], [34, 0, 1]]), "gamboge").shape("cushion", curve([[-22, -46, 1], [-22, -90], [0, -108], [22, -90], [22, -46, 1]]), m("crimson"), { shade: "l" });
+    D.shape("cushion", box(-30, -52, 60, 14), m("crimson"), { shade: "b", deep: 5 }).shape("frame", box(-40, -66, 12, 66), "gamboge", { deep: 4 }).shape("frame", box(28, -66, 12, 66), "gamboge", { deep: 4 });
+    for (const x of [-34, 34]) D.shape("frame", oval(x, -70, 9), "gamboge", { deep: 4 });
+  }),
+  boat: thing((D, m) => {
+    D.shape("sail", curve([[2, -140, 1], [40, -90], [52, -40, 1], [2, -46, 1]]), null, { shade: "r" }).shape("mast", box(-3, -146, 5, 120), "umber", { shade: "none" });
+    D.shape("hull", curve([[-88, -44, 1], [-40, -30], [40, -30], [92, -46, 1], [74, -8], [58, 0, 1], [-56, 0, 1], [-76, -14]]), m("vermilion"), { shade: "b", deep: 13 });
+    D.line(curve([[-82, -34], [-40, -21], [40, -21], [86, -35]], false), 1.4);
+    D.shape("water", curve([[-104, 2, 1], [-96, -9], [-82, -3, 1], [-72, -11], [-56, -3, 1], [-44, -11], [-28, -3, 1], [-16, -11], [0, -3, 1], [12, -11], [28, -3, 1], [40, -11], [56, -3, 1], [68, -11], [84, -3, 1], [94, -10], [106, 2, 1]]), "blue", { shade: "none" });
+  }),
+  coach: thing((D, m) => {
+    D.shape("body", curve([[-64, -40, 1], [-74, -84], [-50, -116], [0, -126], [50, -116], [74, -84], [64, -40, 1], [30, -26], [-30, -26]]), m("gamboge"), { deep: 18 });
+    D.shape("window", curve([[-20, -60, 1], [-20, -92], [0, -104], [20, -92], [20, -60, 1]]), "sky", { shade: "none" }).shape("curtains", curve([[-20, -60, 1], [-20, -92], [0, -104, 1], [-8, -84], [-14, -60, 1]]), "crimson", { deep: 4 }).shape("curtains", curve([[20, -60, 1], [20, -92], [0, -104, 1], [8, -84], [14, -60, 1]]), "crimson", { deep: 4 });
+    D.shape("crown", poly([[-14, -124], [-18, -144], [-7, -135], [0, -150], [7, -135], [18, -144], [14, -124]]), "crimson");
+    for (const [x, r] of [[-54, 26], [54, 22]]) {
+      D.shape("wheels", oval(x, -r, r), "crimson", { deep: 5 }).shape("spaces", oval(x, -r, r - 6), null, { shade: "none" });
+      for (let i = 0; i < 4; i++) D.line(poly([[x + Math.cos(i * 0.785) * (r - 6), -r + Math.sin(i * 0.785) * (r - 6)], [x - Math.cos(i * 0.785) * (r - 6), -r - Math.sin(i * 0.785) * (r - 6)]], false), 2);
+      D.shape("wheels", oval(x, -r, 5), "crimson", { shade: "none" });
+    }
+  }),
+  pumpkin: thing((D, m) => {
+    for (const [x, w] of [[-22, 18], [22, 18], [-11, 17], [11, 17], [0, 14]]) D.shape("pumpkin", oval(x, -23, w, 23), m("vermilion"), { deep: 7 });
+    D.shape("stalk", curve([[-4, -44, 1], [-3, -54], [6, -62, 1], [9, -57, 1], [4, -50], [5, -44, 1]]), "green", { shade: "none" });
+  }),
+  fire: thing((D, m) => {
+    D.shape("flames", curve([[-26, -8, 1], [-30, -30], [-20, -50, 1], [-14, -36], [-8, -62], [2, -86, 1], [8, -56], [16, -46, 1], [18, -58, 1], [30, -30], [24, -8, 1]]), m("vermilion"), { shade: "none" }).shape("heart", curve([[-14, -8, 1], [-15, -24], [-4, -34], [0, -50, 1], [8, -30], [14, -20], [12, -8, 1]]), "gamboge", { shade: "none" });
+    D.shape("logs", band([[-36, -2], [34, -13]], [6, 6]), "umber", { deep: 4 }).shape("logs", band([[-34, -13], [36, -2]], [6, 6]), "umber", { deep: 4 });
+  }),
+  cat: thing((D, m) => {
+    const c = m("black");
+    D.shape("cat", curve([[-24, 0, 1], [-28, -20], [-12, -38], [2, -42], [2, -58, 1], [8, -52], [15, -52], [21, -59, 1], [23, -44], [16, -34], [16, -14], [22, 0, 1]]), c, { shade: "l", deep: 8 }).shape("cat", curve([[-20, -2, 1], [-40, -4], [-46, -24], [-38, -44], [-34, -40], [-39, -24], [-34, -12], [-20, -10, 1]]), c, { shade: "none" });
+    D.shape("eyes", oval(9, -46, 1.8), "gamboge", { shade: "none", w: 0.8 }).shape("eyes", oval(17, -46, 1.8), "gamboge", { shade: "none", w: 0.8 });
+  }),
+  dragon: thing((D, m) => {
+    const c = m("green");
+    D.shape("wings", curve([[-10, -96, 1], [-30, -160], [-76, -206, 1], [-84, -168], [-112, -160, 1], [-104, -128], [-124, -106, 1], [-88, -96], [-60, -74, 1]]), "vermilion", { shade: "l" });
+    D.line(poly([[-14, -98], [-74, -200]], false), 1.4).line(poly([[-18, -94], [-108, -158]], false), 1.2).line(poly([[-24, -88], [-118, -107]], false), 1.2);
+    D.shape("dragon", curve([[-50, -30, 1], [-92, -8], [-140, -16], [-164, -48], [-150, -70], [-160, -84, 1], [-132, -80, 1], [-138, -64], [-146, -46], [-128, -34], [-96, -34], [-54, -66]]), c, { shade: "b" });
+    D.shape("dragon", curve([[-66, -40], [-44, -88], [6, -104], [34, -128], [42, -168], [66, -190], [72, -206, 1], [80, -192], [98, -186], [128, -168], [132, -158, 1], [104, -156], [90, -152], [86, -138], [80, -92], [54, -52], [20, -26], [-34, -20]]), c, { deep: 24, shade: "l" });
+    D.shape("belly", curve([[84, -142], [77, -94], [50, -56], [12, -30], [6, -46], [40, -78], [62, -112], [70, -146]]), "gamboge", { shade: "none" });
+    for (const t of [0, 1, 2, 3, 4]) D.line(poly([[[72, -128], [66, -108], [54, -88], [38, -70], [20, -54]][t], [[83, -124], [77, -98], [62, -74], [42, -50], [20, -34]][t]], false), 1);
+    D.shape("jaw", curve([[92, -156, 1], [112, -150], [126, -150, 1], [108, -140], [88, -144]]), c, { shade: "none" });
+    D.shape("fire", curve([[124, -156, 1], [146, -168], [172, -164, 1], [160, -156], [178, -146, 1], [156, -146], [160, -136, 1], [138, -146]]), "vermilion", { shade: "none" });
+    for (const x of [-46, 22]) D.shape("dragon", curve([[x - 12, -44], [x + 14, -46], [x + 18, -16], [x + 34, -6], [x + 38, 0, 1], [x - 4, 0, 1], [x - 2, -16]]), c, { deep: 7 }).line(poly([[x + 14, -8], [x + 18, 0]], false), 1.2).line(poly([[x + 24, -8], [x + 28, 0]], false), 1.2);
+    for (const [x, y] of [[-30, -98], [-10, -106], [12, -112], [30, -134], [38, -158]]) D.shape("spines", poly([[x - 7, y + 3], [x - 7, y - 13], [x + 7, y]]), "vermilion", { shade: "none" });
+    D.shape("eye", oval(88, -176, 5, 4), "gamboge", { shade: "none" }).line(oval(90, -176, 1.6), 1, { solid: true }).line(poly([[80, -184], [94, -179]], false), 2.4).line(oval(122, -166, 1.6), 1, { solid: true });
+  }),
+  bush: thing((D, m) => {
+    const r = chance(9);
+    D.shape("leaves", puffs(0, -34, 52, 36, 13, r), m("green"), { deep: 20, shade: "l" });
+    for (let i = 0; i < 12; i++) {
+      const x = -34 + r() * 68, y = -56 + r() * 42;
+      D.shape("roses", oval(x, y, 4.6), "crimson", { shade: "none", w: 1.1 }).line(oval(x, y, 1.6), 0.8);
+    }
+  }),
+  ship: thing((D, m) => {
+    for (const [x, h] of [[-46, 104], [4, 128], [50, 96]]) {
+      D.shape("mast", box(x - 2, -h - 32, 4, h + 8), "umber", { shade: "none", w: 1 });
+      for (const [k, w] of [[0, 23], [0.36, 19], [0.68, 14]]) D.shape("sails", curve([[x - w, -h + 24 + (h - 56) * (0.66 - k) + 8, 1], [x - w + 4, -h + (h - 56) * (0.66 - k) - 6, 1], [x + w - 2, -h + (h - 56) * (0.66 - k) - 6, 1], [x + w + 7, -h + 10 + (h - 56) * (0.66 - k)], [x + w - 1, -h + 24 + (h - 56) * (0.66 - k) + 8, 1], [x, -h + 20 + (h - 56) * (0.66 - k)]]), null, { deep: 8 });
+    }
+    D.shape("flag", poly([[4, -160], [30, -154], [4, -146]]), "crimson", { shade: "none" });
+    D.shape("hull", curve([[-92, -40, 1], [-84, -44, 1], [-60, -28], [40, -26], [84, -34, 1], [116, -44, 1], [92, -24], [76, 0, 1], [-74, 0, 1], [-86, -18]]), m("umber"), { shade: "b", deep: 10 });
+    for (let x = -62; x < 70; x += 20) D.shape("ports", box(x, -19, 8, 7), "black", { shade: "none", w: 1 });
+  }),
+  ghost: thing((D, m) => {
+    D.shape("sheet", curve([[-30, -4, 1], [-34, -60], [-26, -120], [-18, -168], [2, -190], [20, -170], [22, -140], [58, -150], [66, -134], [30, -112], [34, -60], [44, -8, 1], [28, -20], [14, 0, 1], [0, -18], [-14, -2, 1], [-22, -16]]), m("sky"), { shade: "l", deep: 14 });
+    for (const k of [-14, 2, 18]) D.line(curve([[k, -110], [k - 4, -60], [k * 1.4, -24]], false), 0.9);
+    for (const x of [0, 13]) D.line(oval(x, -164, 3.4, 5), 1, { solid: true });
+    D.line(oval(8, -149, 3, 5), 1, { solid: true });
+  }),
+};

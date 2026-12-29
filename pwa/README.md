@@ -160,6 +160,15 @@ it, visitors keep the old files.  (`serve.py` does this by itself.)
   tricks.  Animals are won over with food, and most others by a scroll or a wand; they follow you,
   fight for you and grow up.  Tap where to go or use the keys; How to Play, in its Game menu, has
   them all.  The game is kept as you go, and you have one life.
+* Toy Theatre has no Python twin.  It is the paper theatre of the 1800s that Robert Louis Stevenson wrote
+  of in "A Penny Plain and Twopence Coloured".  Its shop has four plays, among them The Miller and His Men
+  with the explosion of the mill; take one plain and colour its sheets yourself, with paints, a saucer to
+  mix them in and tinsel, or take it coloured.  The theatre performs it with music, red fire and thunder, and
+  the browser's voices if you like, or you give the cues, drag the actors along their wires and speak for them.
+  Write It Down puts what you do on the stage into the play's book, which is plain text (How to Use the
+  Theatre, in its Help menu, lists all it understands).  New Character dresses new actors.  The sheets can be
+  printed, for scissors.  Plays are `.play` files, in Toy Theatre in Documents.  All of it is drawn, and
+  played, by code.
 * Game Boy has no Python twin.  It plays cartridges of the Game Boy and the Game Boy Color:
   choose one from its list, bring in a `.gb` or `.gbc` file (or one in a `.zip`), or type
   `gbemu cart.gb` in the Terminal.  None come with it.  Keys, taps and a gamepad all work;
@@ -240,6 +249,11 @@ Only run ones you trust.
     js/apps/changeling/                 changeling/: game.js (the rules), dungeon.js (levels, sight),
                                         data.js (creatures and things) and sprites.js (pictures, as
                                         letters) know nothing of the browser; art.js draws them
+    js/apps/toytheatre.js             Toy Theatre's window; the rest is in
+    js/apps/toytheatre/                 toytheatre/: play.js (the book of words, and the stage at each cue), figures.js
+                                        (the actors, made of a pose and a dress), scenery.js, plays.js and ink.js
+                                        (shapes, paints, printing) know nothing of the browser until something is
+                                        printed; house.js draws the theatre, sheets.js the sheets, sounds.js plays
     js/apps/gbemu.js                  Game Boy's window; the machine itself is in
     js/apps/gbemu/                      gbemu/: core.js (processor, picture, timer), apu.js (sound)
                                         and cart.js (cartridges) know nothing of the browser
@@ -264,7 +278,7 @@ Only run ones you trust.
                                       port_smalltalk.py, check_smalltalk.mjs, smalltalk/,
                                       oberon.mjs, check_patterns.mjs, check_gbemu.mjs,
                                       check_addressbook.mjs, check_tracker.mjs, check_slides.mjs,
-                                      check_changeling.mjs, check_magazines.mjs, make_radio.mjs, check_radio.mjs, check_adventure.mjs and its stories/
+                                      check_changeling.mjs, check_toytheatre.mjs, check_magazines.mjs, make_radio.mjs, check_radio.mjs, check_adventure.mjs and its stories/
     voice/                            Kalokairi's recordings, if you make them; not in git
     neogenera/                        NeoGenera's system, once it is made; not in git
 
@@ -309,6 +323,9 @@ about fifteen seconds.
 
 `node pwa/tools/check_changeling.mjs [games]` checks Changeling's rules, then plays whole games, some with
 sense and some at random, in about half a minute.
+
+`node pwa/tools/check_toytheatre.mjs` checks Toy Theatre's drawings, performs its plays, and checks that
+the book can say all that can be done on the stage, in a second.
 
 `node pwa/tools/check_tracker.mjs` checks Tracker's player, files, sounds and songs, in a few
 seconds; with `--wav FOLDER` it also writes the songs there, to listen to.
