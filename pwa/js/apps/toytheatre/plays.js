@@ -1,5 +1,6 @@
 // The plays the shop keeps.  The Miller is cut down from Isaac Pocock's melodrama of 1813, which every toy
-// theatre had; the others were written for this one.
+// theatre had, and Snow Depth at Twinbrook from the novel, with its people, places and most of its words;
+// the others were written for this theatre.
 export const PLAYS = [{ id: "miller", scene: "mill", group: [["Grindoff", "defy", 30], ["Claudine", "plead", 54], ["Lothair", "fight", 84, -1, "disguise"]], text: `Title: The Miller and His Men
 About: A grand melo-drama in two acts, after Mr. Pocock, with the explosion of the mill.
 
@@ -319,6 +320,219 @@ CAPTAIN LUFF: Arrest that man, somebody. Bowsprit, the gold is in this chest, th
 [Poll goes to 42; Music: triumph; Red fire]
 BOLD BOB BOWSPRIT: Then three cheers for Poll, and one for the audience!
 [Poll declaiming; Applause; Red fire; Curtain]
+` }, { id: "twinbrook", scene: "courtyard", group: [["Tim", "stand", 24], ["Tamsin", "plead", 52, -1, "sweater"], ["Mrs. Pell", "stand", 80, -1]], text: `Title: Snow Depth at Twinbrook
+About: Abridged from the novel by Violet G. Smith.  With real snow, and a peacock.
+
+Character: Tim (Timothy Brock, who measures the snow) | hair short umber, glasses round, collar kerchief crimson, coat coat sepia, trim sepia, legs trousers grey, prop ruler
+Dress: Tim, shirt sleeves | hair short umber, glasses round, coat shirt sky, legs trousers grey
+Dress: Tim, scarf | hair short umber, glasses round, collar kerchief crimson, coat coat sepia, trim sepia, legs trousers grey
+Dress: Tim, best | hair short umber, glasses round, collar kerchief crimson, coat coat sepia, trim sepia, legs trousers grey, prop ring
+Character: Tamsin (Tamsin Bradshaw, a pastry cook of Smith Island) | hair long black, ears cat #c0692f, ear2 black, lock streaked, tail cat black, tip plain, coat shirt grey, legs trousers grey, boots flesh, soft
+Dress: Tamsin, sweater | hair long black, ears cat #c0692f, ear2 black, lock streaked, tail cat black, tip plain, coat shirt blue, collar plain, legs trousers stone, prop cake, soft
+Dress: Tamsin, plain sweater | hair long black, ears cat #c0692f, ear2 black, lock streaked, tail cat black, tip plain, coat shirt blue, collar plain, legs trousers stone, soft
+Dress: Tamsin, parka | hair long black, ears cat #c0692f, ear2 black, lock streaked, tail cat black, tip plain, coat coat green, trim straw, collar blue, legs trousers stone, soft
+Dress: Tamsin, green dress | hair long black, ears cat #c0692f, ear2 black, lock streaked, tail cat black, tip plain, coat bodice bottle, trim bottle, collar bottle, legs gown bottle
+Dress: Tamsin, card | hair long black, ears cat #c0692f, ear2 black, lock streaked, tail cat black, tip plain, coat bodice bottle, trim bottle, collar bottle, legs gown bottle, prop letter
+Character: Mrs. Pell (her neighbour below, a retired librarian) | hair bun plain, ears cat grey, tail cat grey, coat robe vermilion, trim rose, legs gown vermilion, small
+Dress: Mrs. Pell, gloves | hair bun plain, ears cat grey, tail cat grey, coat robe vermilion, trim rose, legs gown vermilion, prop book green, small
+Character: Lorraine Tate (of Halcyon Placement) | hair bun gamboge, coat coat straw, trim straw, collar plain, legs skirt umber, prop basket
+Character: Dr. Sartori (of the National Institutes of Health) | hair short grey, glasses double, coat coat plain, trim plain, collar sky, legs skirt black, small
+Character: Fergus (a very poor scientist until he was thirty) | hair short vermilion, beard full vermilion, coat shirt gamboge, collar green, legs kilt crimson, skin #dba77c, tall, stout
+Character: Mr. Pym (a lawyer) | hair short vermilion, ears cat vermilion, tail cat vermilion, beard whiskers vermilion, coat jacket sepia, trim gamboge, legs trousers sepia, stout
+Character: Mr. Loomis (the day manager) | hair short grey, coat shirt sky, collar crimson, legs trousers umber, tall
+Character: Kerensa (sister to Tamsin, a singer) | hair short vermilion, ears cat vermilion, tail cat vermilion, coat robe grey, trim grey, legs gown grey
+Dress: Kerensa, yellow coat | hair short vermilion, ears cat vermilion, tail cat vermilion, coat coat gamboge, trim gamboge, collar purple, legs skirt purple
+Character: Holly | thing holly
+Character: Couch | thing couch
+Character: Armchair | thing armchair
+
+Scene: courtyard, The courtyard behind Halpine Court, the third of December
+[Light: night; Snow; Music: sad]
+[Holly at 74; Tamsin at 78; Tamsin kneeling]
+[Tamsin faces left; Tamsin goes back; Tim enters left to 44]
+TIM: Eleven o'clock at night. My father kept a weather station for thirty-one years, and left it to me in a cardboard box. Seven and one quarter inches. Calm.
+[Tim goes to 56 creeping]
+TIM: But the data are wrong. There's a line in the snow. A deer? No. It's a bare human foot!
+[Tim goes to 64 imploring; Music: mystery]
+TIM: Hello? Ma'am? I'm Tim. I live here. I'm going to call an ambulance.
+TAMSIN: No hospital. They'll look, in the hospitals. Please. I came down on the wrong foot.
+[Tamsin falls]
+TIM: Every road in the county is closed, and she's thirty yards from a warm room. All right. Here we go. Seventeen steps. I've counted them.
+[Tamsin rises; Tamsin comes forward; Tamsin goes to 58]
+TIM: Sorry. Sorry.
+TAMSIN: You're all right.
+[Tim and Tamsin exit left; Sound: train]
+[Wait 2]
+
+Scene: flat, The flat over the tracks
+[Light: candle; Music: sad]
+[Couch at 34; Tamsin at 40; Mrs. Pell at 18; Tim in shirt sleeves; Tim enters right to 62]
+MRS. PELL: Ninety-three point one. What my mother did, Timothy: you're the hot-water bottle.
+TIM: You're in an apartment in Rockville. It's one in the morning. I can get up right now.
+TAMSIN: If you get up, I'll freeze to death and haunt you.
+MRS. PELL: She's stopped listening for the door, that's all. Good night, dear.
+[Mrs. Pell exits left; Tim goes to 56]
+TAMSIN: Why were you out there?
+TIM: I was measuring it. Somebody ought to be paying attention.
+TAMSIN: Well, go on, then. It's nearly seven. Somebody's got to write it down.
+[Light: day; Music: waltz; Tamsin in sweater; Tamsin goes to 66; Tim goes to 48; Couch exits left]
+TAMSIN: I'm Tamsin Bradshaw. I'm a pastry cook, and I'm not a stray. There's some of it I'm not telling you, and I'll say which.
+TIM: We call that missing data. You don't make up what goes in the hole. You mark it, and carry on. There's the key. You can leave at any time.
+TAMSIN: That's a Smith Island cake. Eight layers. You're right ugly, you know that?
+TIM: Thank you?
+TAMSIN: That's island talk. We call it talking backward. If a man's pretty, he's ugly. You've got to have the ear for it.
+[Mrs. Pell enters left to 20]
+MRS. PELL: Her ribs are mended, and there's a job in Baltimore. If you've anything to say to that girl, Timothy, wait until she's got her coat on.
+[Tamsin in parka; Tamsin goes to 74; Music: sad]
+TIM: I wanted to say. Having you here was. The bread was very good.
+TAMSIN: Tim that measures snow. You'd let the house burn down before you'd shout fire, in case it bothered someone. Put salt in things.
+[Tamsin exits right]
+MRS. PELL: The bread was very good. I am going to lie down, with a cloth on my head.
+
+Scene: station, Twinbrook station, the next evening
+[Light: dusk; Snow; Music: mystery; Tamsin in parka; Tim in scarf]
+[Tim enters left to 34]
+TIM: Two hundred and four. Two hundred and five. Two hundred and six.
+[Sound: train; Tamsin enters right to 70 defying]
+TAMSIN: Stand there like a post, and say the bread! Where are you going?
+TIM: Baltimore.
+TAMSIN: What for?
+[Tim declaiming]
+TIM: Fire! I should have shouted. It's been on fire since ten to one last Sunday. You don't owe me a cent. But I don't want you to go. I've been measuring things my whole life, and I haven't got anything to measure this with!
+[Tamsin at ease; Tamsin goes to 58]
+TAMSIN: I was warm and fed, and as free as I've ever been. And I lay there all night with my eyes open, facing southwest. I asked what was that way. It's here.
+TAMSIN: There's a hole in it. Something I'm not ready to say. Will you let me be not ready?
+TIM: It's marked. It's in the margin.
+TAMSIN: I'm going to step now. You might want to hold on to something.
+[Tim goes to 48; Tamsin goes to 54; Music stops; Purr; Stars]
+[Wait 3]
+TAMSIN: Oh, there you are. I don't like you none, Timothy Brock. Not one little bit.
+TIM: I'm not glad you're here. None.
+[Tim and Tamsin exit left; Music: triumph]
+[Wait 2]
+
+Scene: hall, The front hall, with a basket of fruit
+[Light: day; Music: mystery; Tim in shirt sleeves]
+[Tim at 62; Lorraine Tate enters left to 38]
+LORRAINE TATE: Mr. Brock? I'm with a family support organization. We're looking for a young woman. She's not well, Timothy. They attach themselves to someone. It feels wonderful. But it isn't real. It's a symptom.
+TIM (aside): I have never been a good liar. But it turns out that you can just stop.
+[Wait 3]
+TIM: I'm a biostatistician. I'd be interested to see your data.
+[Music: hornpipe; Mrs. Pell enters right to 54]
+MRS. PELL: Is that a fruit basket? I can't have pears. Are you from the church?
+LORRAINE TATE: Ma'am, have you seen this young lady?
+MRS. PELL: That's Marjorie Tull, from the bindery. She's put on weight. My husband was a parasitologist. Do you know what a tapeworm is? I've got some slides.
+[Lorraine Tate goes to 24]
+LORRAINE TATE: She has a sister, Mr. Brock. You might ask her what she did to her sister.
+[Lorraine Tate exits left; Sound: knock]
+MRS. PELL: That's a wicked woman, Timothy. And I don't think anyone's ever told her.
+
+Scene: flat, The flat again, and number thirty
+[Light: dusk; Music: sad; Tamsin in plain sweater; Tim in shirt sleeves]
+[Tamsin at 60; Tamsin kneeling; Tim enters left to 44]
+TAMSIN: I was number thirty. Kerensa was thirty-one. She's my sister. Her heart was always bad, and they said there'd be a doctor on the hall.
+TAMSIN: It was to make us bond. It was in the needle. They'd put you with somebody lonesome, and watch through a mirror. And in October Kerry went down, and they told me she'd walked out and left no number.
+[Tamsin at ease]
+TAMSIN: A nurse kept an honest book of it. I stole the book, and went out of the window. I put it in a little house. I was like a giant, and the house was small.
+TAMSIN: So what if I never stepped, Tim? What if it was the needle, and it could have been anyone under that bush? It could have been the mailman.
+TIM: I want to tell you that it's real. But I've got the biggest conflict of interest in the history of the world. I can't tell yet.
+TAMSIN: Thank you. If you'd said you were sure, I couldn't have stood it. I'd better go down to Mrs. Pell's, till I can hear if it's me.
+TIM: It's seventeen steps. I'll be right here.
+[Tamsin exits right]
+TIM: A little house. A small house, on a post, with a glass door. It's the Little Free Library!
+[Tim exits right declaiming]
+
+Scene: parlour, Mrs. Pell's parlour, New Year's Eve
+[Light: candle; Music: mystery; Tamsin in plain sweater; Tim in scarf]
+[Armchair at 26; Tamsin at 38; Mrs. Pell at 74; Tim enters left to 54]
+TIM: It wasn't there! Some lady comes round on Saturdays, and takes out whatever doesn't belong.
+MRS. PELL: A green one? Spiral bound? Oh, you poor children. I couldn't just throw it out. I catalogued it.
+[Mrs. Pell in gloves; Mrs. Pell goes to 66]
+MRS. PELL: Under Manuscripts, Unidentified.
+[Tim imploring]
+TIM: Friday, October the ninth. Number thirty-one. She had a pulse. She has a good strong grip. She was alive when she left here. I want that written down somewhere.
+TAMSIN: She's got a grip like a crab! She'd never let go of anything!
+[Music: hurry; Dr. Sartori enters left to 14; Fergus enters right to 88]
+DR. SARTORI: Timoteo! I sat on their safety board. I saw the rhythms, and I resigned, and I was so proud of my clean hands that I told no one. And on the ninth of October I was at the opera.
+TAMSIN: The last thing I said to my sister was, Suit yourself. So I guess we'd both better get up off the floor.
+FERGUS: Right. I've a decryption toolkit and a hangover. They've wiped her from every table a person fills in.
+TIM: But what fills itself in? The patch, on her ribs! Every five minutes, day and night. Look. Up and down, up and down. Forty-six little hills.
+TAMSIN: Why's it go up and down?
+TIM: That's morning. That's when she wakes up.
+FERGUS: And here's some careful soul, still posting her the sticking plasters. Catoctin Rest, Thurmont, Maryland!
+[Tamsin declaiming; Music: march]
+TAMSIN: I want my sister!
+
+Scene: upstairs, Catoctin Rest, in the mountains
+[Light: day; Music: sad; Tamsin in green dress; Tim in scarf]
+[Armchair at 64; Kerensa at 66; Mr. Loomis enters left to 34; Mr. Pym enters left to 20]
+[Bell]
+MR. LOOMIS: I'm afraid that we don't confirm the names of guests.
+MR. PYM: It does you credit. I only want to tell you a story. You've probably lain awake. Did she ask for someone?
+MR. LOOMIS: Every day. She said she had a sister who bakes.
+[Mr. Loomis exits left; Mr. Pym goes to 10; Tamsin enters left to 48]
+KERENSA: You're not here. They've got me on so many pills. I had Daddy in here Tuesday, with a bushel basket.
+[Tamsin kneeling]
+TAMSIN: I'm here. I never left. They told me you did! I thought you were dead, Kerry. I told you, Suit yourself.
+[Kerensa goes to 58]
+KERENSA: You're ugly. Oh, my Lord. You're as ugly as you ever were. Tam!
+[Purr; Dr. Sartori enters right to 82]
+DR. SARTORI: You have a very bad heart, signorina, but it is stubborn like a mule, and I think it is possible to fix. The door of my hospital is made of glass.
+MR. PYM: Miss Kerensa, no one can answer this for you. Would you like to stay here? Or would you like to leave?
+KERENSA: I've been practicing. Nobody ever asked.
+[Kerensa declaiming; Tamsin at ease; Music: triumph]
+KERENSA: I'd like to leave! And I'd like to know who that skinny fellow is.
+[Tim enters left to 30]
+TAMSIN: That's Tim. He found you in the numbers, Kerry. He saw you wake up.
+KERENSA: Well, I'll be. Ain't he ugly.
+
+Scene: peacock, The Peacock Room
+[Light: dark; Music: waltz; Tamsin in green dress; Tim in scarf]
+[Tamsin enters left to 56; Tim enters left to 40]
+TIM: The man who paid for it went away, and somebody painted everything. They never spoke again. But he ate his dinner in it for the rest of his life.
+[Light: day]
+[Wait 2]
+TAMSIN: I bet there was a night when he looked up from his plate.
+TAMSIN: They'll open the envelope in February, and say if it was the needle. You told me: you've got to say what you'll do before you know. So I'm doing it now, while it could still go either way.
+[Tamsin in card; Tamsin declaiming]
+TAMSIN: If the drug works: I'm staying. If the drug does not work: I'm staying. If they can't tell: I'm staying. No other analyses will be done.
+TIM: This is. This is the best.
+TAMSIN: Is that the gap? Or are you crying?
+TIM: It's both.
+TAMSIN: I'll wait.
+[Tim goes to 48; Music stops; Purr]
+TIM: Same. T. Brock. It's a replication.
+[Tim and Tamsin exit right; Music: hornpipe]
+[Wait 1]
+
+Scene: basin, The Tidal Basin, the first of April
+[Light: dawn; Music: sad; Tamsin in green dress; Kerensa in yellow coat; Tim in scarf]
+[Dr. Sartori enters left to 16; Fergus enters left to 8; Mrs. Pell enters right to 80; Kerensa enters right to 91]
+DR. SARTORI: They opened the envelope. Eleven bonded with the drug, and ten with the water. It never did anything. No one in that building was ever made to love anybody!
+KERENSA: And they took a piece out of my heart like a walnut, and I can sing!
+[Tamsin enters left to 56; Tim enters left to 42]
+TAMSIN: Oh, they went and did it. You said the twenty-ninth of March. I said it smelled like the first of April. You owe me a dollar.
+[Light: day; Tim in best; Tim kneeling]
+TIM: Tamsin.
+TAMSIN: Yes.
+TIM: I haven't said it yet.
+TAMSIN: I know. I'm just letting you know I'm here.
+TIM: I don't want to marry you. None.
+FERGUS: He what?
+MRS. PELL: Shh. It's backward, you great lump.
+[Tamsin imploring; Music: triumph]
+TAMSIN: Well, that's good. I wouldn't have you if you were the last man on this earth. You're ugly, and you're puny, and you can't cook. I never want to wake up next to you again as long as I live. Give it here!
+TIM: It's copper, from my father's rain gauge. There's not another one.
+TAMSIN: It's me.
+[Tim in scarf; Tim at ease; Tim goes to 48; Tamsin goes to 54; Purr; Petals]
+[Wait 3]
+TAMSIN: Look at that. It's snowing.
+TIM: It's only a trace.
+TAMSIN: Aren't you going to measure it?
+TIM: No. Not today.
+[Stars; Applause]
+[Wait 3]
+[Curtain]
 ` }, { id: "george", scene: "castle", group: [["Saint George", "defy", 24], ["The Dragon", "stand", 72, -1]], text: `Title: Saint George and the Dragon
 About: A short piece, good for a first performance.  Look in its Book to see how a play is written.
 

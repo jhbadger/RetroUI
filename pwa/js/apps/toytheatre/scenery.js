@@ -163,8 +163,103 @@ function drape(D, id, x0, x1, y, drop, n, color) { // hung in loops, with a frin
   D.shape("fringe", band([...low].reverse().map(([a, b]) => [a, b]), low.map(() => 2.6)), "gamboge", { shade: "none", w: 1 });
 }
 
+// A shelf of books from x0 to x1, standing on y.
+function books(D, x0, x1, y, high, r) {
+  const inks = ["crimson", "bottle", "blue", "umber", "straw", "purple"];
+  for (let x = x0 + 2; x < x1 - 8;) {
+    const w = Math.min(x1 - x - 1, 7 + r() * 8), h = high * (0.72 + r() * 0.28), k = Math.floor(r() * 6);
+    if (r() < 0.07) x += 9;
+    else {
+      D.shape("books" + (k + 1), box(x, y - h, w, h), inks[k], { shade: "none", w: 1 }).line(poly([[x + 1, y - h * 0.78], [x + w - 1, y - h * 0.78]], false), 0.8);
+      x += w;
+    }
+  }
+}
+function vase(D, x, y, k) {
+  D.shape("china", curve([[x - 7 * k, y, 1], [x - 15 * k, y - 20 * k], [x - 11 * k, y - 36 * k], [x - 4 * k, y - 42 * k], [x - 7 * k, y - 52 * k, 1], [x + 7 * k, y - 52 * k, 1], [x + 4 * k, y - 42 * k], [x + 11 * k, y - 36 * k], [x + 15 * k, y - 20 * k], [x + 7 * k, y, 1]]), "sky", { shade: "r", deep: 5 * k });
+  D.shape("pattern", puffs(x - 1, y - 23 * k, 8 * k, 7 * k, 5, chance(Math.round(x + y))), "blue", { shade: "none", w: 0.8 });
+}
+function cherry(D, x, y, k, r) {
+  D.shape("blossom", puffs(x, y, k, k * 0.74, 12, r), r() < 0.35 ? null : "rose", { shade: "l", deep: k * 0.24 });
+  for (let i = 0; i < k / 9; i++) {
+    const a = x + (r() - 0.45) * k * 1.3, b = y + (r() - 0.5) * k;
+    for (let j = 0; j < 5; j++) D.line(oval(a + Math.cos(j * 1.257) * 3.4, b + Math.sin(j * 1.257) * 3.4, 2.4), 0.7);
+  }
+}
+// The feathers of a peacock: an eye, in rings of gold.
+function eyes(D, x, y, k) {
+  D.shape("gilding", curve([[x, y + k, 1], [x - k * 0.8, y + k * 0.1], [x - k * 0.5, y - k * 0.7], [x, y - k * 0.95], [x + k * 0.5, y - k * 0.7], [x + k * 0.8, y + k * 0.1]]), "gamboge", { shade: "none", w: 1.1 }).shape("eyes", oval(x, y - k * 0.12, k * 0.42, k * 0.5), "blue", { shade: "none", w: 1 }).shape("gilding", oval(x, y - k * 0.04, k * 0.17, k * 0.22), "gamboge", { shade: "none", w: 0.9 });
+}
+function peacock(D, x, y, k, f) {
+  const q = (a, b) => [x + a * k * f, y + b * k];
+  for (let i = 0; i < 7; i++) {
+    const a = -3.1 + i * 0.25, n = 118 + (i % 2) * 22, [ex, ey] = q(-22 + Math.cos(a) * n, -44 + Math.sin(a) * n);
+    D.line(curve([q(-14, -36), q(-18 + Math.cos(a) * n * 0.5, -46 + Math.sin(a) * n * 0.55), [ex, ey]], false), 2.2, { ink: "#c98f14" });
+    eyes(D, ex, ey, 17 * k);
+  }
+  D.shape("peacocks", curve([[...q(-30, -30), 1], q(-6, -52), q(20, -56), q(26, -84), q(24, -104), q(32, -114), [...q(40, -108), 1], [...q(56, -100), 1], q(42, -98), q(44, -74), q(36, -40), q(12, -22), q(-10, -20)]), "gamboge", { shade: "b", deep: 9 * k });
+  for (const [a, b] of [[24, -128], [32, -132], [40, -128]]) D.line(poly([q(32, -113), q(a, b)], false), 1.4).shape("peacocks", oval(...q(a, b), 2.6), "gamboge", { shade: "none", w: 0.9 });
+  for (const a of [2, 16]) D.line(poly([q(a, -24), q(a + 4, 0), q(a + 15, 0)], false), 2.4);
+  D.line(oval(...q(36, -107), 1.6), 1, { solid: true });
+  for (const [a, b] of [[-4, -40], [8, -44], [20, -48], [2, -31], [16, -34]]) D.line(curve([q(a - 5, b), q(a, b + 5), q(a + 5, b)], false), 1);
+}
+// The Red Line: carriages from x, with people in the windows, "all the bright little rooms".
+function redLine(D, x, y, n, k = 1) {
+  for (let i = 0; i < n; i++) {
+    const a = x + i * 214 * k, w = 208 * k;
+    D.shape("train", curve([[a, y, 1], [a, y - 58 * k], [a + 5 * k, y - 65 * k], [a + w - 5 * k, y - 65 * k], [a + w, y - 58 * k], [a + w, y, 1]]), "stone", { shade: "b", deep: 6 * k }).shape("redline", box(a, y - 18 * k, w, 6 * k), "crimson", { shade: "none", w: 1 });
+    for (let j = 0; j < 5; j++) {
+      const b = a + (12 + j * 39) * k, door = j % 3 === 1;
+      D.shape("lights", box(b, y - 53 * k, 28 * k, (door ? 50 : 29) * k), "gamboge", { shade: "none", w: 1.1 });
+      if (door) D.line(poly([[b + 14 * k, y - 53 * k], [b + 14 * k, y - 3 * k]], false), 1.2);
+      else if ((i + j) % 2) D.line(curve([[b + 6 * k, y - 25 * k], [b + 7 * k, y - 33 * k], [b + 13 * k, y - 35 * k], [b + 19 * k, y - 32 * k], [b + 20 * k, y - 25 * k]]), 1, { solid: true }).line(oval(b + 13 * k, y - 40 * k, 4 * k, 5 * k), 1, { solid: true });
+    }
+    for (const b of [32, 60, 150, 178]) D.line(oval(a + b * k, y + 3 * k, 6 * k), 1, { solid: true });
+  }
+}
+// Snow lying along the top of something, from x0 to x1.
+function lying(D, x0, x1, y, deep = 9) {
+  const n = Math.max(3, Math.round((x1 - x0) / 34));
+  D.shape("snow", curve([[x0 - 3, y + 3, 1], ...lin(x0, x1, n).map((x, i) => [x, y - deep * (i % 2 ? 0.75 : 1)]), [x1 + 3, y + 3, 1], ...lin(x1, x0, n).map((x, i) => [x, y + (i % 2 ? 6 : 2)])]), null, { shade: "none", w: 1.2 });
+}
+
 // ---- wings and borders -----------------------------------------------------------------------------
 const wings = {
+  brick(D) { // a corner of Halpine Court, with the snow on it
+    stones(D, "bricks", -10, 0, 104, 560, "vermilion", 30, 14);
+    D.shape("quoins", box(88, 0, 14, 560), "stone", { shade: "r", deep: 5 });
+    for (const y of [90, 300]) {
+      D.shape("windows", box(20, y, 48, 84), "gamboge", { shade: "none" }).line(poly([[44, y], [44, y + 84]], false), 1.6).line(poly([[20, y + 42], [68, y + 42]], false), 1.6);
+      D.shape("snow", curve([[12, y + 94, 1], [14, y + 82], [44, y + 77], [74, y + 82], [78, y + 94, 1]]), null, { shade: "b", deep: 4 });
+    }
+    D.shape("snow", curve([[-10, 560, 1], [-10, 470, 1], [40, 462], [86, 492], [126, 520], [160, 560, 1]]), null, { shade: "r", deep: 14 });
+  },
+  books(D) {
+    D.shape("shelves", box(-10, 0, 116, 560), "umber", { shade: "none" });
+    const r = chance(61);
+    for (let y = 8; y < 540; y += 76) {
+      D.shape("backs", box(-4, y, 98, 64), "sepia", { shade: "none", tone: 4 });
+      books(D, -4, 94, y + 64, 46, r);
+      D.shape("labels", box(34, y + 65, 26, 9), null, { shade: "none", w: 0.8 });
+    }
+    D.shape("shelves", box(94, 0, 14, 560), "umber", { shade: "r", deep: 5 });
+  },
+  gilt(D) { // the shelves of the Peacock Room
+    D.shape("leather", box(-10, 0, 112, 560), "bottle", { shade: "l", deep: 14 });
+    for (let y = 16; y < 540; y += 92) {
+      D.shape("gilding", box(-10, y + 72, 118, 7), "gamboge", { shade: "none" });
+      vase(D, 24, y + 72, 0.8 + (y % 3) * 0.1);
+      vase(D, 68, y + 72, 0.95 - (y % 3) * 0.12);
+    }
+    for (const x of [-4, 45, 96]) D.shape("gilding", box(x, 0, 7, 560), "gamboge", { shade: "r", deep: 2 });
+  },
+  blossom(D) {
+    const r = chance(71);
+    D.shape("trunks", curve([[-10, 560, 1], [-10, 90, 1], [36, 60, 1], [40, 200], [58, 330], [46, 440], [72, 530], [96, 560, 1]]), "sepia", { shade: "r", deep: 14 });
+    D.shape("trunks", band([[38, 300], [84, 210], [150, 150]], [15, 9, 4]), "sepia", { shade: "b", deep: 5 });
+    for (const y of [420, 350, 260]) D.line(curve([[2, y], [18, y + 5], [36, y - 3]], false), 1.4);
+    for (const [x, y, k] of [[40, 60, 84], [122, 90, 60], [150, 160, 44], [30, 170, 50], [92, 214, 34]]) cherry(D, x, y, k, r);
+  },
   tree(D) {
     const r = chance(21);
     D.shape("trunks", curve([[-10, 560, 1], [-10, 0, 1], [70, 0, 1], [62, 130], [74, 210], [66, 330], [84, 470], [132, 548], [140, 560, 1]]), "umber", { shade: "r", deep: 26 });
@@ -231,6 +326,15 @@ const wings = {
   },
 };
 const borders = {
+  blossoms(D) {
+    const r = chance(37);
+    for (const x of lin(-20, 1020, 14)) cherry(D, x, 6 + r() * 18, 54 + r() * 18, r);
+  },
+  gilding(D) {
+    D.shape("leather", curve([[-10, 0, 1], [1010, 0, 1], [1010, 60, 1], ...lin(1010, -10, 13).slice(1).flatMap((x) => [[x + 42, 88], [x, 60, 1]])]), "bottle", { shade: "b", deep: 12 });
+    for (const x of lin(32, 968, 12)) eyes(D, x, 34, 24);
+    D.shape("gilding", box(-10, 0, 1020, 9), "gamboge", { shade: "none" });
+  },
   leaves(D) {
     const r = chance(33);
     for (const x of lin(-20, 1020, 13)) {
@@ -536,6 +640,223 @@ export const SCENES = {
       D.shape("stars", poly([...Array(10)].map((_, j) => [x + Math.sin(j * 0.628) * (j % 2 ? s * 0.4 : s), y - Math.cos(j * 0.628) * (j % 2 ? s * 0.4 : s)])), "gamboge", { shade: "none", w: 1 });
     }
     for (const x of lin(60, 940, 8)) D.shape("petals", puffs(x, 492, 58, 42, 6, r, 0.2), "rose", { shade: "l", deep: 10 }).shape("hearts", oval(x, 490, 14), "gamboge", { shade: "none" });
+  }],
+  // ---- for Snow Depth at Twinbrook
+  courtyard: ["The Courtyard in the Snow", "brick", "clouds", (D) => {
+    sky(D, "blue");
+    for (const [x, w, h] of [[200, 60, 150], [266, 74, 210], [612, 70, 190], [690, 90, 240], [786, 60, 170]]) { // the towers on the Pike
+      D.shape("towers", box(x, 330 - h, w, h), "grey", { shade: "r", deep: 12 });
+      for (let a = x + 9; a < x + w - 10; a += 15) for (let b = 342 - h; b < 300; b += 17) if ((a * 7 + b * 3) % 5 < 2) D.shape("lights", box(a, b, 7, 9), "gamboge", { shade: "none", w: 0.8 });
+    }
+    redLine(D, 120, 338, 4);
+    D.shape("banks", box(-10, 342, 1020, 40), "grey", { shade: "none", tone: 6 });
+    for (let x = -20; x < 1020; x += 12) D.line(poly([[x, 372], [x + 30, 334]], false), 0.6).line(poly([[x + 30, 372], [x, 334]], false), 0.6);
+    for (const x of lin(20, 980, 11)) D.shape("posts", box(x - 2, 328, 5, 50), "stone", { shade: "none", w: 1 });
+    lying(D, -10, 1010, 331, 5);
+    // the laundry room, and the lamp over it
+    stones(D, "bricks", 690, 236, 330, 200, "vermilion", 34, 15);
+    D.shape("roof", box(676, 224, 340, 15), "sepia", { shade: "none" });
+    lying(D, 676, 1016, 224, 17);
+    D.shape("beam", poly([[764, 284], [780, 284], [872, 470], [672, 470]]), "straw", { shade: "none", w: 0.8 });
+    D.shape("doors", box(742, 312, 58, 124), "bottle", { shade: "l", deep: 9 }).line(oval(790, 380, 3), 1, { solid: true });
+    D.shape("lamp", curve([[756, 286, 1], [760, 272], [784, 272], [788, 286, 1]]), "gamboge", { shade: "none" });
+    D.shape("ground", curve([[-10, 510, 1], [-10, 396, 1], [180, 388], [420, 402], [700, 420], [1010, 414, 1], [1010, 510, 1]]), null, { shade: "none" });
+    for (const [x, y] of [[250, 408], [420, 410]]) { // "The parked cars were loaves."
+      D.shape("cars", curve([[x - 62, y, 1], [x - 64, y - 24], [x - 38, y - 32], [x - 22, y - 52], [x + 22, y - 52], [x + 40, y - 32], [x + 64, y - 24], [x + 62, y, 1]]), "sky", { shade: "b", deep: 6 });
+      D.shape("snow", curve([[x - 68, y - 14, 1], [x - 62, y - 38], [x - 36, y - 44], [x - 20, y - 68], [x + 24, y - 68], [x + 42, y - 44], [x + 64, y - 36], [x + 68, y - 14, 1], [x + 30, y - 28], [x - 30, y - 28]]), null, { shade: "r", deep: 12 });
+    }
+    // the board, with the ruler left standing by it
+    D.shape("board", poly([[486, 462], [566, 462], [578, 480], [474, 480]]), "stone", { shade: "none" });
+    D.shape("ruler", box(586, 424, 9, 52), "straw", { shade: "none", w: 1.2 });
+    for (let y = 430; y < 474; y += 6) D.line(poly([[586, y], [590, y]], false), 0.8);
+    for (const [x, y] of [[640, 440], [616, 454], [652, 466], [626, 482], [664, 492]]) D.line(oval(x, y, 7, 2.6), 1.1);
+    for (const [x, y] of [[150, 440], [320, 452], [860, 470], [240, 484], [760, 490]]) D.line(curve([[x, y], [x + 40, y - 6], [x + 90, y]], false), 0.9);
+  }],
+  flat: ["The Flat over the Tracks", "room", "beams", (D) => {
+    D.shape("plaster", box(0, 0, 1000, 420), "straw", { shade: "none" });
+    // the window, with the trains going by
+    D.shape("sky", box(376, 122, 220, 170), "blue", { shade: "none" });
+    for (const [x, w, h] of [[388, 34, 82], [428, 42, 110], [520, 34, 92], [558, 34, 70]]) {
+      D.shape("towers", box(x, 246 - h, w, h), "grey", { shade: "r", deep: 7 });
+      for (let a = x + 6; a < x + w - 7; a += 11) for (let b = 254 - h; b < 230; b += 14) if ((a + b) % 3) D.shape("lights", box(a, b, 5, 7), "gamboge", { shade: "none", w: 0.7 });
+    }
+    D.shape("train", box(376, 244, 220, 28), "stone", { shade: "none" }).shape("redline", box(376, 264, 220, 4), "crimson", { shade: "none", w: 0.8 });
+    for (const x of lin(386, 566, 7)) D.shape("lights", box(x, 249, 20, 11), "gamboge", { shade: "none", w: 0.9 });
+    D.shape("snow", box(376, 272, 220, 20), null, { shade: "none" });
+    for (const [a, b, c, d] of [[366, 112, 240, 12], [362, 288, 248, 14], [366, 112, 12, 186], [594, 112, 12, 186], [482, 122, 8, 168], [376, 202, 220, 6]]) D.shape("frames", box(a, b, c, d), null, { shade: "none", w: 1.2 });
+    for (const [i, x] of [404, 440, 566].entries()) { // the marzipan deer, which are thought to be dogs
+      D.shape("deer", curve([[x - 11, 288, 1], [x - 11, 276], [x + 3, 274], [x + 7, 264, 1], [x + 16, 268], [x + 9, 275], [x + 9, 288, 1], [x + 5, 288, 1], [x + 3, 281], [x - 6, 281], [x - 7, 288, 1]]), i ? "gamboge" : "umber", { shade: "none", w: 1.1 });
+    }
+    // the radiator, which nobody has ever found the valve of
+    D.shape("radiator", box(400, 402, 172, 12), "stone", { shade: "none" });
+    for (const x of lin(406, 552, 9)) D.shape("radiator", curve([[x - 6, 408, 1], [x - 7, 322], [x + 1, 314], [x + 9, 322], [x + 8, 408, 1]]), "stone", { shade: "r", deep: 4 });
+    // his father's logbooks, thirty-one years of them, and his own
+    D.shape("shelves", box(150, 120, 176, 300), "umber", { shade: "none" });
+    for (const [j, y] of [130, 202, 274, 346].entries()) {
+      D.shape("backs", box(158, y, 160, 62), "sepia", { shade: "none", tone: 4 });
+      for (let i = 0; i < 16 - (j === 3 ? 9 : 0); i++) D.shape(j < 2 ? "logbooks" : "his", box(160 + i * 9.8, y + 14, 9, 48), j < 2 ? "crimson" : "bottle", { shade: "none", w: 1 }).shape("labels", box(161.5 + i * 9.8, y + 24, 6, 9), null, { shade: "none", w: 0.6 });
+    }
+    D.shape("logbook", box(248, 366, 13, 42), "blue", { shade: "none" });
+    // the kitchen, through its doorway, with the light on
+    D.shape("kitchen", box(664, 128, 176, 292), "gamboge", { shade: "none" });
+    for (const [x, y] of [[694, 158], [728, 158], [762, 158], [796, 158], [694, 192], [728, 192], [762, 192], [796, 192]]) D.shape("pans", oval(x, y, 14), "sky", { shade: "r", deep: 4 }).line(oval(x, y, 10), 0.8); // eight
+    D.shape("stove", box(690, 300, 80, 120), null, { shade: "l", deep: 9 }).shape("oven", box(700, 336, 60, 52), "sepia", { shade: "none", tone: 4 }).line(poly([[700, 326], [760, 326]], false), 3);
+    D.shape("pot", curve([[704, 300, 1], [706, 270, 1], [754, 270, 1], [756, 300, 1]]), "crimson", { shade: "r", deep: 8 }).line(curve([[726, 262], [720, 250], [730, 240], [724, 228]], false), 1.2);
+    D.shape("counter", box(770, 312, 70, 108), "umber", { shade: "l", deep: 8 }).shape("mustard", box(796, 288, 15, 24), "vermilion", { shade: "none" });
+    for (const [a, b, c, d] of [[652, 116, 200, 13], [652, 116, 13, 304], [839, 116, 13, 304]]) D.shape("frames", box(a, b, c, d), null, { shade: "none", w: 1.2 });
+    planks(D, 420);
+    D.shape("rug", curve([[300, 498, 1], [350, 446, 1], [640, 446, 1], [700, 498, 1]]), "crimson", { shade: "b", deep: 9 }).line(poly([[326, 490], [364, 453], [628, 453], [674, 490], [326, 490]], false), 1.2);
+  }, { indoors: true }],
+  station: ["The Station in the Snow", "brick", "clouds", (D) => {
+    sky(D, "purple");
+    for (const [x, w, h] of [[250, 60, 120], [640, 74, 160], [722, 60, 120]]) {
+      D.shape("towers", box(x, 270 - h, w, h), "grey", { shade: "r", deep: 12 });
+      for (let a = x + 9; a < x + w - 10; a += 15) for (let b = 282 - h; b < 180; b += 17) if ((a * 7 + b * 3) % 5 < 2) D.shape("lights", box(a, b, 7, 9), "gamboge", { shade: "none", w: 0.8 });
+    }
+    // the platform, up on the embankment
+    D.shape("canopy", poly([[210, 170], [232, 148], [768, 148], [790, 170]]), "umber", { shade: "b", deep: 7 });
+    lying(D, 232, 768, 148, 12);
+    for (const x of [280, 420, 580, 720]) D.shape("posts", box(x - 5, 170, 10, 104), "umber", { shade: "r", deep: 3 });
+    redLine(D, -40, 266, 5, 1.03);
+    D.shape("platform", box(-10, 270, 1020, 16), "stone", { shade: "none" });
+    D.shape("banks", box(-10, 286, 1020, 130), "stone", { shade: "none" });
+    for (const y of [312, 340, 368, 396]) D.line(poly([[0, y], [1000, y]], false), 0.8);
+    // the way in, under the tracks, and the name on a brown post, with an M
+    D.shape("passage", box(400, 306, 200, 112), "sepia", { shade: "none", tone: 4 });
+    D.shape("glow", poly([[420, 418], [440, 322], [560, 322], [580, 418]]), "gamboge", { shade: "none", w: 0.9 });
+    for (const x of [446, 482, 518, 552]) D.shape("gates", box(x - 6, 376, 12, 42), "grey", { shade: "r", deep: 4 });
+    D.shape("lintel", box(384, 290, 232, 20), "sepia", { shade: "none" });
+    D.shape("post", box(690, 250, 34, 176), "umber", { shade: "r", deep: 8 }).shape("sign", box(690, 250, 34, 36), "sepia", { shade: "none" }).line(poly([[697, 280], [697, 258], [707, 272], [717, 258], [717, 280]], false), 3.4, { ink: "#f7f0dd" }).shape("redline", box(690, 290, 34, 8), "crimson", { shade: "none", w: 1 });
+    lying(D, 690, 724, 250, 9);
+    D.shape("ground", curve([[-10, 510, 1], [-10, 420, 1], [300, 414], [700, 418], [1010, 412, 1], [1010, 510, 1]]), null, { shade: "none" });
+    D.shape("walk", poly([[430, 416], [570, 416], [690, 510], [320, 510]]), "stone", { shade: "none", w: 1 });
+    // the bike racks
+    for (const x of [210, 246, 282, 318]) D.line(curve([[x, 452, 1], [x, 418], [x + 12, 408], [x + 24, 418], [x + 24, 452, 1]], false), 4);
+    for (const x of [172, 806]) {
+      D.shape("lamps", box(x - 3, 250, 6, 200), "black", { shade: "none", w: 1 }).shape("halo", oval(x, 250, 25), "straw", { shade: "none", w: 0.7 }).shape("lights", oval(x, 250, 12), "gamboge", { shade: "none" });
+    }
+  }],
+  hall: ["The Front Hall of Halpine Court", "room", "beams", (D) => {
+    D.shape("plaster", box(0, 0, 1000, 420), "sky", { shade: "none" });
+    D.shape("panels", box(0, 306, 1000, 114), "bottle", { shade: "none" }).shape("rail", box(0, 298, 1000, 10), "umber", { shade: "none" });
+    // the street door, and the snow through it
+    D.shape("frames", box(166, 140, 144, 280), "umber", { shade: "r", deep: 8 }).shape("panes", box(180, 154, 116, 150), "blue", { shade: "none" }).shape("snow", curve([[180, 304, 1], [180, 270, 1], [220, 262], [260, 274], [296, 264, 1], [296, 304, 1]]), null, { shade: "none" });
+    D.line(poly([[238, 154], [238, 304]], false), 3).line(poly([[180, 228], [296, 228]], false), 3).shape("frames", box(180, 316, 116, 92), "umber", { shade: "l", deep: 8 }).line(oval(286, 312, 4), 1.4, { solid: true });
+    // the letter-boxes, and the bulb that buzzes
+    D.shape("boxes", box(352, 196, 152, 92), "stone", { shade: "r", deep: 8 });
+    for (let i = 0; i < 6; i++) {
+      const x = 360 + (i % 3) * 47, y = 203 + Math.floor(i / 3) * 41;
+      D.shape("boxes", box(x, y, 42, 36), "stone", { shade: "none", w: 1.1 }).shape("brass", box(x + 7, y + 6, 28, 8), "gamboge", { shade: "none", w: 0.9 }).line(oval(x + 21, y + 25, 2.4), 1, { solid: true });
+    }
+    D.line(poly([[428, 60], [428, 118]], false), 2).shape("bulb", curve([[420, 118, 1], [436, 118, 1], [444, 138], [428, 152], [412, 138]]), "gamboge", { shade: "none" });
+    for (let i = 0; i < 8; i++) D.line(poly([[428 + Math.cos(i * 0.785) * 26, 136 + Math.sin(i * 0.785) * 26], [428 + Math.cos(i * 0.785) * 36, 136 + Math.sin(i * 0.785) * 36]], false), 1.1);
+    // 1B, which is Mrs. Pell's
+    D.shape("frames", box(530, 146, 112, 274), "umber", { shade: "none" }).shape("door", box(541, 157, 90, 263), "crimson", { shade: "l", deep: 11 });
+    for (const y of [214, 316]) D.shape("door", box(556, y, 60, y > 300 ? 84 : 80), "crimson", { shade: "l", deep: 6 });
+    D.shape("brass", box(570, 176, 32, 20), "gamboge", { shade: "none" }).line("M578 181L578 191M576 183L578 181M586 181L586 191L591 191L593 188L591 186L586 186L591 186L593 184L591 181Z", 1.4).line(oval(622, 300, 4), 1.2, { solid: true });
+    // the stairs: seventeen, with a landing
+    planks(D, 420);
+    for (let i = 0; i < 9; i++) D.shape("stairs", box(668 + i * 25, 420 - (i + 1) * 23, 400, 24), "umber", { shade: "t", deep: 5 });
+    for (let i = 0; i < 9; i++) D.shape("banisters", box(677 + i * 25, 334 - i * 23, 7, 70), null, { shade: "none", w: 1.1 });
+    D.shape("rail", band([[664, 340], [900, 122]], [6, 6]), "sepia", { shade: "none" }).shape("rail", box(656, 326, 18, 96), "sepia", { shade: "r", deep: 5 }).shape("rail", oval(665, 322, 12), "sepia", { shade: "r", deep: 4 });
+  }, { indoors: true }],
+  parlour: ["The Librarian's Parlour", "books", "beams", (D) => {
+    D.shape("shelves", box(0, 0, 1000, 424), "umber", { shade: "none" });
+    const r = chance(83);
+    for (const [x0, x1] of [[120, 368], [382, 616], [630, 880]]) for (let j = 0; j < 5; j++) {
+      const y = 78 + j * 70, clear = x0 === 382 && j > 1;
+      if (clear) continue;
+      D.shape("backs", box(x0, y, x1 - x0, 60), "sepia", { shade: "none", tone: 4 });
+      if (x0 === 630 && j === 0) { // the grey box: Manuscripts, Unidentified
+        books(D, x0, 742, y + 60, 50, r);
+        D.shape("archive", box(750, y + 14, 62, 46), "grey", { shade: "r", deep: 6 }).shape("labels", box(760, y + 26, 42, 15), null, { shade: "none", w: 0.9 });
+        books(D, 818, x1, y + 60, 50, r);
+      } else books(D, x0, x1, y + 60, 52, r);
+      D.shape("labels", box((x0 + x1) / 2 - 24, y + 59, 48, 10), null, { shade: "none", w: 0.8 });
+    }
+    // the mantelpiece, with Harold on it, and the clock
+    D.shape("paper", box(382, 218, 234, 202), "rose", { shade: "none" });
+    fireplace(D, 499, 424, 150, 150);
+    D.shape("clock", curve([[474, 260, 1], [474, 236], [499, 222], [524, 236], [524, 260, 1]]), "umber", { shade: "none" }).shape("dial", oval(499, 242, 10), null, { shade: "none", w: 1 }).line(poly([[499, 235], [499, 242], [505, 244]], false), 1.2);
+    D.shape("frames", box(548, 226, 28, 34), "gamboge", { shade: "none" }).shape("photograph", box(552, 230, 20, 26), null, { shade: "none", w: 0.9 }).line(oval(562, 239, 4, 5), 1, { solid: true }).line(curve([[554, 255], [557, 247], [567, 247], [570, 255]]), 1, { solid: true });
+    planks(D, 420);
+    D.shape("rug", curve([[260, 500, 1], [320, 446, 1], [680, 446, 1], [740, 500, 1]]), "blue", { shade: "b", deep: 10 }).line(poly([[290, 492], [336, 453], [664, 453], [710, 492], [290, 492]], false), 1.2);
+    // the good lamp
+    D.shape("lampstand", box(716, 330, 6, 120), "umber", { shade: "none", w: 1 }).shape("lampstand", oval(719, 452, 22, 5), "umber", { shade: "none" }).shape("lampshade", poly([[698, 288], [740, 288], [760, 334], [678, 334]]), "gamboge", { shade: "r", deep: 9 });
+  }, { indoors: true }],
+  upstairs: ["The Convalescent House", "palace", "drapes", (D) => {
+    D.shape("walls", box(0, 0, 1000, 420), "rose", { shade: "none" });
+    for (let y = 100; y < 410; y += 38) for (let x = 130 + ((y / 38) % 2 ? 0 : 22); x < 900; x += 44) D.line(oval(x, y, 3), 0.8).line(poly([[x, y + 4], [x, y + 13]], false), 0.7);
+    // the bay window, and the mountains
+    D.shape("sky", box(300, 112, 400, 238), "sky", { shade: "none" });
+    clouds(D, [[400, 150, 40], [610, 160, 46]]);
+    D.shape("hills", curve([[300, 350, 1], [300, 250, 1], [370, 218], [450, 246], [540, 204], [630, 244], [700, 222, 1], [700, 350, 1]]), "blue", { shade: "none", tone: 6 });
+    D.shape("snow", curve([[300, 350, 1], [300, 304, 1], [420, 292], [560, 300], [700, 288, 1], [700, 350, 1]]), null, { shade: "none" });
+    for (const [x, k] of [[330, 0.8], [366, 0.6], [640, 0.7], [676, 0.95]]) fir(D, x, 328, k);
+    D.shape("drive", curve([[480, 350, 1], [500, 320], [488, 298, 1], [500, 297, 1], [520, 320], [560, 350, 1]]), "stone", { shade: "none", w: 1 });
+    for (const [a, b, c, d] of [[286, 98, 428, 14], [286, 348, 428, 12], [286, 98, 14, 262], [700, 98, 14, 262], [414, 112, 9, 238], [577, 112, 9, 238], [300, 196, 400, 6]]) D.shape("frames", box(a, b, c, d), null, { shade: "none", w: 1.2 });
+    D.shape("sill", box(270, 360, 460, 60), null, { shade: "b", deep: 8 });
+    // the white quilt, and the egg
+    D.shape("bed", box(724, 262, 14, 170), "umber", { shade: "r", deep: 4 }).shape("bed", curve([[728, 300, 1], [728, 268], [760, 258], [790, 262, 1], [790, 300, 1]]), "umber", { shade: "none" });
+    D.shape("pillow", puffs(776, 330, 34, 19, 5, chance(4), 0.06), null, { shade: "b", deep: 5 }).shape("quilt", curve([[742, 350, 1], [800, 338], [960, 342, 1], [966, 430, 1], [738, 430, 1]]), null, { shade: "b", deep: 14 });
+    for (const x of [790, 838, 886]) D.line(poly([[x, 344], [x - 6, 428]], false), 0.8);
+    D.line(poly([[741, 388], [960, 384]], false), 0.8);
+    D.shape("table", box(196, 356, 66, 7), "umber", { shade: "none" }).shape("table", box(226, 362, 7, 66), "umber", { shade: "none" }).shape("tray", oval(229, 353, 27, 5), "gamboge", { shade: "none" }).shape("egg", oval(222, 340, 7, 9), null, { shade: "r", deep: 3 }).shape("eggcup", poly([[214, 342], [230, 342], [225, 353], [219, 353]]), "blue", { shade: "none" });
+    D.shape("floor", box(-5, 420, 1010, 90), "umber", { shade: "none" });
+    for (const x of lin(-500, 1500, 24)) D.line(poly([[500 + (x - 500) * 0.72, 420], [x, 505]], false), 0.9);
+    D.shape("rug", oval(480, 474, 230, 25), "bottle", { shade: "none" }).line(oval(480, 474, 212, 20), 1.2);
+  }, { indoors: true }],
+  peacock: ["The Peacock Room", "gilt", "gilding", (D) => {
+    D.shape("leather", box(0, 0, 1000, 420), "bottle", { shade: "none", tone: 7 });
+    for (const x of lin(150, 850, 15)) for (const y of [368, 398]) eyes(D, x + (y > 380 ? 25 : 0), y, 13);
+    // two golden peacocks, with their tails up, having a fight
+    D.shape("panel", box(312, 108, 376, 236), "blue", { shade: "none" });
+    peacock(D, 442, 322, 0.94, 1);
+    peacock(D, 560, 322, 0.94, -1);
+    for (const [a, b, c, d] of [[300, 96, 400, 12], [300, 340, 400, 12], [300, 96, 12, 256], [688, 96, 12, 256]]) D.shape("gilding", box(a, b, c, d), "gamboge", { shade: "none" });
+    // the shutters, folded back, and shelves of blue-and-white
+    for (const s of [-1, 1]) {
+      const X = (a) => 500 + s * a;
+      for (const y of [176, 256, 336]) {
+        D.shape("gilding", box(Math.min(X(216), X(372)), y, 156, 7), "gamboge", { shade: "none" });
+        for (const a of [240, 292, 344]) vase(D, X(a), y, 0.72 + ((a + y) % 4) * 0.07);
+      }
+      for (const a of [212, 266, 318, 372]) D.shape("gilding", box(X(a) - 3, 96, 6, 256), "gamboge", { shade: "none", w: 1.1 });
+    }
+    planks(D, 420, "floor", "sepia");
+    D.shape("bench", box(386, 436, 228, 13), "umber", { shade: "none" });
+    for (const x of [400, 590]) D.shape("bench", box(x, 449, 11, 34), "umber", { shade: "r", deep: 3 });
+  }, { indoors: true }],
+  basin: ["The Cherry Trees", "blossom", "blossoms", (D) => {
+    sky(D, "rose");
+    clouds(D, [[300, 150, 60], [720, 130, 70]]);
+    // the Jefferson Memorial, "like a lit cup turned upside down"
+    D.shape("dome", curve([[412, 246, 1], [424, 206], [462, 176], [500, 168], [538, 176], [576, 206], [588, 246, 1]]), null, { shade: "r", deep: 20 }).line(curve([[418, 226], [500, 214], [582, 226]], false), 0.9);
+    D.shape("memorial", box(392, 244, 216, 18), null, { shade: "b", deep: 5 }).shape("glow", box(404, 262, 192, 58), "gamboge", { shade: "none" });
+    for (const x of lin(410, 590, 10)) D.shape("memorial", box(x - 5, 262, 10, 58), null, { shade: "r", deep: 3 });
+    D.shape("memorial", poly([[456, 262], [500, 232], [544, 262]]), null, { shade: "none" });
+    for (const [y, w] of [[320, 226], [328, 250], [336, 276]]) D.shape("memorial", box(500 - w / 2, y, w, 9), null, { shade: "none", w: 1.1 });
+    const r = chance(29);
+    D.shape("bank", box(-10, 338, 1020, 12), "green", { shade: "none" });
+    for (const x of [...lin(150, 380, 8), ...lin(622, 850, 8)]) {
+      D.line(poly([[x, 344], [x, 322]], false), 2.6);
+      cherry(D, x, 306 + r() * 8, 27, r);
+    }
+    D.shape("water", box(-10, 350, 1020, 160), "blue", { shade: "none" });
+    for (const x of [...lin(150, 380, 8), ...lin(622, 850, 8)]) D.shape("reflections", puffs(x, 373, 25, 14, 8, r), "rose", { shade: "none", w: 0.7, tone: 5 }); // two of everything
+    D.shape("reflections", curve([[422, 352, 1], [430, 386], [470, 408], [500, 412], [530, 408], [570, 386], [578, 352, 1]]), "rose", { shade: "none", w: 0.7, tone: 5 });
+    for (let i = 0; i < 26; i++) {
+      const x = r() * 950, y = 362 + r() * 70;
+      D.line(curve([[x, y], [x + 12, y - 3], [x + 26, y]], false), 0.9, { ink: "#f7f0dd" });
+    }
+    D.shape("path", curve([[-10, 510, 1], [-10, 446, 1], [250, 434], [520, 446], [780, 436], [1010, 444, 1], [1010, 510, 1]]), "stone", { shade: "none" });
+    for (const y of [464, 486]) D.line(curve([[0, y], [300, y - 8], [700, y + 2], [1000, y - 4]], false), 0.8);
+    for (let i = 0; i < 40; i++) D.shape("fallen", oval(r() * 990, 454 + r() * 50, 4, 2), "rose", { shade: "none", w: 0.7 });
+    // one that leans out over the water
+    D.shape("trunks", curve([[236, 470, 1], [262, 400], [250, 330], [296, 262, 1], [308, 268, 1], [282, 334], [292, 400], [288, 470, 1]]), "sepia", { shade: "l", deep: 9 });
+    for (const [x, y, k] of [[300, 232, 62], [226, 262, 48], [364, 250, 42]]) cherry(D, x, y, k, r);
+    D.shape("trunks", curve([[742, 472, 1], [748, 396], [766, 330], [734, 268, 1], [746, 262, 1], [790, 322], [784, 400], [796, 472, 1]]), "sepia", { shade: "r", deep: 9 });
+    for (const [x, y, k] of [[734, 234, 60], [806, 256, 50], [672, 256, 38]]) cherry(D, x, y, k, r);
   }],
 };
 function shipFar() {

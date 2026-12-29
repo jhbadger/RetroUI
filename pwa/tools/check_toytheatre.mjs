@@ -19,7 +19,7 @@ for (const [part, kinds] of Object.entries(KINDS)) for (const k of kinds) for (c
 for (const t of Object.keys(THINGS)) ok(good(figure(readLook("thing " + t))), t);
 for (const s of Object.keys(SCENES)) ok(["back", "wing", "border"].every((k) => good(scene(s)[k]) || (k === "border" && scene(s)[k].items.length)), s);
 ok(good(theatreFront()) && good(tableauCurtain()), "the front");
-for (const text of ["hat plume black, plume crimson, beard full, coat jacket #123456, legs boots straw, prop pistol, stout, scowling", "small, coat bodice rose, legs skirt gold, cape wings sky", "thing dragon crimson"]) {
+for (const text of ["hat plume black, plume crimson, beard full, coat jacket #123456, legs boots straw, prop pistol, stout, scowling", "ears cat black, ear2 crimson, lock streaked, tail cat, tip plain, glasses double, soft, prop ring", "small, coat bodice rose, legs skirt gold, cape wings sky", "thing dragon crimson"]) {
   const oops = [], a = readLook(text, oops);
   ok(!oops.length && JSON.stringify(readLook(writeLook(a))) === JSON.stringify(a), `“${text}” is written as it is read`);
 }
@@ -43,7 +43,7 @@ for (const p of [...PLAYS, { text: BLANK, id: "blank" }]) {
     const jump = stageAt(play, i + 1), sum = (s) => JSON.stringify([s.scene, s.light, s.music, s.weather, s.curtain, Object.entries(s.actors).filter(([, a]) => !a.gone).map(([k, a]) => [k, a.x, a.y, a.pose, a.dress, !!a.fallen]).sort()]);
     ok(sum(jump) === sum(st), `${p.id}, cue ${i + 1}: the same by turning to the page`);
   });
-  ok(st.curtain && now < 420, `${p.id}: the curtain falls, after ${Math.round(now)} s`);
+  ok(st.curtain && now < 780, `${p.id}: the curtain falls, after ${Math.round(now)} s`);
   for (const a of Object.values(st.actors)) ok(!where(a, now + 9).moving, `${p.id}: all is still`);
   if (p.group) for (const [who, pose, , , dress = ""] of p.group) ok(play.cast.get(who)?.looks[dress] && POSES[pose], `${p.id}: ${who} is on the bill`);
   const again = read(withPaint(withTitle(p.text, "Another"), { Table: { cloth: "foil:gold", top: null }, "scene:mill": { sky: "#aabbcc" } }, false));
@@ -53,7 +53,7 @@ for (const p of [...PLAYS, { text: BLANK, id: "blank" }]) {
 // ---- everything that can be done on the stage can be written, and read again
 const head = "Title: T\nCharacter: Ann | legs skirt\nDress: Ann, ball dress | legs gown\nCharacter: Ann Boleyn | legs gown\nCharacter: Bob | coat coat\nCharacter: Table | thing table\n\nScene: forest\n[Ann at 40; Bob at 60; Ann Boleyn at 80]\n";
 const acts = [{ do: "enter", who: "Table", side: "left", to: 33 }, { do: "enter", who: "Table", side: "trap", to: 50 }, { do: "enter", who: "Table", side: "above", to: 72 }, { do: "place", who: "Table", to: 7 }, { do: "exit", who: "Bob", side: "left" }, { do: "exit", who: "Bob", side: "trap" }, { do: "exit", who: "Bob", side: "above" }, { do: "go", who: "Ann Boleyn", to: 12 }, { do: "face", who: "Ann", to: 0 }, { do: "face", who: "Ann", to: -1 }, { do: "fall", who: "Bob", down: true }, { do: "fall", who: "Bob", down: false },
-  { do: "row", who: "Bob", row: 0 }, { do: "row", who: "Bob", row: 2 }, { do: "dress", who: "Ann", label: "ball dress" }, { do: "dress", who: "Ann", label: "" }, { do: "fight", who: ["Ann", "Bob"] }, { do: "curtain", down: true }, { do: "curtain", down: false }, { do: "weather", name: "rain" }, { do: "weather", name: null }, { do: "music", name: null }, { do: "wait", secs: 2 },
+  { do: "row", who: "Bob", row: 0 }, { do: "row", who: "Bob", row: 2 }, { do: "dress", who: "Ann", label: "ball dress" }, { do: "dress", who: "Ann", label: "" }, { do: "fight", who: ["Ann", "Bob"] }, { do: "curtain", down: true }, { do: "curtain", down: false }, { do: "weather", name: "rain" },{ do: "weather", name: "petals" }, { do: "weather", name: null }, { do: "music", name: null }, { do: "wait", secs: 2 },
   ...POSE_NAMES.map((pose) => ({ do: "pose", who: "Ann", pose })), ...Object.keys(EFFECTS).map((name) => ({ do: "effect", name })), ...Object.keys(SOUNDS).map((name) => ({ do: "sound", name })), ...Object.keys(TUNES).map((name) => ({ do: "music", name })), ...Object.keys(LIGHTS).map((name) => ({ do: "light", name }))];
 for (const a of acts) {
   const play = read(insertAfter(head, 9, `[${say(a)}]`)), got = play.cues.at(-1).acts?.[0];

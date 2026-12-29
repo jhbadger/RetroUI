@@ -112,6 +112,8 @@ const NOISES = {
   roar: () => { const n = rumble(0.25); return make(1.5, (t) => (Math.sin(6.283 * (85 - 22 * t) * t + 5 * n()) * 0.6 + n() * 0.7) * Math.min(1, t * 7, (1.5 - t) * 3)); },
   applause: () => { const claps = [...Array(340)].map(() => Math.random() ** 1.3 * 4); claps.sort((a, b) => a - b); const out = make(4.3, () => 0); for (const at of claps) { const s = Math.floor(at * RATE), k = 0.12 + Math.random() * 0.22; for (let i = 0; i < 420 && s + i < out.length; i++) out[s + i] += (Math.random() * 2 - 1) * k * Math.exp(-i / 95); } return out; },
   scream: () => make(0.9, (t) => { const f = 900 + 500 * Math.min(1, t * 4) - 350 * t; return (Math.sin(6.283 * f * t + Math.sin(t * 44) * 0.9) * 0.35 + Math.sin(6.283 * 2 * f * t) * 0.1) * Math.min(1, t * 18, (0.9 - t) * 5); }),
+  purr: () => { const n = rumble(0.12); return make(3.6, (t) => { const b = 0.5 + 0.5 * Math.sin(6.283 * 25 * t), slow = 0.7 + 0.3 * Math.sin(6.283 * 0.55 * t); return (n() * 2.6 * b * b + Math.sin(6.283 * 50 * t) * 0.3 * b + Math.sin(6.283 * 100 * t) * 0.14 * b) * slow * Math.min(1, t * 2.5, (3.6 - t) * 1.6); }); }, // (twenty-five to the second)
+  train: () => { const n = rumble(0.1), m = rumble(0.45); return make(4, (t) => { const near = Math.exp(-(((t - 2) / 1.1) ** 2)), clack = [0, 0.13].reduce((s, d) => s + Math.exp(-34 * ((t + d) % 0.62)), 0); return (n() * 3 + m() * 0.9 * clack + Math.sin(6.283 * 62 * t) * 0.12) * near; }); },
   brush: () => { const n = rumble(0.6); return make(0.16, (t) => n() * 0.4 * Math.min(1, t * 40, (0.16 - t) * 14)); },
 };
 const kept = new Map();

@@ -6,7 +6,8 @@ import { SCENES } from "./scenery.js";
 
 export const LIGHTS = { day: "Day", dawn: "Dawn", dusk: "Dusk", night: "Night", dark: "Dark", candle: "Candle-light" };
 export const EFFECTS = { "red fire": "Red Fire", "blue fire": "Blue Fire", "green fire": "Green Fire", lightning: "Lightning", explosion: "Explosion", smoke: "Smoke", stars: "Stars" };
-export const SOUNDS = { thunder: "Thunder", shot: "Pistol Shot", clash: "Clash of Swords", bell: "Bell", knock: "Knocking", splash: "Splash", horn: "Horn", roar: "Roar", clock: "Clock Strikes Twelve", applause: "Applause", scream: "Scream" };
+export const SOUNDS = { thunder: "Thunder", shot: "Pistol Shot", clash: "Clash of Swords", bell: "Bell", knock: "Knocking", splash: "Splash", horn: "Horn", roar: "Roar", clock: "Clock Strikes Twelve", applause: "Applause", scream: "Scream", purr: "Purr", train: "Train" };
+export const WEATHER = { rain: "Rain", snow: "Snow", petals: "Petals" };
 export const TUNES = { overture: "Overture", hurry: "Hurry", mystery: "Mysterious", sad: "Sad", march: "March", waltz: "Waltz", hornpipe: "Hornpipe", triumph: "Triumph" };
 export const PLACES = { "far left": 12, left: 28, centre: 50, center: 50, middle: 50, right: 72, "far right": 88 };
 const titled = (s) => s.toLowerCase().replace(/^the /, "");
@@ -89,8 +90,8 @@ function direction(s, play, bad) {
   if (low in EFFECTS) return { do: "effect", name: low };
   const heard = soundWord(low);
   if (heard) return { do: "sound", name: heard };
-  if (low === "rain" || low === "snow") return { do: "weather", name: low };
-  if (/^(rain|snow) stops$/.test(low)) return { do: "weather", name: null };
+  if (low in WEATHER) return { do: "weather", name: low };
+  if (/^(rain|snow|petals) stops?$/.test(low)) return { do: "weather", name: null };
   if (low === "music stops") return { do: "music", name: null };
   if (/^curtain( falls)?$/.test(low)) return { do: "curtain", down: true };
   if (/^curtain rises$/.test(low)) return { do: "curtain", down: false };

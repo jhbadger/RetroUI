@@ -263,15 +263,20 @@ function weather(g, kind, now) {
   const r = chance(99);
   g.save();
   g.strokeStyle = "#e8f0ff";
-  g.fillStyle = "#ffffff";
+  g.fillStyle = kind === "petals" ? "#ffd9de" : "#ffffff";
   g.lineWidth = 1.5;
   g.globalAlpha = kind === "rain" ? 0.55 : 0.95;
   g.beginPath();
   for (let i = 0; i < 130; i++) {
-    const a = r() * 1100, b = r() * 600, v = kind === "rain" ? 760 + r() * 260 : 52 + r() * 34, y = ((b + now * v) % 600) - 20, x = a - (kind === "rain" ? (y * 0.22) : 0) + (kind === "snow" ? Math.sin(now * 1.3 + i) * 16 : 0);
+    const a = r() * 1100, b = r() * 600, v = kind === "rain" ? 760 + r() * 260 : 52 + r() * 34, y = ((b + now * v) % 600) - 20, x = a - (kind === "rain" ? (y * 0.22) : 0) + (kind === "rain" ? 0 : Math.sin(now * 1.3 + i) * (kind === "snow" ? 16 : 30));
     if (kind === "rain") {
       g.moveTo(x, y);
       g.lineTo(x - 5, y + 23);
+    } else if (kind === "petals") { // turning over and over
+      const turn = now * (0.8 + (i % 5) * 0.3) + i, w = 5 * Math.abs(Math.cos(turn)) + 1.2;
+      if (i % 3) continue;
+      g.moveTo(x + w, y);
+      g.ellipse(x, y, w, 3.6, turn * 0.4, 0, 7);
     } else {
       g.moveTo(x + 4, y);
       g.arc(x, y, 1.6 + (i % 4), 0, 7);

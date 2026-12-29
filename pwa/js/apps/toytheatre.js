@@ -11,7 +11,7 @@ import { dpr } from "../tkcanvas.js";
 import { Choice, helpWindow } from "./common.js";
 import { KINDS, POSES, POSE_NAMES, THINGS, figure, readLook, writeLook } from "./toytheatre/figures.js";
 import { FOILS, PAINTS, PAPER, mix, print } from "./toytheatre/ink.js";
-import { EFFECTS, LIGHTS, SOUNDS, TUNES, apply, empty, insertAfter, paintName, perform, read, say, stageAt, where, withPaint, withTitle } from "./toytheatre/play.js";
+import { EFFECTS, LIGHTS, SOUNDS, TUNES, WEATHER, apply, empty, insertAfter, paintName, perform, read, say, stageAt, where, withPaint, withTitle } from "./toytheatre/play.js";
 import { HOUSE, Prints, burning, drawHouse } from "./toytheatre/house.js";
 import { SCENES } from "./toytheatre/scenery.js";
 import { BLANK, PLAYS, SHOPMAN } from "./toytheatre/plays.js";
@@ -71,11 +71,11 @@ And for the theatre:
     [Music: ${Object.keys(TUNES).join(" / ")}]  [Music stops]
     [${Object.values(EFFECTS).join("]  [")}]
     [${Object.values(SOUNDS).join("]  [")}]
-    [Rain]  [Snow]  [Rain stops]  [Wait 2]  [Curtain]  [Curtain rises]
+    [Rain]  [Snow]  [Petals]  [Rain stops]  [Wait 2]  [Curtain]  [Curtain rises]
 
 What to wear, separated by commas, each with a colour or two if you like:
 ${Object.entries(KINDS).map(([k, v]) => `    ${k}: ${v.filter((x) => x !== "none").join(", ")}`).join("\n")}
-    also skin, plume, trim, boots, with a colour; small, tall, giant, stout, scowling
+    also skin, plume, trim, boots, ear2 (the far ear), streak, tip (of the tail), with a colour; small, tall, giant, stout, soft (a softer face), scowling
     or a thing in place of a person: ${Object.keys(THINGS).map((t) => "thing " + t).join(", ")}
 Colours: ${Object.keys(PAINTS).join(", ")}; the tinsels ${Object.keys(FOILS).join(", ")}; plain; or #aa3344.`;
 
@@ -316,7 +316,7 @@ export default async function toytheatre(app, file) {
           look[part] = v;
           soon(model);
         }), colors(part));
-        for (const part of ["plume", "trim", "boots", "skin"]) rows.push(Label(part[0].toUpperCase() + part.slice(1)), h("span"), colors(part));
+        for (const part of ["plume", "trim", "boots", "skin", "ear2", "streak", "tip"]) rows.push(Label({ ear2: "Far ear", tip: "Tail tip" }[part] || part[0].toUpperCase() + part.slice(1)), h("span"), colors(part));
         const flag = (text, get, set) => Check(text, get, (v) => {
           set(v);
           soon(model);
@@ -324,7 +324,7 @@ export default async function toytheatre(app, file) {
         rows.push(Label("Size"), Choice([[0.78, "small"], [1, "usual"], [1.08, "tall"], [1.45, "giant"]], look.size, (v) => {
           look.size = v;
           soon(model);
-        }), h("div.row", flag("Stout", look.stout > 1, (v) => (look.stout = v ? 1.28 : 1)), flag("Scowling", look.scowl, (v) => (look.scowl = v))));
+        }), h("div.row", flag("Stout", look.stout > 1, (v) => (look.stout = v ? 1.28 : 1)), flag("Scowling", look.scowl, (v) => (look.scowl = v)), flag("Soft", !!look.soft, (v) => (look.soft = v))));
       }
       form.replaceChildren(...rows);
     };
@@ -338,6 +338,8 @@ export default async function toytheatre(app, file) {
     const any = (list) => list[Math.floor(Math.random() * list.length)];
     const lucky = Button("Surprise Me", () => {
       for (const [part, kinds] of Object.entries(KINDS)) look[part] = any(kinds);
+      look.ears = look.tail = Math.random() < 0.2 ? "cat" : "none";
+      if (look.ears === "none") look.lock = "none";
       if (["skirt", "gown"].includes(look.legs)) Object.assign(look, { beard: "none", coat: "bodice" });
       for (const part of ["hat", "plume", "hair", "coat", "sash", "legs", "cape", "trim"]) chosen[part] = any(part === "hair" ? ["umber", "black", "gamboge", "grey", "vermilion"] : Object.keys(PAINTS));
       look.scowl = Math.random() < 0.4;
@@ -623,7 +625,7 @@ export default async function toytheatre(app, file) {
       { label: "Sounds", menu: Object.entries(SOUNDS).map(([k, label]) => ({ label, command: () => act({ do: "sound", name: k }) })) },
       { label: "Music", menu: [...Object.entries(TUNES).map(([k, label]) => ({ label, radio: tune, value: k, command: () => act({ do: "music", name: k }) })), "-", { label: "Silence", radio: tune, value: "", command: () => act({ do: "music", name: null }) }] },
       { label: "Light", menu: Object.entries(LIGHTS).map(([k, label]) => ({ label, radio: light, value: k, command: () => act({ do: "light", name: k }) })) },
-      { label: "Weather", menu: [["rain", "Rain"], ["snow", "Snow"], [null, "Fine"]].map(([k, label]) => ({ label, check: st.weather === k, command: () => act({ do: "weather", name: k }) })) }, "-",
+      { label: "Weather", menu: [...Object.entries(WEATHER), [null, "Fine"]].map(([k, label]) => ({ label, check: st.weather === k, command: () => act({ do: "weather", name: k }) })) }, "-",
       { label: st.curtain ? "Curtain Up" : "Curtain Down", command: () => act({ do: "curtain", down: !st.curtain }) }];
   };
 

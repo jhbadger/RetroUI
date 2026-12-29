@@ -161,8 +161,8 @@ it, visitors keep the old files.  (`serve.py` does this by itself.)
   fight for you and grow up.  Tap where to go or use the keys; How to Play, in its Game menu, has
   them all.  The game is kept as you go, and you have one life.
 * Toy Theatre has no Python twin.  It is the paper theatre of the 1800s that Robert Louis Stevenson wrote
-  of in "A Penny Plain and Twopence Coloured".  Its shop has four plays, among them The Miller and His Men
-  with the explosion of the mill; take one plain and colour its sheets yourself, with paints, a saucer to
+  of in "A Penny Plain and Twopence Coloured".  Its shop has five plays, among them The Miller and His Men
+  with the explosion of the mill, and Snow Depth at Twinbrook, abridged from the novel; take one plain and colour its sheets yourself, with paints, a saucer to
   mix them in and tinsel, or take it coloured.  The theatre performs it with music, red fire and thunder, and
   the browser's voices if you like, or you give the cues, drag the actors along their wires and speak for them.
   Write It Down puts what you do on the stage into the play's book, which is plain text (How to Use the
