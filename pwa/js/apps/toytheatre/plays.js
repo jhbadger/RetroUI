@@ -1344,6 +1344,273 @@ CAPTAIN FLINT: Pieces of eight! Pieces of eight!
 [Wait 2]
 [Curtain]
 ` },
+  { id: "yellow", scene: "carcosa", group: [["Camilla", "plead", 14], ["Cassilda", "declaim", 32, 1, "masque"], ["The King in Yellow", "stand", 56], ["Stranger", "stand", 84, -1]], text: `Title: The King in Yellow
+About: In two acts, and forbidden in Paris. From the fragments in Robert W. Chambers's book of 1895.
+
+Character: Cassilda (Queen of Hastur) | hat crown grey, trim sky, hair long grey, collar ruff plain, coat bodice purple, legs gown purple, cape cape blue
+Dress: Cassilda, masque | hat crown grey, trim sky, hair long grey, collar ruff plain, coat bodice purple, legs gown purple, cape cape blue, mask domino black
+Dress: Cassilda, pale | hat crown grey, trim sky, hair long grey, collar ruff plain, coat bodice purple, legs gown purple, cape cape blue, mask pallid
+Character: Camilla (her daughter) | hair ringlets umber, trim plain, coat bodice rose, legs gown rose
+Dress: Camilla, masque | hair ringlets umber, trim plain, coat bodice rose, legs gown rose, cape wings plain, mask domino crimson
+Dress: Camilla, winged | hair ringlets umber, trim plain, coat bodice rose, legs gown rose, cape wings plain
+Character: Uoht (her elder son) | hat plume black, plume crimson, hair short black, beard moustache black, collar falling, trim grey, coat doublet crimson, legs hose black, boots black, cape cape black, prop sword, scowling
+Dress: Uoht, masque | hat plume black, plume crimson, hair short black, beard moustache black, collar falling, trim grey, coat doublet crimson, legs hose black, boots black, cape cape black, mask domino black
+Dress: Uoht, pale | hat plume black, plume crimson, hair short black, collar falling, trim grey, coat doublet crimson, legs hose black, boots black, cape cape black, prop sword, mask pallid
+Dress: Uoht, clasp | hat plume black, plume crimson, hair short black, collar falling, trim grey, coat doublet crimson, legs hose black, boots black, cape cape black, prop clasp, mask pallid
+Dress: Uoht, crowned | hat crown gamboge, hair short black, collar falling, trim gamboge, coat doublet crimson, legs hose black, boots black, cape cape gamboge, prop sword, mask pallid
+Character: Thale (her younger son) | hair long umber, collar falling, trim plain, coat doublet green, legs hose stone, prop spyglass, soft
+Dress: Thale, masque | hair long umber, collar falling, trim plain, coat doublet green, legs hose stone, mask domino black, soft
+Dress: Thale, plain face | hair long umber, collar falling, trim plain, coat doublet green, legs hose stone, soft
+Dress: Thale, pale | hair long umber, collar falling, trim plain, coat doublet green, legs hose stone, prop sword, mask pallid, soft
+Character: Child (her grandchild) | hair short umber, collar falling, trim plain, coat tunic sky, legs hose plain, prop paints, small, soft
+Dress: Child, clasp | hair short umber, collar falling, trim plain, coat tunic sky, legs hose plain, prop clasp, small, soft
+Dress: Child, pale | hair short umber, collar falling, trim plain, coat tunic sky, legs hose plain, mask pallid, small, soft
+Dress: Child, new paints | hair short umber, collar falling, trim plain, coat tunic sky, legs hose plain, prop newpaints, small, soft
+Character: Naotalba (the High Priest) | hat hood sepia, beard long plain, trim plain, coat robe sepia, prop book bottle
+Dress: Naotalba, masque | hat hood sepia, beard long plain, trim plain, coat robe sepia, mask domino grey
+Dress: Naotalba, pale | hat hood gamboge, trim gamboge, coat robe sepia, cape cape gamboge, prop staff, mask pallid
+Character: Stranger | hat hood stone, hair long plain, trim stone, coat robe plain, cape cape stone, skin plain, mask pallid
+Character: Watchman (who drives the carriage) | hat round black, trim black, hair bald plain, collar kerchief plain, coat coat black, legs trousers black, boots black, skin plain, prop staff, stout
+Character: The King in Yellow | thing king, giant
+Character: Tea | thing tea
+Character: Carriage | thing hearse
+
+Scene: hastur, Act 1, 1. The terrace at Hastur, by the Lake of Hali
+[Light: day; Music: tea; Tea at 50; Cassilda at 62; Camilla at 38; Uoht at 76; Thale at 18]
+[Cassilda faces left; Uoht faces left; Thale faces right]
+CAMILLA: It is a fine afternoon.
+CASSILDA: It is always a fine afternoon. Will you have a cup of tea?
+CAMILLA: Is there cake?
+CASSILDA: There is always cake. Uoht, sit down. You make the spoons rattle.
+UOHT: I've had a letter from Alar, mother. They are very sorry, but they can't attack us this week. Their general has a cold.
+CASSILDA: Poor man. Send him a jar of the quince.
+UOHT: We have been at war with Alar for ninety years, and nobody has been hurt since grandfather fell off his horse! When I am king...
+CASSILDA: If, my dear. Your father only went to look at the lake.
+UOHT: He went in the spring! Must we go on pouring out his tea?
+CASSILDA: He'll want it hot.
+[Thale declaiming]
+THALE: Mother, there are towers on the other side of the lake.
+CASSILDA: Hali has no other side, Thale.
+THALE: They weren't there at breakfast. They stand behind the moon.
+CAMILLA: Behind it? Then how can you see them?
+THALE: That is what I've been wondering.
+[Thale at ease; Child enters left to 28]
+CHILD: I've painted the lake. But there's no yellow in my box.
+CASSILDA: There is never any yellow, my love. The shops don't keep it.
+CHILD: Why don't they?
+[Naotalba enters right to 90]
+NAOTALBA: Nobody asks for it, Highness. There was a reason. I had it here, but there's a hole in the page.
+CASSILDA: Naotalba! Have you looked up the succession?
+NAOTALBA: I have, madam. All the kings, from Aldones your husband back to the first of them. It's quite in order, except for the name of the city.
+CASSILDA: The city is called Hastur.
+NAOTALBA: Yes, madam. It is called Hastur now.
+[Child in clasp; Child declaiming; Music stops]
+CHILD: I found this on the shore.
+CAMILLA: How pretty! Black onyx. And what is that on it, a letter?
+NAOTALBA: It's in no alphabet of mine.
+CHILD: A man asked me if I had found it. So I looked, and I had.
+CASSILDA: What man?
+CHILD: The soft one, who drives the carriage.
+CASSILDA: Throw it into the lake.
+CHILD: I did. Twice.
+[Uoht goes to 45; Uoht comes forward]
+UOHT: Give it to me. I'll see that it's got rid of.
+[Child in 1st dress; Child at ease; Music: hali; Light: dusk]
+CASSILDA: Tonight we'll have the masque. And at midnight, when we unmask, I shall say who is to come after me. Wear something cheerful.
+[Cassilda and Naotalba exit right; Uoht exits right; Child exits left]
+CAMILLA: There go the suns, both together. How long the shadows are! And nobody has moved.
+THALE: They aren't our shadows, Camilla. They're only what we have been thinking.
+[Camilla and Thale exit left]
+[Wait 1]
+
+Scene: masque, Act 1, 2. The masque in the palace
+[Light: candle; Music: pallid; Cassilda in masque; Camilla in masque; Uoht in masque; Thale in masque; Naotalba in masque]
+[Cassilda at 58; Camilla enters left to 30; Thale enters left to 42; Uoht enters right to 74; Naotalba enters right to 88]
+CAMILLA: Guess who I am!
+THALE: You're Camilla.
+CAMILLA: Oh, you looked.
+UOHT: Mother, I should like it to be known that I don't mind which of us you name, so long as it is me.
+CASSILDA: At midnight, dear.
+CAMILLA: Sing something, mother. Sing the one about the city.
+CASSILDA: I can't think where I learnt it. I've never been to Carcosa. Nobody has.
+[Music: cassilda; Light: night; Cassilda goes to 50; Cassilda comes forward]
+[Cassilda declaiming]
+CASSILDA (sings): Along the shore the cloud waves break, The twin suns sink behind the lake, The shadows lengthen In Carcosa.
+CASSILDA (sings): Strange is the night where black stars rise, And strange moons circle through the skies, But stranger still is Lost Carcosa.
+[Stranger enters left to 12]
+CASSILDA (sings): Songs that the Hyades shall sing, Where flap the tatters of the King, Must die unheard in Dim Carcosa.
+CASSILDA (sings): Song of my soul, my voice is dead; Die thou, unsung, as tears unshed Shall dry and die in Lost Carcosa.
+[Cassilda at ease; Music: pallid; Light: candle]
+NAOTALBA: Madam, I have counted the masks. There is one more than there are people.
+[Uoht goes to 26]
+UOHT: You, sir! Who let you in?
+STRANGER: The door. It knew me.
+CASSILDA: You're very welcome, whoever you are. Have you come far?
+STRANGER: I haven't come at all. I was here before the lamps were lit.
+THALE: Is it you who lives in the towers?
+STRANGER: Can you see them? Then it's later than I thought.
+[Music stops; Sound: clock]
+[Wait 3]
+CASSILDA: Midnight! Masks off, everybody!
+[Cassilda in 1st dress; Camilla in winged; Uoht in 1st dress; Thale in plain face; Naotalba in 1st dress; Uoht goes to 74; Camilla goes to 26]
+CAMILLA: You, sir, should unmask.
+STRANGER: Indeed?
+CASSILDA: Indeed it's time. We all have laid aside disguise but you.
+STRANGER: I wear no mask.
+CAMILLA (aside to Cassilda): No mask? No mask!
+[Music: hali; Camilla goes to 20; Camilla declaiming]
+CASSILDA: Camilla, don't touch him.
+CAMILLA: I only want to see how it's fastened.
+[Music stops; Lightning; Sound: scream; Light: dark; Camilla falls]
+[Wait 1]
+
+Scene: streets, The same hour. The dim streets of Carcosa
+[Light: night]
+[Wait 2]
+CAMILLA (off stage): There is no one in it!
+[Wait 1]
+CAMILLA (off stage): No one in it!
+[Wait 2]
+CAMILLA (off stage): No one.
+[Sound: bell]
+[Curtain]
+[Wait 2]
+
+Scene: carcosa, Act 2, 1. The terrace
+[Light: day; Tea at 50; Cassilda in pale; Cassilda at 62; Camilla in 1st dress; Camilla at 38; Uoht in pale; Uoht at 76; Thale in pale; Thale at 18; Stranger at 90]
+[Cassilda faces left; Uoht faces left; Stranger faces left; Thale faces right]
+[Wait 2]
+CAMILLA: It is a fine afternoon.
+CASSILDA: It is the same afternoon.
+[Wait 2; Music: hali]
+CASSILDA: Will you have a cup of tea?
+THALE: Mother, the lake has stopped. And the towers have come over to this side.
+STRANGER: No. It was you who came.
+CAMILLA: Mother, do take that thing off. The masque is over.
+CASSILDA: I took it off at midnight, dear. You saw me.
+CAMILLA: Then turn away. I can't look at it.
+[Cassilda faces right]
+CASSILDA: There. I've turned my back to you.
+CAMILLA: It's your face again. It is the same side!
+[Child in pale; Child enters left to 28]
+CHILD: We've all only got one side. I looked.
+[Camilla comes forward; Camilla faces right]
+CAMILLA: What have you done to us?
+STRANGER: Nothing. I am only what everybody in this city knew, at the last. You put me out of doors, and you said that it was a fine afternoon.
+STRANGER: You were living people, in a city by a lake. There was a King who had no city. He had only a robe, and the robe was torn. So he laid it over you, and then he had one.
+THALE: And we?
+STRANGER: He had you drawn. Very carefully, from the side.
+CAMILLA: When was this?
+STRANGER: What time is it now?
+CASSILDA: It's tea-time.
+STRANGER: Then it was just now.
+CAMILLA: And our city? What was it called?
+STRANGER: It had my name. I'll tell it to you, if you ask me again.
+[Cassilda faces left; Wait 1]
+CASSILDA: I think not. Camilla, give the gentleman some cake.
+[Uoht defying]
+UOHT: I don't care whose city it is! Somebody has got to be king of it.
+[Uoht exits right; Thale goes to 60]
+THALE: Uoht! It's dark that way!
+[Thale exits right; Child goes to 34; Child comes forward]
+CHILD: Grandmother, there are people down there, past the lamps. They've been there all the time.
+CASSILDA: Don't point, dear.
+[Wait 1]
+
+Scene: streets, Act 2, 2. The dim streets
+[Light: night; Music: mystery; Uoht in clasp; Naotalba in pale]
+[Uoht enters left to 34; Naotalba enters right to 62]
+NAOTALBA: Have you still got it, the thing you were to throw away?
+[Uoht declaiming]
+UOHT: I threw it away. It's here.
+NAOTALBA: Then put it on. He is a king whom emperors have served.
+UOHT: I am content to serve him. And I shall be king?
+NAOTALBA: You shall have a crown, my son. It isn't the same thing.
+[Uoht in crowned; Stars; Uoht at ease; Naotalba goes to 82; Naotalba goes back]
+[Thale enters left to 34; Uoht goes to 56]
+THALE: Uoht, come home!
+[Uoht faces left]
+UOHT: I am home. Draw!
+THALE: We've done this before, you know.
+UOHT: Have we? Which of us won?
+THALE: You did. You're always so sorry afterwards.
+[Music: hurry; Uoht and Thale fight; Sound: clash]
+[Music stops; Thale falls]
+UOHT: Thale? Get up. You've always got up before.
+[Uoht at ease; Naotalba exits right]
+[Sound: horn; Music: yellow; Watchman enters right to 70]
+WATCHMAN: Have you found the Yellow Sign?
+UOHT: Yes.
+WATCHMAN: Then here's your carriage, your Majesty.
+[Carriage enters right to 86]
+UOHT: It has black feathers on it.
+WATCHMAN: It's the only one we have.
+[Uoht goes to 84]
+[Uoht and Carriage exit right]
+[Music: hali; Cassilda in pale; Cassilda enters left to 46; Camilla enters left to 14]
+CASSILDA: Thale, don't lie in the street. You'll be late for tea.
+CAMILLA: Mother, he's dead.
+CASSILDA: Yes, dear. He'll want it hot.
+WATCHMAN: Have you found the Yellow Sign?
+CASSILDA: I know that voice. Aldones! You only went to look at the lake.
+WATCHMAN: I have looked at it.
+CAMILLA: Father, your hands! They're quite soft. You've been dead for months.
+WATCHMAN: Is it only months?
+[Music stops]
+WATCHMAN: He's asking for you. He has had the lamps lit.
+CASSILDA: I shan't go.
+WATCHMAN: You needn't walk, my dear. It comes down to you.
+
+Scene: court, Act 2, 3. The court of the King
+[Light: candle; Music: yellow; Naotalba in pale; Cassilda in pale; Child in pale; Cassilda at 34; Camilla at 20; Child at 10; Naotalba at 86; Stranger at 72]
+[Naotalba faces left; Stranger faces left]
+CAMILLA: It fell down on us like a curtain. Where is the street?
+STRANGER: Behind this one. They're all behind this one.
+NAOTALBA: Kneel! Kneel to the King!
+[Light: dark; Thunder; Smoke]
+[The King in Yellow enters by the trap to 54; Naotalba kneeling]
+[Light: candle; Child kneeling]
+[Wait 2]
+STRANGER: You said that they had forgotten me, King. But one of them has not.
+CAMILLA: I have it, almost. It's on the end of my tongue. We had a bell, and a market, and the lake had another side!
+[Stranger goes to 58]
+[Stranger sinks; Blue fire]
+NAOTALBA: The scolloped tatters of the King in Yellow must hide Yhtill forever.
+CAMILLA: Yhtill! That's it! That was the name of our...
+[Sound: bell]
+[Wait 2]
+CAMILLA: What was I saying?
+[The King in Yellow goes to 52; Cassilda faces right; Cassilda imploring]
+CASSILDA: Not upon us, oh King, not upon us!
+[Music stops]
+[Wait 2]
+THE KING IN YELLOW: Upon whom, then?
+[Wait 2]
+CAMILLA: Mother. Don't look at them.
+[Cassilda at ease; Cassilda goes to 30; Cassilda comes forward]
+CASSILDA: There are some people there in the dark, beyond the lamps. They've sat and watched us all the evening, and not one of them has said a word. Upon them.
+[Music: yellow; The King in Yellow comes forward; Light: dark]
+THE KING IN YELLOW: They will do.
+[Wait 3]
+
+Scene: hastur, Act 2, 4. The terrace at Hastur, by the Lake of Hali
+[Light: day; Music: again; Tea at 50; Cassilda in 1st dress; Cassilda at 62; Camilla in 1st dress; Camilla at 38; Uoht in 1st dress; Uoht at 76; Thale in 1st dress; Thale at 18]
+[Cassilda faces left; Uoht faces left; Thale faces right]
+CAMILLA: It is a fine afternoon.
+CASSILDA: It is always a fine afternoon. Will you have a cup of tea?
+CAMILLA: Is there cake?
+CASSILDA: There is always cake. Uoht, sit down. You make the spoons rattle.
+UOHT: I've had a letter from Alar, mother.
+THALE: Mother, there are people on the other side of the lamps.
+CASSILDA: I know, my dear. I've had cups put out for them.
+[Child in new paints; Child enters left to 28 declaiming]
+[Child comes forward]
+CHILD: I've painted the lake. And there's yellow in my box now.
+[Music stops; Light: dusk]
+CHILD (aside): Have you found it? It was on the sheet. You've had it in the house all this time.
+[Wait 2]
+[Curtain]
+` },
 ];
 
 export const BLANK = `Title: A New Play

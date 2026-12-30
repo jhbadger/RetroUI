@@ -1,5 +1,6 @@
 // The scenery: for every scene a backdrop (1000 by 500), one wing for the left side (200 by 560, and turned
 // round for the right), and a border to hang across the top (1000 by 100).  And the front of the theatre.
+import { tatter, yellowSign } from "./figures.js";
 import { Drawing, band, box, chance, curve, oval, poly, puffs } from "./ink.js";
 
 // ---- pieces the scenes are put together from -----------------------------------------------------------
@@ -259,6 +260,26 @@ function plane(D, x, y, k, seed = 1) {
 
 // ---- wings and borders -----------------------------------------------------------------------------
 const wings = {
+  marble(D) { // an end of the terrace: a pillar, and an urn that nobody waters
+    D.shape("shafts", box(-10, 40, 78, 480), null, { shade: "r", deep: 22 });
+    for (const x of [8, 26, 44]) D.line(poly([[x, 48], [x, 512]], false), 1);
+    D.shape("capitals", poly([[-10, -10], [96, -10], [90, 18], [72, 44], [-10, 44]]), "stone", { shade: "b", deep: 12 }).line(curve([[72, 40], [88, 34], [84, 20], [74, 26]], false), 1.6);
+    D.shape("bases", box(-10, 516, 96, 44), "stone", { shade: "b", deep: 10 });
+    D.shape("urns", curve([[92, 560, 1], [100, 548], [94, 540], [82, 512], [88, 486, 1], [144, 486, 1], [150, 512], [136, 540], [130, 548], [138, 560, 1]]), "sky", { shade: "r", deep: 12 }).shape("urns", box(82, 480, 68, 8), "sky", { shade: "none" });
+    for (const [a, b] of [[-22, -52], [-9, -78], [6, -62], [20, -44]]) D.line(curve([[116 + a * 0.3, 480], [116 + a * 0.7, 480 + b * 0.6], [116 + a * 1.4, 480 + b]], false), 1.4).line(curve([[116 + a * 0.6, 480 + b * 0.5], [110 + a * 1.2, 482 + b * 0.6]], false), 1.1);
+  },
+  leaning(D) { // a house in Carcosa
+    D.shape("houses", poly([[-10, 560], [-10, 30], [84, 58], [118, 560]]), "purple", { shade: "r", deep: 26, tone: 9 });
+    D.shape("roofs", poly([[-10, 70], [-10, -10], [30, -10], [104, 78]]), "black", { shade: "none" });
+    for (const [y, x] of [[120, 14], [250, 24], [380, 32]]) D.shape("windows", curve([[x, y + 78, 1], [x + 2, y + 18], [x + 22, y, 1], [x + 44, y + 20], [x + 46, y + 80, 1]]), "black", { shade: "none" }).line(poly([[x + 22, y], [x + 24, y + 79]], false), 1);
+    D.shape("doors", curve([[30, 560, 1], [30, 510], [54, 486, 1], [80, 512], [82, 560, 1]]), "black", { shade: "none" });
+    D.shape("fog", curve([[-10, 562, 1], [-10, 530, 1], [30, 518], [64, 534], [104, 522], [150, 540], [178, 562, 1]]), null, { shade: "none" });
+  },
+  rags(D) {
+    D.shape("dark", box(-10, -10, 92, 570), "black", { shade: "none" });
+    const r = chance(41);
+    for (const [x, y, w, h] of [[34, -8, 76, 420], [-14, -8, 74, 520], [78, -8, 52, 240], [6, 250, 60, 300]]) tatter(D, x, y, w, h, r);
+  },
   pine(D) {
     pine(D, 44, 560, 1.86, 2);
     const r = chance(9);
@@ -403,6 +424,15 @@ const wings = {
   },
 };
 const borders = {
+  swags(D) {
+    D.shape("hangings", curve([[-10, 0, 1], [1010, 0, 1], [1010, 34, 1], ...lin(1010, -10, 9).slice(1).flatMap((x) => [[x + 64, 86], [x, 34, 1]])]), "purple", { shade: "b", deep: 14 });
+    for (const x of lin(117, 882, 7)) D.shape("tassels", curve([[x - 6, 26, 1], [x + 6, 26, 1], [x + 9, 60, 1], [x, 66], [x - 9, 60, 1]]), "grey", { shade: "none" });
+    for (const x of lin(54, 946, 8)) D.line(curve([[x - 40, 22], [x, 52], [x + 40, 22]], false), 1).line(curve([[x - 46, 10], [x, 32], [x + 46, 10]], false), 0.8);
+  },
+  rags(D) {
+    const r = chance(73);
+    for (const x of lin(-20, 930, 13)) tatter(D, x, -8, 92, 74 + r() * 52, r);
+  },
   lanterns(D) { // across the street, for Christmas Eve
     for (const [a, b] of [[-20, 260], [240, 520], [500, 780], [760, 1020]]) {
       D.line(curve([[a, 6], [(a + b) / 2, 46], [b, 6]], false), 1.6);
@@ -1215,7 +1245,112 @@ export const SCENES = {
     D.shape("kettle", curve([[738, 436, 1], [806, 436, 1], [798, 460], [746, 460]]), "black", { shade: "none" }).shape("spring", oval(772, 436, 34, 7), "sky", { shade: "none" });
     for (let i = 0; i < 26; i++) { const x = r() * 980, y = 450 + r() * 50; D.line(poly([[x, y], [x + 6, y - 1]], false), 1); }
   }],
+  hastur: ["Hastur, by the Lake of Hali", "marble", "clouds", (D) => {
+    sky(D, "sky");
+    // "The twin suns sink behind the lake"
+    for (const [x, y, k] of [[430, 214, 38], [566, 190, 26]]) {
+      D.shape("halo", oval(x, y, k * 1.5), "rose", { shade: "none", w: 0.7 }).shape("suns", oval(x, y, k), null, { shade: "none" });
+      for (let i = 0; i < 24; i++) D.line(poly([[x + Math.cos(i * 0.2618) * k * 1.6, y + Math.sin(i * 0.2618) * k * 1.6], [x + Math.cos(i * 0.2618) * k * (i % 2 ? 1.9 : 2.3), y + Math.sin(i * 0.2618) * k * (i % 2 ? 1.9 : 2.3)]], false), 0.8);
+    }
+    clouds(D, [[170, 128, 110], [820, 116, 120], [690, 160, 60]], null, 12);
+    D.shape("lake", box(-5, 286, 1010, 140), "blue", { shade: "none" });
+    const r = chance(29);
+    for (let i = 0; i < 40; i++) { const x = r() * 960, y = 294 + r() * 40; D.line(curve([[x, y], [x + 12, y - 3], [x + 26, y]], false), 0.8); }
+    // "Along the shore the cloud waves break"
+    for (const [y, k, n] of [[352, 34, 17], [384, 46, 13]]) for (const x of lin(-10, 1010, n)) D.shape("cloudwaves", puffs(x + r() * 16, y + r() * 8, k * 1.25, k * 0.5, 9, r, 0.16), null, { shade: "b", deep: 8 }).line(curve([[x - k * 0.5, y + 2], [x - k * 0.1, y - k * 0.2], [x + k * 0.3, y + 1], [x, y + 5]], false), 1);
+    terrace(D, r);
+  }],
+  carcosa: ["Carcosa", "marble", "rags", (D) => {
+    sky(D, "stone");
+    // "I saw the towers of Carcosa behind the moon", and black stars
+    const r = chance(29);
+    towers(D, [[196, 250, 30], [262, 178, 38], [330, 216, 30], [408, 118, 44], [486, 66, 50], [566, 130, 42], [640, 190, 34], [716, 150, 38], [794, 236, 30]], 330, "purple");
+    D.shape("moon", oval(520, 196, 92), null, { shade: "l", deep: 26 });
+    for (const [x, y, k] of [[486, 170, 13], [548, 226, 17], [560, 150, 8], [500, 240, 7]]) D.line(oval(x, y, k, k * 0.8), 0.8);
+    for (const [x, y, k] of [[96, 96, 11], [168, 168, 8], [300, 84, 12], [386, 60, 8], [660, 74, 12], [762, 88, 8], [850, 136, 12], [930, 74, 9], [910, 210, 7], [70, 230, 8]]) blackStar(D, x, y, k);
+    // "the lake of Hali, thin and blank, without a ripple or wind to stir it"
+    D.shape("lake", box(-5, 316, 1010, 110), null, { shade: "none" });
+    D.line(poly([[0, 316], [1000, 316]], false), 1.6);
+    for (const [x, w] of [[486, 40], [408, 34], [566, 34], [262, 26], [716, 26]]) D.line(poly([[x - w * 0.4, 318], [x, 384 - Math.abs(x - 490) * 0.1], [x + w * 0.4, 318]], false), 0.7);
+    terrace(D, r, true);
+  }],
+  masque: ["The Masque", "marble", "swags", (D) => {
+    D.shape("walls", box(0, 0, 1000, 420), "purple", { shade: "none", tone: 10 });
+    for (const x of [200, 400, 600, 800]) {
+      arch(D, "windows", x, 396, 124, 292, "blue", { shade: "none" });
+      for (const [a, b, k] of [[-30, 176, 6], [24, 156, 8], [-8, 226, 5], [36, 236, 6]]) blackStar(D, x + a, b, k);
+      D.shape("lake", box(x - 60, 300, 120, 95), "sky", { shade: "none", w: 1 }).line(poly([[x, 104], [x, 396]], false), 2).line(poly([[x - 62, 214], [x + 62, 214]], false), 2).line(poly([[x - 62, 300], [x + 62, 300]], false), 2);
+    }
+    for (const x of [100, 300, 500, 700, 900]) {
+      D.shape("columns", box(x - 17, 96, 34, 324), null, { shade: "r", deep: 11 }).shape("capitals", poly([[x - 28, 74], [x + 28, 74], [x + 17, 98], [x - 17, 98]]), "grey", { shade: "none" }).shape("bases", box(x - 24, 404, 48, 18), "grey", { shade: "none" });
+      // on every column a mask is hung, and they are all the same one
+      D.shape("masks", curve([[x - 15, 176], [x - 11, 158], [x, 153], [x + 11, 158], [x + 15, 176], [x + 9, 199], [x, 208], [x - 9, 199]]), null, { shade: "none" });
+      for (const s of [-1, 1]) D.line(curve([[x + s * 10, 177], [x + s * 6, 174.5], [x + s * 2.6, 177]], false), 1.7);
+      D.line(curve([[x - 4, 195], [x, 196], [x + 4, 195]], false), 1.1);
+    }
+    for (const x of [300, 700]) {
+      D.line(poly([[x, 0], [x, 40]], false), 2);
+      for (const a of [-44, -22, 0, 22, 44]) D.line(curve([[x, 38], [x + a * 0.8, 40], [x + a, 54]], false), 1.6).shape("lamps", oval(x + a, 62, 8, 10), "rose", { shade: "none" });
+    }
+    D.shape("floor", box(-5, 420, 1010, 90), null, { shade: "none" });
+    const col = (i, t) => 500 + (i * 84 - 500) * (0.74 + 0.26 * t), rows = [420, 440, 468, 510];
+    for (let j = 0; j < 3; j++) for (let i = -4; i < 17; i++) if ((i + j) % 2 === 0) { const a = (rows[j] - 420) / 90, b = (rows[j + 1] - 420) / 90; D.shape("squares", poly([[col(i, a), rows[j]], [col(i + 1, a), rows[j]], [col(i + 1, b), rows[j + 1]], [col(i, b), rows[j + 1]]]), "sepia", { shade: "none", w: 0.8 }); }
+  }, { indoors: true }],
+  streets: ["The Dim Streets", "leaning", "rags", (D) => {
+    sky(D, "purple");
+    for (const [x, y, k] of [[250, 90, 11], [410, 130, 8], [560, 74, 12], [700, 130, 8], [330, 170, 7]]) blackStar(D, x, y, k);
+    D.shape("moon", oval(640, 120, 40), null, { shade: "l", deep: 12 });
+    towers(D, [[430, 200, 26], [486, 130, 32], [548, 176, 28]], 372, "stone");
+    // houses that lean together, and nobody at the windows
+    for (const [x, w, y, lean, k] of [[60, 130, 150, 22, "grey"], [196, 104, 196, 16, "sepia"], [306, 84, 236, 10, "grey"], [612, 84, 232, -10, "sepia"], [700, 106, 190, -16, "grey"], [810, 134, 146, -22, "sepia"]]) {
+      const q = (a, b) => [x + a * w + lean * (1 - b) * 1.6, y + b * (420 - y)];
+      D.shape("houses", poly([q(0, 0), q(1, 0), q(1, 1), q(0, 1)]), k, { shade: lean > 0 ? "r" : "l", deep: 14 });
+      D.shape("gables", poly([q(-0.12, 0.02), [q(0.5, 0)[0] + lean, y - w * 0.72], q(1.12, 0.02)]), "black", { shade: "none" });
+      for (const b of [0.12, 0.42]) for (const a of [0.16, 0.58]) D.shape("windows", poly([q(a, b), q(a + 0.24, b), q(a + 0.24, b + 0.18), q(a, b + 0.18)]), "black", { shade: "none", w: 1.1 }).line(poly([q(a + 0.12, b), q(a + 0.12, b + 0.18)], false), 0.8);
+      D.shape("doors", curve([[...q(0.36, 1), 1], [...q(0.36, 0.8), 1], q(0.5, 0.73), [...q(0.64, 0.8), 1], [...q(0.64, 1), 1]]), "black", { shade: "none" });
+    }
+    yellowSign(D, 752, 330, 1, 4); // chalked up over somebody's door
+    D.shape("ground", curve([[-10, 510, 1], [-10, 414, 1], [300, 408], [700, 408], [1010, 414, 1], [1010, 510, 1]]), "stone", { shade: "none" });
+    const r = chance(53);
+    for (let i = 0; i < 60; i++) { const x = r() * 980, y = 424 + r() * 78; D.line(curve([[x, y], [x + 8, y - 4], [x + 17, y]], false), 0.8); }
+    for (const [x, y, w] of [[140, 420, 200], [470, 414, 210], [830, 422, 220]]) D.shape("fog", curve([[x - w, y + 14, 1], [x - w * 0.6, y - 6], [x - w * 0.2, y + 2], [x + w * 0.2, y - 9], [x + w * 0.6, y], [x + w, y + 12, 1], [x + w * 0.3, y + 19], [x - w * 0.4, y + 18]]), null, { shade: "none", w: 1.1 });
+  }],
+  court: ["The Court of the King in Yellow", "rags", "rags", (D) => {
+    D.shape("dark", box(0, 0, 1000, 420), "black", { shade: "none" });
+    const r = chance(97);
+    for (const [x, w, h] of [[-10, 120, 330], [120, 90, 250], [226, 96, 360], [676, 96, 356], [786, 90, 260], [890, 120, 330]]) tatter(D, x, -8, w, h, r, { folds: 4 });
+    for (const [x, w, h] of [[330, 60, 130], [404, 52, 86], [470, 60, 70], [544, 52, 92], [610, 58, 134]]) tatter(D, x, -8, w, h, r, { folds: 2 });
+    yellowSign(D, 500, 172, 4.4, 12);
+    // the steps, and the seat at the top of them, with nothing in it
+    D.shape("seat", curve([[448, 392, 1], [452, 300], [468, 272], [500, 262, 1], [532, 272], [548, 300], [552, 392, 1]]), "grey", { shade: "none" }).shape("empty", curve([[466, 366, 1], [468, 312], [500, 284], [532, 312], [534, 366, 1]]), "black", { shade: "none" });
+    for (const s of [-1, 1]) D.shape("seat", box(500 + s * 52 - 9, 342, 18, 52), "grey", { shade: "none" });
+    for (const [y, w] of [[384, 130], [398, 180], [414, 240]]) D.shape("steps", box(500 - w, y, w * 2, 16), "stone", { shade: "b", deep: 5 });
+    for (const x of [214, 786]) D.shape("lamps", box(x - 3, 330, 6, 92), "grey", { shade: "none", w: 1 }).shape("lamps", curve([[x - 16, 328, 1], [x + 16, 328, 1], [x + 8, 342], [x - 8, 342]]), "grey", { shade: "none" }).shape("flames", curve([[x - 9, 328, 1], [x - 10, 312], [x, 290, 1], [x + 10, 312], [x + 9, 328, 1]]), null, { shade: "none" });
+    D.shape("floor", box(-5, 428, 1010, 82), "stone", { shade: "none" });
+    for (const v of [440, 460, 486]) D.line(poly([[0, v], [1000, v]], false), 0.9);
+    for (const x of lin(-300, 1300, 15)) D.line(poly([[500 + (x - 500) * 0.75, 428], [x, 508]], false), 0.9);
+  }, { indoors: true }],
 };
+// The terrace, which is the same one in both cities.
+function terrace(D, r, old = false) {
+  D.shape("rail", box(-5, 356, 1010, 13), "stone", { shade: "b", deep: 4 });
+  for (const x of lin(24, 976, 29)) if (!old || r() > 0.3) D.shape("balusters", curve([[x - 5, 369, 1], [x + 5, 369, 1], [x + 8, 388], [x + 4, 404], [x + 6, 412, 1], [x - 6, 412, 1], [x - 4, 404], [x - 8, 388]]), null, { shade: "r", deep: 4, w: 1.2 });
+  for (const x of [120, 374, 626, 880]) D.shape("posts", box(x - 14, 348, 28, 68), "stone", { shade: "r", deep: 8 }).shape("posts", oval(x, 338, 12), "stone", { shade: "r", deep: 6 });
+  D.shape("paving", box(-5, 412, 1010, 98), null, { shade: "none" });
+  for (const v of [430, 454, 484]) D.line(poly([[0, v], [1000, v]], false), 0.9);
+  for (const x of lin(-300, 1300, 15)) D.line(poly([[500 + (x - 500) * 0.72, 412], [x, 508]], false), 0.9);
+  if (old) for (let i = 0; i < 9; i++) { const x = 40 + r() * 900, y = 424 + r() * 60; D.line(poly([[x, y], [x + 12, y + 7], [x + 9, y + 15], [x + 24, y + 22]], false), 1.5); }
+}
+function blackStar(D, x, y, k) {
+  D.line(poly([...Array(16)].map((_, i) => [x + Math.sin(i * 0.3927) * (i % 2 ? k * 0.3 : i % 4 ? k * 0.62 : k), y - Math.cos(i * 0.3927) * (i % 2 ? k * 0.3 : i % 4 ? k * 0.62 : k)])), 0.8, { solid: true });
+}
+function towers(D, list, foot, color) {
+  for (const [x, y, w] of [...list].sort((a, b) => a[2] - b[2])) {
+    D.shape("towers", poly([[x - w / 2, foot], [x - w * 0.42, y + w], [x + w * 0.42, y + w], [x + w / 2, foot]]), color, { shade: "r", deep: w * 0.34 });
+    D.shape("spires", poly([[x - w * 0.56, y + w + 3], [x - w * 0.1, y - w * 0.5], [x, y - w * 1.3], [x + w * 0.1, y - w * 0.5], [x + w * 0.56, y + w + 3]]), "black", { shade: "none", w: 1.1 });
+    for (let b = y + w * 1.6; b < foot - w; b += w * 1.3) D.shape("slits", box(x - w * 0.08, b, w * 0.16, w * 0.5), "black", { shade: "none", w: 0.8 });
+  }
+}
 function shipFar() {
   const D = new Drawing();
   for (const [x, h] of [[-34, 80], [0, 100], [34, 74]]) {

@@ -7,6 +7,8 @@
 const love = "a5q. g#5e f#5q a5q g#5e f#5e e5q+t b4t b4t b4t c#5t d5t c#5u b4t a4q", loved = "A:2 D:2 A:2 E7:2 A:2";
 const sleeping = "g4e. g4s c5q c5q re. c5s c5s d5s eb5s c5s bb4q bb4q+e re bb4e. c5s ab4q ab4e g4e f4e g4e ab4e. rs rh.", slept = "-:1 Cm:4 Bb:4 Ab:2 Fm:2 G:3";
 const vo = "c5h c4s e4s g4s c5s b4h c4s e4s g4s b4s a4h.+e a4e b4e c5e b4e a4e";
+// The last six are not Puccini's.  They were written for The King in Yellow, and Cassilda's Song goes to its tune.
+const kiy = { from: "The King in Yellow" };
 export const SCORES = {
   bohemians: ["The Bohemians", 168, "string", "a5q. a5q. g5e g5e g5e g5q d5e f#5q. f#5q f#5e e5q e5e e5q b4e d5q. d5q.+e re re rq d5e c#5q c#5e e5q c#5e c#5q. b4q b4e c#5q e5e g#5q a5e c#6q a5e g#5q f#5e a5q. e5q.+q e5e d5q c#5e f#5q g#5e a5q c#6e b5q.+q e5e a5q. a4e d5e f#5e",
     "D:3 Em7:3 D:3 E7:3 D:6 A:3 E7:3 A:3 F#m:3 A:3 A:1.5 D:1.5 F#m:3 E7:3 A7:3", "lilt", -4],
@@ -28,4 +30,10 @@ export const SCORES = {
   coat: ["The Old Coat", 58, "reed", "g#3e g#3s g#3s g#3e g#3e g#3e g#3e rs g#3s a#3s b#3s c#4q b3q g#3e g#3s g#3s rq", "C#m:2 G#7:2 C#m:1 E:1 C#m:2", "pizz", 0],
   sleeping: ["Have They Gone?", 50, "string", sleeping, slept, "hold", 0],
   lament: ["The Last Chords", 56, "brass", sleeping, slept, "hold", 1, { eight: true }],
+  tea: ["A Fine Afternoon", 116, "flute", "c5q a4e c5e f5q c5q d5q bb4e d5e c5h a4q f4e a4e g4q c5q a4e bb4e g4e e4e f4h", "F:4 Bb:2 F:2 F:2 C7:4 F:2", "pizz", 0, kiy],
+  again: ["The Same Afternoon", 66, "reed", "c5q a4e c5e f5q c5q d5q bb4e d5e c5h a4q f4e a4e g4q c5q a4e bb4e g4e e4e f4h", "Fm:4 Bb:2 F:2 Fm:2 C7:4 Fm:2", "pizz", -5, kiy],
+  pallid: ["The Masque", 164, "string", "d5h f5q a5h g#5q a5h f5q d5h. e5h g5q bb5h a5q g5h e5q c#5h. d5h f5q a5h g#5q a5h d6q bb5h. a5q g5q f5q e5q c#5q a4q d5h. d5q rh", "Dm:12 A7:3 Gm:3 A7:6 Dm:6 D7:3 Gm:3 Dm:3 A7:3 Dm:6", "waltz", 0, kiy],
+  cassilda: ["Cassilda's Song", 76, "flute", "e4e a4q b4e c5q b4e a4q e5e d5q b4e e5q d5e c5q b4e a4q g#4e b4q e4e a4q b4e c5q d5e e5q f5e e5q d5e c5q b4e a4q. a4q. re re", "-:0.5 Am:4.5 E7:1.5 Am:3 E7:3 Am:1.5 F:1.5 C:1.5 E7:1.5 Am:3 Dm:1.5 Am:1", "harp", 0, kiy],
+  hali: ["The Lake of Hali", 50, "flute", "e5h. d#5q e5h. b4q c5h. b4q a4w e5h. d#5q e5h g5h f#5h. e5q d#5w", "Am:8 F:4 Am:8 Em:4 B7:8", "hold", 0, kiy],
+  yellow: ["The King Comes", 52, "brass", "e4h. bb4q a4h. e4q f4h. b4q bb4w", "E5:4 A5:4 F5:4 E5:4", "shiver", -5, { ...kiy, eight: true }],
 };
