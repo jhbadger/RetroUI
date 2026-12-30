@@ -5,12 +5,13 @@
 import * as fs from "../fs.js";
 import { Button, Check, Label, List, Var, h, row, spring } from "../ui.js";
 import { alert, confirm, openFile } from "../dialogs.js";
+import { launch } from "../app.js";
 import { activeWindow, area } from "../windows.js";
 import { menuOpen } from "../menus.js";
 import { helpWindow, toBlob, toCanvas } from "./common.js";
 import { FRAME, GREYS, GameBoy, H, KEYS, W, colors } from "./gbemu/core.js";
 import { header } from "./gbemu/cart.js";
-import { EXTS, bring, cartridges, readRom } from "./gbemu/disk.js";
+import { EXTS, FOLDER, bring, cartridges, gather, inFolder, readRom, savePlaces } from "./gbemu/disk.js";
 import { Player } from "./gbemu/player.js";
 
 const BOARD = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right", KeyW: "up", KeyS: "down", KeyA: "left", KeyD: "right",
@@ -37,9 +38,11 @@ A gamepad works too: its cross or left stick, the right button for A, the lower
 one for B.  On a touch screen there are buttons below the picture (View > Buttons
 on the Screen).
 
-What a game saves by itself is kept beside its cartridge, in a file that ends in
-.sav, which other emulators can read.  A state is another thing: all of the
-machine, at one moment.  There is one for each cartridge.
+Cartridges and saved games are kept in the Gameboy folder, on the Disk.  What a
+game saves by itself is beside its cartridge, in a file with the same name that
+ends in .sav, which other emulators can read (and theirs can be put there).  A
+state is another thing: all of the machine, at one moment.  There is one for each
+cartridge, in the same folder, and it ends in .state.
 
 In the Terminal:  gbemu cart.gb`;
 const ink = (...sets) => sets.map((s) => s.split(" ").map((c) => (0xff000000 | (parseInt(c.slice(4), 16) << 16) | (parseInt(c.slice(2, 4), 16) << 8) | parseInt(c.slice(0, 2), 16)) >>> 0));
@@ -55,16 +58,17 @@ export default async function gbemu(app, file) {
   if (file && fs.stat(file)?.dir) file = null;
   if (playing.has(file)) return playing.get(file).activate();
 
-  let gb = null, path = null, player = null, paused = false, busy = 0, fast = false, last = 0, owed = 0, rest = 0, held = new Set(), unsaved = 0, complained = false;
+  let gb = null, path = null, sav = null, player = null, paused = false, busy = 0, fast = false, last = 0, owed = 0, rest = 0, held = new Set(), unsaved = 0, complained = false;
   const keys = new Set(), touches = new Map(), touch = matchMedia("(pointer: coarse)").matches;
   const look = new Var(app.get("ink", "green")), first = new Var(app.get("first", false)), volume = new Var(app.get("volume", 70));
   let washed = app.get("washed", true), whole = app.get("whole", !touch), buttons = app.get("buttons", touch), behind = app.get("behind", false);
 
   // ------------------------------------------------------------- choosing a cartridge
   const list = List([], { render: (p) => h("span", fs.base(p), h("span.gb-where", fs.dirname(p).slice(1).replaceAll("/", " ▸ "))), onselect: () => (playBtn.disabled = false), onopen: (p) => begin(p) });
-  const none = Label("There are no cartridges on the disk yet.\n\nBring in a .gb or .gbc file from this device, or drop one on the desktop.", { className: "message" });
+  const none = Label("There are no cartridges on the disk yet.\n\nPut .gb or .gbc files in the Gameboy folder, bring one in from this device, or drop one on the desktop.", { className: "message" });
   const playBtn = Button("Play", () => list.item && begin(list.item), { isDefault: true, minWidth: 80, disabled: true });
-  const home = h("div.gb-home", Label("Choose a cartridge:"), list, none, Check("Original Game Boy, for Color games that allow it", first, (v) => app.set({ first: v })), row(Button("From This Device…", fromDevice), Button("Open…", choose), spring(), playBtn));
+  const tidy = Button("Move All to Gameboy…", collect, { tip: "Puts the cartridges that are elsewhere on the disk, and their saved games, in the Gameboy folder" });
+  const home = h("div.gb-home", row(Label("Choose a cartridge:"), spring(), tidy), list, none, Check("Original Game Boy, for Color games that allow it", first, (v) => app.set({ first: v })), row(Button("From This Device…", fromDevice), Button("Open…", choose), spring(), playBtn));
   let turn = 0;
   async function refresh() {
     if (gb) return;
@@ -75,13 +79,26 @@ export default async function gbemu(app, file) {
     list.hidden = !(none.hidden = !!all.length);
     if (all.length) list.select(Math.max(0, all.indexOf(was)), false);
     playBtn.disabled = !list.item;
+    tidy.hidden = all.every(inFolder);
+  }
+  async function collect() {
+    const there = (await cartridges()).filter((p) => !inFolder(p) && !playing.has(p)), n = there.length;
+    if (!n || !(await confirm(`Move ${n === 1 ? `“${fs.base(there[0])}”` : `${n} cartridges`} to the Gameboy folder, with any saved games?`, { yes: "Move", owner: win }))) return;
+    try {
+      const left = await gather(there), last = app.get("last");
+      if (there.includes(last) && !left.includes(last)) app.set({ last: fs.join(FOLDER, fs.base(last)) });
+      if (left.length) await alert(`Left where they were, as their names are taken:\n\n${left.map((p) => p.slice(1).replaceAll("/", " ▸ ")).join("\n")}`, { owner: win });
+    } catch (e) {
+      await alert(`Not all could be moved.\n\n${e.message}`, { icon: "stop", owner: win });
+    }
+    refresh();
   }
   async function fromDevice() {
     const [f] = await waiting(() => fs.pickFromDevice());
     if (f && !app.ended) await begin(await bring(f));
   }
   async function choose() {
-    const p = await waiting(() => openFile({ title: "Open a Cartridge", exts: EXTS, owner: win }));
+    const p = await waiting(() => openFile({ title: "Open a Cartridge", exts: EXTS, dir: FOLDER, owner: win }));
     if (p) await begin(p);
   }
   /** the game stands still meanwhile */
@@ -122,19 +139,19 @@ export default async function gbemu(app, file) {
   }
 
   // ------------------------------------------------------------- a game
-  const statePath = () => `/Documents/.gbemu/${fs.stem(path)}-${gb.cart.info.check.toString(16).padStart(4, "0")}.state`;
-  const savePath = (p = path) => p.replace(/\.[^./]*$/, "") + ".sav";
+  const statePath = (dir = FOLDER) => `${dir}/${fs.stem(path)}-${gb.cart.info.check.toString(16).padStart(4, "0")}.state`;
+  const savedState = () => [statePath(), statePath("/Documents/.gbemu")].find(fs.exists); // (they were kept in the second once)
   async function begin(p) {
     if (playing.has(p) && playing.get(p) !== win) return playing.get(p).activate();
     try {
       await keep();
-      const rom = await readRom(p), sav = savePath(p), charge = fs.exists(sav) ? await fs.bytes(sav) : null;
+      const rom = await readRom(p), places = savePlaces(p), charge = places.from ? await fs.bytes(places.from) : null;
       if (app.ended) return;
       player ??= new Player(volume.value);
       const next = new GameBoy(rom, { color: !first.value || header(rom).colorOnly, rate: player.rate });
       if (charge && next.cart.battery) next.cart.charge(charge);
       playing.delete(path);
-      [gb, path, paused, owed, rest, unsaved, held] = [next, p, false, 0, 0, 0, new Set()];
+      [gb, path, sav, paused, owed, rest, unsaved, held] = [next, p, places.to, false, 0, 0, 0, new Set()];
       playing.set(p, win);
     } catch (e) {
       return alert(`“${fs.base(p)}” could not be played.\n\n${e.message}`, { icon: "stop", owner: win });
@@ -166,7 +183,7 @@ export default async function gbemu(app, file) {
     unsaved = 0;
     gb.cart.changed = false;
     try {
-      await fs.write(savePath(), gb.cart.battered());
+      await fs.write(sav, gb.cart.battered());
       complained = false;
     } catch (e) {
       unsaved = 1;
@@ -192,9 +209,10 @@ export default async function gbemu(app, file) {
   }
   async function loadState() {
     if (!gb) return;
-    if (!fs.exists(statePath())) return void (status.textContent = "No state has been saved (F5 saves one)");
+    const from = savedState();
+    if (!from) return void (status.textContent = "No state has been saved (F5 saves one)");
     try {
-      gb.thaw(await fs.bytes(statePath()));
+      gb.thaw(await fs.bytes(from));
       gb.cart.changed = true; // (its saved game is that of the state, now)
       draw();
       say();
@@ -317,9 +335,9 @@ export default async function gbemu(app, file) {
     if (player) player.volume = v;
   }, null, { radio: volume, value: v });
   const win = app.window({ title: "Game Boy", width: tiny ? room.w : 500, height: tiny ? room.h - 50 : buttons ? 620 : 490, minWidth: 240, minHeight: 240, menus: [
-    ["File", [it("Open…", choose, "Cmd+O"), it("From This Device…", fromDevice), it("Choose Another", eject, null, { disabled: off }), "-", it("Save Picture", picture, null, { disabled: off }), "-", it("Close", () => win.close(), "Cmd+W")]],
+    ["File", [it("Open…", choose, "Cmd+O"), it("From This Device…", fromDevice), it("Choose Another", eject, null, { disabled: off }), it("Show the Gameboy Folder", () => launch("files", fs.exists(FOLDER) ? FOLDER : "/")), "-", it("Save Picture", picture, null, { disabled: off }), "-", it("Close", () => win.close(), "Cmd+W")]],
     ["Game", () => [it("Pause", () => pause(), "P", { check: () => paused, disabled: off }), it("Restart", () => restart("Begin the game again?  What has not been saved in the game is lost."), null, { disabled: off }), "-",
-      it("Save State", saveState, "F5", { disabled: off }), it("Load State", loadState, "F8", { disabled: () => !gb || !fs.exists(statePath()) }), "-",
+      it("Save State", saveState, "F5", { disabled: off }), it("Load State", loadState, "F8", { disabled: () => !gb || !savedState() }), "-",
       it("On a Game Boy Color", machineIs, null, { radio: first, value: false, disabled: () => !gb?.cart.info.color }), it("On the Original Game Boy", machineIs, null, { radio: first, value: true, disabled: () => !either() }), "-",
       it("Play On Behind Other Windows", () => flip("behind", (behind = !behind)), null, { check: () => behind }), it("Keys…", () => helpWindow(app, "Keys", HELP, win))]],
     ["View", () => [...Object.entries(INKS).map(([value, [label]]) => it(label, () => flip("ink", look.value), null, { radio: look, value })), "-",

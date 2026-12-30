@@ -701,7 +701,7 @@ export default async function terminal(app, file) {
           if (Object.hasOwn(COMMANDS, name)) out = (await COMMANDS[name](args, data, pipe, err)) ?? "";
           else if (file === name) out = await COMMANDS.run([file, ...args], data, pipe, err);
           else if (found) out = await COMMANDS.run([found, ...args], data, pipe, err);
-          else if (program(name)) await launch(program(name).id, args[0] ? must(args[0]) : null);
+          else if (program(name)) await launch(program(name).id, args[0] ? must(program(name).id === "gbemu" && !fs.exists(where(args[0])) && fs.exists(`/Gameboy/${args[0]}`) ? `/Gameboy/${args[0]}` : args[0]) : null);
           else if (file) out = await COMMANDS.run([file, ...args], data, pipe, err);
           else throw new Error(`${name}: there is no such command (try help)`);
         } catch (e) {

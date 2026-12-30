@@ -364,9 +364,13 @@ export function start() {
     e.preventDefault();
     const files = [...(e.dataTransfer?.files || [])];
     if (!files.length) return;
-    const dir = e.target.closest?.("[data-dir]")?.dataset.dir || "/Documents";
-    const paths = await fs.bringIn(files, dir);
-    if (paths.length === 1) openPath(paths[0]);
+    const onto = e.target.closest?.("[data-dir]")?.dataset.dir, dir = onto || "/Documents", paths = [];
+    for (const f of files) {
+      const gameboy = !onto && /\.(gbc?|sav)$/i.test(f.name) && (await import("./apps/gbemu/disk.js")); // (these have a folder of their own)
+      paths.push(gameboy && (await gameboy.belongs(f)) ? await gameboy.bring(f) : (await fs.bringIn([f], dir))[0]);
+    }
+    if (paths.length === 1 && fs.ext(paths[0]) !== ".sav") openPath(paths[0]);
+    else if (paths.every((p) => fs.dirname(p) === fs.dirname(paths[0]))) launch("files", fs.dirname(paths[0]));
     else launch("files", dir);
   });
 }

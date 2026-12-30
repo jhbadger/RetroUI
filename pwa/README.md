@@ -174,8 +174,10 @@ it, visitors keep the old files.  (`serve.py` does this by itself.)
 * Game Boy has no Python twin.  It plays cartridges of the Game Boy and the Game Boy Color:
   choose one from its list, bring in a `.gb` or `.gbc` file (or one in a `.zip`), or type
   `gbemu cart.gb` in the Terminal.  None come with it.  Keys, taps and a gamepad all work;
-  Keys, in its Game menu, lists them.  What a game saves goes beside its cartridge, in a `.sav`
-  file that other emulators read too, and F5 and F8 save the whole machine and bring it back.
+  Keys, in its Game menu, lists them.  Cartridges and saves are kept in `/Gameboy`, a folder on
+  the Disk: what a game saves goes beside its cartridge, in a `.sav` file that other emulators
+  read too, and F5 and F8 save the whole machine and bring it back.  Cartridges elsewhere on the
+  disk are listed too, and Move All to Gameboy brings them, and their saves, into the folder.
   Tick Original Game Boy, on the list or below the picture, and Color cartridges that also play
   on the first one do so.  There is no link cable.  A `.gb` file that is really a GenBank one still opens in Genome:
   the desktop looks inside to tell.
