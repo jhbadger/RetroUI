@@ -104,7 +104,7 @@ export class Orchestra {
     const round = () => {
       for (const [part, v] of score.parts) for (const n of part.notes) if (n.f) this.note(c, out, v, n.f, from + n.at * beat, n.len * beat);
       from += long;
-      this.timer = setTimeout(round, Math.max(50, (from - c.currentTime - 0.4) * 1000));
+      this.timer = setTimeout(round, Math.max(50, (from - c.currentTime - 1.5) * 1000));
     };
     round();
   }

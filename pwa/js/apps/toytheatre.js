@@ -493,8 +493,8 @@ export default async function toytheatre(app, file) {
     }
   }
   const band = () => (music.value ? orchestra.play(st.music) : orchestra.stop());
-  // Perform the next cue.
-  function next() {
+  // Perform the next cue, as from `from` on the clock.
+  function next(from = clock) {
     if (!play || cue >= play.cues.length) {
       if (playing) halt();
       return false;
@@ -505,7 +505,7 @@ export default async function toytheatre(app, file) {
     waiting = null;
     speaking = null;
     if (c.kind === "scene") fx = [...fx.filter((f) => f.name === "explosion")];
-    due = clock + perform(play, st, c, clock) + (c.kind === "speech" ? 0.35 : 0.1);
+    due = from + perform(play, st, c, from) + (c.kind === "speech" ? 0.35 : 0.1);
     if (c.kind === "scene" && cue === 1 && noises.value) noise("bell", 0.4);
     if (c.kind === "acts") sounds(c.acts);
     band();
@@ -517,12 +517,12 @@ export default async function toytheatre(app, file) {
         const look = play.cast.get(c.who).looks[""], v = speak(c.text, { lady: ["skirt", "gown"].includes(look.legs), scowl: look.scowl, small: look.size < 0.9, n: [...play.cast.keys()].indexOf(c.who) });
         voice = v;
         if (v) { // go on when it has been said, or when it is clear that nobody is going to say it
-          const token = (waiting = {}), limit = clock + 5 + (due - clock) * 2.4;
+          const token = (waiting = {}), limit = clock + 5 + (due - from) * 2.4;
           token.limit = limit;
           v.ended.then(() => {
             if (waiting !== token) return;
             waiting = null;
-            due = Math.max(clock + 0.3, spokeAt + 0.8);
+            due = Math.max(clock + 0.3, due); // (a quick voice doesn't hurry the play)
           });
         }
       }
@@ -634,15 +634,19 @@ export default async function toytheatre(app, file) {
   };
 
   // ---- the clock
-  let frame = 0, last = 0, drawnAt = 0;
+  // It keeps real time, however long a device takes over each picture, and stops while the page is put away.
+  let frame = 0, last = 0, drawnAt = 0, away = false;
+  const putAway = () => (away = true);
+  document.addEventListener("visibilitychange", putAway);
   const busy = () => playing || fx.length || timed.length || speaking || Math.abs(leanTo - lean) > 0.01 || (st.sceneAt !== null && st.sceneAt !== undefined && clock - st.sceneAt < 1.6) || (st.curtainAt !== null && st.curtainAt !== undefined && clock - st.curtainAt < 2) || st.weather || Object.values(st.actors).some((a) => where(a, clock).moving || (a.fellAt && clock - a.fellAt < 1));
   function tick(ms) {
     frame = 0;
     if (app.ended || view !== "stage") return;
-    const dt = Math.min(0.1, (ms - last) / 1000 || 0), shown = !win.hidden && !document.hidden;
+    const gap = Math.max(0, (ms - last) / 1000 || 0), dt = away || gap > 5 ? 0 : gap, shown = !win.hidden && !document.hidden;
     last = ms;
+    away = false;
     clock += dt * (playing || live ? speed.value : 1);
-    lean += (leanTo - lean) * Math.min(1, dt * 6);
+    lean += (leanTo - lean) * Math.min(1, Math.min(dt, 0.1) * 6);
     fx = fx.filter((f) => burning(f, clock));
     for (const t of timed.filter((q) => q[0] <= clock)) t[1]();
     timed = timed.filter((q) => q[0] > clock);
@@ -651,7 +655,12 @@ export default async function toytheatre(app, file) {
       speaking = null;
       orchestra.quiet(false);
     }
-    if (playing && clock >= due && !waiting) next();
+    // A cue that is given late begins when it was due, so that the lateness doesn't add up over a play; and
+    // directions that are over already are passed in one go, but a speech is always seen.
+    for (let n = 0; playing && clock >= due && !waiting && n < 8; n++) {
+      next(Math.max(due, clock - 1));
+      if (play.cues[cue - 1]?.kind !== "acts") break;
+    }
     const active = busy();
     if (shown && (active || (!calm && ms - drawnAt > 110))) { // (the footlights flicker when nothing else does)
       drawnAt = ms;
@@ -882,6 +891,7 @@ export default async function toytheatre(app, file) {
     return true;
   };
   app.onEnd(() => {
+    document.removeEventListener("visibilitychange", putAway);
     if (late) save();
     halt();
     cancelAnimationFrame(frame);
