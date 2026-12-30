@@ -37,14 +37,14 @@ for (const p of [...PLAYS, { text: BLANK, id: "blank" }]) {
   let now = 0;
   ok(!play.problems.length, `${p.id}: ${JSON.stringify(play.problems)}`);
   play.cues.forEach((c, i) => {
-    if (c.kind === "speech" && !/off stage/.test(c.how)) ok(st.actors[c.who] && !st.actors[c.who].gone, `${p.id}, line ${c.line}: ${c.who} speaks from the stage`);
-    if (c.kind === "acts") for (const a of c.acts) for (const who of [a.who || []].flat()) if (!["enter", "place", "pose", "dress"].includes(a.do) && who !== "*") ok(st.actors[who] && !st.actors[who].gone, `${p.id}, line ${c.line}: ${who} is there to ${a.do}`);
+    if (c.kind === "speech" && !/off stage|shoulder/.test(c.how)) ok(st.actors[c.who] && !st.actors[c.who].gone, `${p.id}, line ${c.line}: ${c.who} speaks from the stage`);
+    if (c.kind === "acts") for (const [n, a] of c.acts.entries()) for (const who of [a.who || []].flat()) if (!(a.do === "face" && c.acts.slice(0, n).some((b) => b.do === "enter" && [b.who].flat().includes(who))) && !["enter", "place", "pose", "dress"].includes(a.do) && who !== "*") ok(st.actors[who] && !st.actors[who].gone, `${p.id}, line ${c.line}: ${who} is there to ${a.do}`);
     now += perform(play, st, c, now) + 0.1;
     // performing it, and turning to the page, come to the same
     const jump = stageAt(play, i + 1), sum = (s) => JSON.stringify([s.scene, s.light, s.music, s.weather, s.curtain, Object.entries(s.actors).filter(([, a]) => !a.gone).map(([k, a]) => [k, a.x, a.y, a.pose, a.dress, !!a.fallen]).sort()]);
     ok(sum(jump) === sum(st), `${p.id}, cue ${i + 1}: the same by turning to the page`);
   });
-  ok(st.curtain && now < 900, `${p.id}: the curtain falls, after ${Math.round(now)} s`);
+  ok(st.curtain && now < 1200, `${p.id}: the curtain falls, after ${Math.round(now)} s`);
   for (const a of Object.values(st.actors)) ok(!where(a, now + 9).moving, `${p.id}: all is still`);
   if (p.group) for (const [who, pose, , , dress = ""] of p.group) ok(play.cast.get(who)?.looks[dress] && POSES[pose], `${p.id}: ${who} is on the bill`);
   const again = read(withPaint(withTitle(p.text, "Another"), { Table: { cloth: "foil:gold", top: null }, "scene:mill": { sky: "#aabbcc" } }, false));

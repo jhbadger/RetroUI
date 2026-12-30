@@ -827,6 +827,523 @@ RODOLFO: Mimì! Mimì!
 [Wait 7]
 [Curtain]
 ` },
+  { id: "tragedy", scene: "arbour", group: [["Revenge", "defy", 16, 1], ["Hieronimo", "declaim", 44, 1, "shirt"], ["Arbour", "stand", 72], ["Bel-imperia", "plead", 74, -1]], text: `Title: The Spanish Tragedy
+About: Or, Hieronimo is Mad Again. Abridged from the play by Thomas Kyd, about 1587, in his own words.
+
+Character: Hieronimo (Knight Marshal of Spain) | hat round black, hair short grey, beard long grey, collar ruff plain, coat robe black, trim gamboge, legs hose black
+Dress: Hieronimo, shirt | hair short grey, beard long grey, coat shirt plain, legs hose plain, boots flesh, prop torch
+Dress: Hieronimo, shirt with a napkin | hair short grey, beard long grey, coat shirt plain, legs hose plain, boots flesh, prop napkin
+Dress: Hieronimo, letter | hat round black, hair short grey, beard long grey, collar ruff plain, coat robe black, trim gamboge, legs hose black, prop letter
+Dress: Hieronimo, poniard | hair short grey, beard long grey, collar ruff plain, coat robe black, trim gamboge, legs hose black, prop sword, scowling
+Dress: Hieronimo, napkin | hair short grey, beard long grey, collar ruff plain, coat robe black, trim gamboge, legs hose black, prop napkin
+Dress: Hieronimo, book | hat round black, hair short grey, beard long grey, collar ruff plain, coat robe black, trim gamboge, legs hose black, prop book crimson
+Dress: Hieronimo, bashaw | hat turban green, plume plain, hair short grey, beard long grey, coat robe green, trim gamboge, sash sash crimson, legs hose crimson, prop sword
+Character: Horatio (his son) | hat plume blue, plume plain, hair short umber, beard moustache umber, collar falling, coat doublet blue, trim sky, legs hose straw, prop sword
+Dress: Horatio, lover | hair short umber, beard moustache umber, collar falling, coat doublet blue, trim sky, legs hose straw
+Dress: Horatio, hanged | thing hanged, hair umber, coat blue, trim sky, legs straw
+Dress: Horatio, bier | thing bier, hair umber, coat blue, legs straw
+Character: Isabella (his wife) | hat hood plain, hair bun grey, collar ruff plain, coat bodice sepia, trim black, legs gown sepia
+Dress: Isabella, weapon | hair long grey, collar ruff plain, coat bodice sepia, trim black, legs gown sepia, prop sword
+Character: Bel-imperia (niece of the King of Spain) | hair bun black, collar ruff plain, coat bodice crimson, trim gamboge, legs gown crimson, cape cape black
+Dress: Bel-imperia, Perseda | hat crown gamboge, hair long black, coat bodice plain, trim gamboge, legs gown sky, cape cape rose, prop sword
+Character: Lorenzo (her brother) | hat plume black, plume gamboge, hair short black, beard moustache black, collar ruff plain, coat doublet purple, trim gamboge, legs hose black, cape cape gamboge, prop sword, scowling
+Dress: Lorenzo, knight of Rhodes | hat helmet stone, plume crimson, hair short black, beard moustache black, coat armour stone, trim crimson, legs hose stone, cape cape crimson, prop sword
+Character: Balthazar (Prince of Portugal) | hat round green, hair ringlets gamboge, beard moustache gamboge, collar ruff plain, coat doublet green, trim gamboge, legs hose plain, cape cape bottle
+Dress: Balthazar, Soliman | hat turban plain, plume crimson, hair ringlets gamboge, beard full black, coat robe gamboge, trim crimson, sash sash crimson, legs hose crimson, prop sword
+Character: Pedringano (servant of Bel-imperia) | hair short vermilion, collar falling, coat tunic vermilion, trim black, sash belt black, legs hose umber
+Dress: Pedringano, hanged | thing hanged, hair vermilion, coat vermilion, trim black, legs umber
+Character: The King (of Spain) | hat crown gamboge, hair long plain, beard full plain, collar ruff plain, coat robe crimson, trim gamboge, legs hose plain, cape cape purple, prop staff
+Character: The Viceroy (of Portugal) | hat crown gamboge, hair short sepia, beard full sepia, collar ruff plain, coat robe blue, trim plain, legs hose plain, cape cape bottle
+Character: Duke of Castile (father of Lorenzo and Bel-imperia) | hat round purple, hair short grey, beard moustache grey, collar ruff plain, coat robe purple, trim gamboge, legs hose black, stout
+Character: Bazulto (an old man) | hair bald plain, beard long plain, coat robe umber, trim sepia, legs hose stone, prop staff
+Character: Hangman | hat hood black, coat tunic sepia, sash belt umber, legs hose black, prop rope, stout
+Character: Boy | hat round crimson, hair short straw, coat jacket green, trim gamboge, legs hose straw, prop casket, small
+Character: Ghost (of Don Andrea) | hat helmet sky, plume plain, hair long plain, beard moustache plain, coat armour sky, trim plain, skin stone, legs hose sky, cape cape plain
+Character: Revenge | hat hood black, coat robe black, trim crimson, skin stone, legs hose black, cape cape crimson, prop torch, scowling, tall
+Character: Arbour | thing arbour
+Character: Gallows | thing gallows
+Character: Curtain | thing hanging
+
+Scene: underworld, The gates of horn, whence dreams come up in the night
+[Light: night; Music: mystery]
+[Ghost enters by the trap to 40; Blue fire]
+[Revenge enters by the trap to 64; Smoke]
+GHOST: When this eternal substance of my soul Did live imprisoned in my wanton flesh, I was a courtier in the Spanish court: My name was Don Andrea. In secret I possessed a worthy dame, Which hight sweet Bel-imperia by name.
+GHOST: But in the harvest of my summer joys Death's winter nipped the blossoms of my bliss. For in the late conflict with Portingale My valour drew me into danger's mouth, Till life to death made passage through my wounds.
+REVENGE: Then know, Andrea, that thou art arrived Where thou shalt see the author of thy death, Don Balthazar, the prince of Portingale, Deprived of life by Bel-imperia. Here sit we down to see the mystery, And serve for Chorus in this tragedy.
+[Revenge and Ghost sink; Red fire]
+
+Scene: alhambra, The court of Spain
+[Light: day; Music: march]
+[The King at 50; Duke of Castile at 66; Hieronimo at 34]
+THE KING: Knight-marshal, frolic with thy king, For 'tis thy son that wins this battle's prize.
+HIERONIMO: Long may he live to serve my sovereign liege! And soon decay unless he serve my liege!
+[Hieronimo goes to 14; Duke of Castile goes to 88; Horatio enters left to 30; Balthazar enters left to 38; Lorenzo enters left to 24; Sound: horn]
+[Lorenzo goes to 68; Balthazar goes to 60]
+THE KING: But tell me, for their holding makes me doubt: To which of these twain art thou prisoner?
+LORENZO: This hand first took his courser by the reins.
+HORATIO: But first my lance did put him from his horse.
+BALTHAZAR: He spake me fair, this other gave me strokes; He promised life, this other threatened death; He won my love, this other conquered me; And, truth to say, I yield myself to both.
+THE KING: Then by judgement thus your strife shall end: Horatio, thou didst force him first to yield: His ransom therefore is thy valour's fee. But, nephew, thou shalt have the prince in guard. Now let us hence, to see our soldiers paid.
+[The King and Duke of Castile exit right; Hieronimo exits left; Horatio goes to 34; Music: waltz; Bel-imperia enters left to 22; Lorenzo goes to 84; Balthazar goes to 76]
+BEL-IMPERIA: My heart, sweet friend, is like a ship at sea: She wisheth port. Possession of thy love is th' only port Wherein my heart, with fears and hopes long tossed, Each hour doth wish and long to make resort.
+HORATIO: The less I speak, the more I meditate On dangers past and pleasures to ensue.
+BALTHAZAR (aside): On pleasures past and dangers to ensue!
+BEL-IMPERIA: Then be thy father's pleasant bower in the field. Our hour shall be when Vesper 'gins to rise. There none shall hear us but the harmless birds.
+[Bel-imperia and Horatio exit left; Music: mystery; Lorenzo goes to 60]
+BALTHAZAR: O sleep, mine eyes; see not my love profaned! Die, heart; another joys what thou deservest!
+LORENZO: Where words prevail not, violence prevails. But gold doth more than either of them both. Ho, Pedringano!
+[Pedringano enters left to 44]
+PEDRINGANO: Hath your lordship any service to command me?
+LORENZO: Be watchful when and where these lovers meet, And give me notice in some secret sort.
+PEDRINGANO: Your honour's liberality Deserves my duteous service even till death.
+LORENZO: Let's go, my lord; our staying stays revenge. Her favour must be won by his remove.
+[Pedringano exits left; Lorenzo and Balthazar exit right]
+
+Scene: arbour, Hieronimo's garden, at night
+[Light: night; Music: waltz]
+[Arbour at 58]
+[Horatio in lover; Horatio enters left to 44; Bel-imperia enters left to 34; Pedringano enters left to 16]
+HORATIO: Now that the night begins with sable wings To overcloud the brightness of the sun, Come, Bel-imperia, let us to the bower, And there in safety pass a pleasant hour.
+BEL-IMPERIA: I follow thee, my love, and will not back. Go, Pedringano, watch without the gate.
+PEDRINGANO (aside): Instead of watching, I'll deserve more gold By fetching Don Lorenzo to this match.
+[Pedringano exits left; Horatio goes to 60; Bel-imperia goes to 50]
+BEL-IMPERIA: I know not what, myself; And yet my heart foretells me some mischance.
+HORATIO: Sweet, say not so; fair Fortune is our friend, And heavens have shut up day to pleasure us. Hark, madam, how the birds record by night, For joy that Bel-imperia sits in sight!
+BEL-IMPERIA: If Cupid sing, then Venus is not far. Who's there? Pedringano? We are betrayed!
+[Music: hurry; Lorenzo enters left to 40; Balthazar enters right to 82; Pedringano enters right to 90]
+LORENZO: My lord, away with her! Take her aside!
+[Bel-imperia goes to 76; Bel-imperia imploring; Lorenzo goes to 50; Lorenzo defying]
+HORATIO: What, will you murder me?
+LORENZO: Ay; thus! And thus! These are the fruits of love!
+[Horatio in hanged; Light: dark; Lightning; Thunder]
+BEL-IMPERIA: O, save his life, and let me die for him! I loved Horatio, but he loved not me.
+BALTHAZAR: But Balthazar loves Bel-imperia.
+LORENZO: Although his life were still ambitious, proud, Yet is he at the highest now he is dead.
+[Sound: scream]
+BEL-IMPERIA: Murder! Murder! Help! Hieronimo, help!
+LORENZO: Come, stop her mouth! Away with her!
+[Balthazar and Bel-imperia and Pedringano exit right; Lorenzo exits right; Music: mystery]
+[Hieronimo in his shirt; Hieronimo enters left to 26; Light: night]
+HIERONIMO: What outcries pluck me from my naked bed? Who calls Hieronimo? Speak; here I am! I did not slumber; therefore 'twas no dream.
+[Hieronimo goes to 42]
+HIERONIMO: But stay! What murderous spectacle is this? A man hanged up, and all the murderers gone! And in my bower, to lay the guilt on me! This place was made for pleasure, not for death.
+[Horatio in lover; Horatio falls; Hieronimo kneeling; Music: sad]
+HIERONIMO: Those garments that he wears I oft have seen. Alas! It is Horatio, my sweet son! O, no; but he that whilom was my son! O, was it thou that calledst me from my bed? O, speak, if any spark of life remain!
+[Isabella enters left to 24]
+ISABELLA: My husband's absence makes my heart to throb. Hieronimo!
+HIERONIMO: Here, Isabella. Help me to lament; For sighs are stopped, and all my tears are spent.
+[Isabella goes to 32; Isabella kneeling]
+ISABELLA: And I'll close up the glasses of his sight; For once these eyes were only my delight.
+[Hieronimo in shirt with a napkin]
+HIERONIMO: Seest thou this handkercher besmeared with blood? It shall not from me till I take revenge; Seest thou those wounds that yet are bleeding fresh? I'll not entomb them till I have revenged.
+ISABELLA: The heavens are just, murder cannot be hid; Time is the author of both truth and right, And time will bring this treachery to light.
+
+Scene: castle, Before the Duke's castle
+[Light: dusk; Music: sad]
+[Hieronimo at 40; Hieronimo declaiming]
+HIERONIMO: O eyes! No eyes, but fountains fraught with tears; O life! No life, but lively form of death; O world! No world, but mass of public wrongs, Confused and filled with murder and misdeeds! Eyes, life, world, heavens, hell, night and day, See, search, show, send some man, some mean, that may!
+[Hieronimo in letter; Hieronimo at ease]
+HIERONIMO: What's here? A letter? "For want of ink receive this bloody writ. Me hath my hapless brother hid from thee. Revenge thyself on Balthazar and him, For these were they that murdered thy son. Bel-imperia."
+HIERONIMO: My son slain by Lorenzo and the prince? Hieronimo, beware! Thou art betrayed, And to entrap thy life this train is laid.
+[Hieronimo in 1st dress; Lorenzo enters right to 72; Pedringano enters right to 84; Music: mystery]
+LORENZO: How now, who's this? Hieronimo?
+HIERONIMO: In troth, my lord, it is a thing of nothing: The murder of a son or so, my lord. A thing of nothing.
+[Hieronimo exits left; Lorenzo goes to 50; Pedringano goes to 62]
+LORENZO: Come hither, Pedringano; seest thou this? This is that damned villain Serberine, That hath, I fear, revealed Horatio's death. This night thou must meet Serberine at Saint Luigi's Park. There take thy stand, and see thou strike him sure.
+PEDRINGANO: It shall be done, my lord; it shall be done.
+[Pedringano exits left; Light: dark]
+LORENZO (aside): They that for coin their souls endangered To save my life, for coin shall venture theirs. I'll trust myself, myself shall be my friend; For die they shall. Slaves are ordained to no other end.
+[Lorenzo exits right; Sound: shot]
+[Gallows enters right to 66; Light: day; Music: march]
+[Hangman enters right to 84; Boy enters right to 94; Hieronimo enters left to 22; Pedringano enters left to 48]
+HIERONIMO: Stand forth, thou monster, murderer of men, And here, for satisfaction of the world, Confess thy folly and repent thy fault, For there's thy place of execution.
+PEDRINGANO: I am the man, 'twas I slew Serberine. But, sir, then you think this shall be the place Where we shall satisfy you for this gear?
+HANGMAN: Come on, sir! Are you ready?
+PEDRINGANO: Sirrah, dost see yonder boy with the box in his hand? What hath he in his box, as thou think'st?
+HANGMAN: Faith, I cannot tell, nor I care not greatly. Methinks you should rather hearken to your soul's health.
+BOY (aside): My master hath forbidden me to look in this box. I must go to Pedringano and tell him his pardon is in this box! By my bare honesty, here's nothing but the bare empty box!
+HIERONIMO: I have not seen a wretch so impudent. For blood with blood shall, while I sit as judge, Be satisfied, and the law discharged. This makes me to remember thee, my son.
+[Hieronimo exits left; Pedringano goes to 62]
+PEDRINGANO: Nay, soft! No haste! Why, rascal, by my pardon from the king!
+HANGMAN: Stand you on that? Then you shall off with this.
+[Pedringano in hanged; Sound: knock; Boy exits right]
+[Wait 2]
+[Hieronimo enters left to 26; Hangman goes to 44]
+HANGMAN: O Lord, sir! He went the wrong way; the fellow had a fair commission to the contrary. Sir, here is his passport; we have done him wrong.
+[Hieronimo in letter; Hangman exits left]
+HIERONIMO: "My lord, I slew him for your sake, And was confederate with the prince and you; I holp to murder Don Horatio too." Now see I, what I durst not then suspect, That Bel-imperia's letter was not feigned!
+[Hieronimo defying; Music: hurry]
+HIERONIMO: I will go plain me to my lord the king, And cry aloud for justice through the court, And either purchase justice by entreats Or tire them all with my revenging threats!
+
+Scene: alhambra, The court again
+[Light: day; Music: march]
+[The King at 56; Lorenzo at 72; Duke of Castile at 86]
+THE KING: Now show me what our viceroy saith. Brother, how like you this our viceroy's love? He sends his ransom due to Don Horatio.
+[Hieronimo in poniard; Hieronimo enters left to 30 declaiming; Music: hurry]
+HIERONIMO: Horatio? Who calls Horatio? Justice! O, justice! Justice, gentle king!
+LORENZO: Back! Seest thou not the king is busy?
+HIERONIMO: O! Is he so?
+THE KING: Who is he that interrupts our business?
+HIERONIMO (aside): Not I! Hieronimo, beware! Go by, go by!
+THE KING: Hieronimo?
+HIERONIMO: O my son! My son! My son, whom naught can ransom or redeem! Away, Lorenzo! Hinder me no more, For thou hast made me bankrupt of my bliss! I'll rip the bowels of the earth, And bring my son to show his deadly wounds!
+[Hieronimo kneeling; Thunder]
+HIERONIMO: I'll make a pickaxe of my poniard, And here surrender up my marshalship; For I'll go marshal up the fiends in hell, To be avenged on you all for this!
+LORENZO: My gracious lord, he is with extreme pride Distract, and in a manner lunatic.
+THE KING: This is the love that fathers bear their sons. Till when, ourself will exempt the place.
+[The King and Duke of Castile and Lorenzo exit right; Light: candle; Music: sad; Hieronimo rises; Hieronimo in 1st dress; Hieronimo goes to 60]
+[Bazulto enters left to 34]
+HIERONIMO: Come hither, father; let me know thy cause.
+BAZULTO: Sir, "The Humble Supplication Of Don Bazulto for his Murdered Son."
+HIERONIMO: No, sir, it was my murdered son! O, my son, my son! O, my son Horatio! Here, take my handkercher and wipe thine eyes.
+[Hieronimo in napkin]
+HIERONIMO: O, no; not this! Horatio, this was thine! And when I dyed it in thy dearest blood, This was a token 'twixt thy soul and me That of thy death revenged I should be.
+[Hieronimo goes to 48; Hieronimo imploring]
+HIERONIMO: But let me look on my Horatio: Sweet boy, how art thou changed in death's black shade! Horatio, thou art older than thy father!
+BAZULTO: Ah, my good lord, I am not your young son. I am a grieved man, and not a ghost, That came for justice for my murdered son.
+HIERONIMO: Ay, now I know thee, now thou namest thy son. Come in, old man; Lean on my arm; I thee, thou me shalt stay; And thou and I and she will sing a song, Three parts in one, but all of discords framed. Talk not of cords! For with a cord Horatio was slain.
+[Hieronimo and Bazulto exit left]
+
+Scene: underworld, The gates of horn
+[Light: night; Music: mystery]
+[Revenge at 62]
+[Revenge falls]
+[Ghost enters left to 34 imploring]
+GHOST: Awake, Revenge! For thou art ill advised To sleep away what thou art warned to watch! Hieronimo with Lorenzo is joined in league!
+[Revenge rises; Red fire]
+REVENGE: Content thyself, Andrea; though I sleep, Yet is my mood soliciting their souls. Behold, Andrea, for an instance how Revenge hath slept; and then imagine thou What 'tis to be subject to destiny.
+[Revenge and Ghost sink]
+
+Scene: alhambra, A play is asked for
+[Light: day; Music: mystery]
+[Bel-imperia at 34; Hieronimo in book; Hieronimo at 50]
+BEL-IMPERIA: Is this the love that bear'st Horatio? Hieronimo! For shame, Hieronimo, To neglect the loss and life of him! Myself should send their hateful souls to hell That wrought his downfall with extremest death!
+HIERONIMO: Pardon, O pardon, Bel-imperia! Whatsoever I devise, Let me entreat you grace my practices, For why, the plot's already in mine head. Here they are!
+[Lorenzo and Balthazar enter right to 76; Bel-imperia goes to 26]
+BALTHAZAR: Hieronimo, to entertain my father with a show, Assure yourself it would content them well.
+HIERONIMO: Is this all?
+BALTHAZAR: Ay, this is all.
+HIERONIMO: Why then I'll fit you; say no more. When I was young I gave my mind And plied myself to fruitless poetry, Which, though it profit the professor naught, Yet is it passing pleasing to the world.
+BALTHAZAR: What, would you have us play a tragedy?
+HIERONIMO: Why, Nero thought it no disparagement! You, great Soliman, the Turkish emperor; you, Erastus, the knight of Rhodes; and you, Perseda, chaste and resolute. I'll play the murderer, I warrant you.
+BALTHAZAR: Hieronimo, methinks a comedy were better.
+HIERONIMO: A comedy? Fie! Comedies are fit for common wits. And each one of us Must act his part in unknown languages, That it may breed the more variety.
+BALTHAZAR: But this will be a mere confusion, And hardly shall we all be understood.
+[Lorenzo and Balthazar exit right; Bel-imperia exits left; Hieronimo comes forward; Hieronimo declaiming]
+HIERONIMO (aside): Why, so! Now shall I see the fall of Babylon Wrought by the heavens in this confusion. And, if the world like not this tragedy, Hard is the hap of old Hieronimo.
+
+Scene: arbour, Hieronimo's garden
+[Light: dusk; Music: sad; Arbour at 58; Isabella in weapon; Isabella at 32]
+ISABELLA: Tell me no more! O monstrous homicides! I will revenge myself upon this place, Where thus they murdered my beloved son. Down with these branches and these loathsome boughs!
+[Isabella goes to 46; Isabella defying]
+[Arbour falls; Thunder]
+ISABELLA: Fruitless forever may this garden be, Barren the earth! And passengers Shall stand aloof, and, looking at it, tell: There murdered died the son of Isabel.
+[Isabella falls; Light: dark]
+[Wait 1]
+
+Scene: alhambra, The tragedy of Soliman and Perseda
+[Light: candle; Music: overture]
+[The King at 10; The Viceroy at 20; Duke of Castile at 90; Horatio in bier; Horatio at 50; Curtain at 50]
+[Horatio goes back; Curtain comes forward; Hieronimo in bashaw; Hieronimo enters right to 74]
+THE KING: Now, viceroy, shall we see the tragedy Of Soliman, the Turkish emperor. These be our pastimes in the court of Spain.
+[Curtain goes back; Balthazar in Soliman; Balthazar enters right to 62; Bel-imperia in Perseda; Bel-imperia enters left to 34; Music: march]
+BALTHAZAR: Bashaw, that Rhodes is ours, yield Heavens the honour! Earth yields no joy without Perseda's love. But let my friend, the Rhodian knight, come forth.
+THE KING: See, viceroy, that is Balthazar your son. How well he acts his amorous passion!
+[Lorenzo in knight of Rhodes; Lorenzo enters left to 44]
+BEL-IMPERIA: Ah, my Erasto! Welcome to Perseda!
+BALTHAZAR: Ah, bashaw, here is love between Erasto And fair Perseda, sovereign of my soul!
+HIERONIMO: Let not Erasto live to grieve great Soliman! Remove Erasto, mighty Soliman, And then Perseda will be quickly won.
+BALTHAZAR: Why, let him die! So love commandeth me.
+[Hieronimo goes to 54; Hieronimo fighting; Music: hurry]
+HIERONIMO: Erasto, Soliman saluteth thee!
+[Lorenzo falls; Sound: clash; Hieronimo goes to 78]
+BEL-IMPERIA: Tyrant, desist soliciting vain suits! Were she able, thus she would revenge Thy treacheries on thee, ignoble prince!
+[Bel-imperia goes to 54; Bel-imperia fighting]
+[Balthazar falls; Sound: clash]
+[Bel-imperia goes to 32]
+BEL-IMPERIA: And on herself she would be thus revenged!
+[Bel-imperia falls; Applause]
+THE KING: Well said, old marshal! This was bravely done!
+THE VICEROY: Were this in earnest, Bel-imperia, You would be better to my son than so.
+THE KING: But now what follows for Hieronimo?
+[Hieronimo comes forward; Hieronimo declaiming; Music stops]
+HIERONIMO: Marry, this follows for Hieronimo! Haply you think, but bootless are your thoughts, That this is fabulously counterfeit, And that we do as all tragedians do: To die today, for fashioning our scene, And, in a minute starting up again, Revive to please tomorrow's audience.
+HIERONIMO: No, princes; know I am Hieronimo, The hopeless father of a hapless son! See here my show; look on this spectacle!
+[Curtain flies up; Music: sad; Light: dusk]
+HIERONIMO: Here lay my hope, and here my hope hath end; Here lay my heart, and here my heart was slain; Here lay my treasure, here my treasure lost; Here lay my bliss, and here my bliss bereft.
+HIERONIMO: O, these accursed murderers! Which now performed, my heart is satisfied. Speak, Portuguese, whose loss resembles mine! If thou canst weep upon thy Balthazar, 'Tis like I wailed for my Horatio.
+THE KING: O hearken, viceroy! Brother, my nephew and thy son are slain!
+THE VICEROY: We are betrayed! My Balthazar is slain!
+THE KING: Speak, traitor! Damned, bloody murderer, speak! Fetch forth the tortures!
+HIERONIMO: Never shalt thou force me to reveal The thing which I have vowed inviolate. First take my tongue, and afterwards my heart!
+[Lightning; Thunder]
+THE KING: O monstrous resolution of a wretch! See, Viceroy, he hath bitten forth his tongue Rather than reveal what we required.
+DUKE OF CASTILE: Yet can he write. O, he would have a knife to mend his pen.
+[Hieronimo goes to 84; Hieronimo fighting; Music: hurry]
+[Duke of Castile falls; Sound: clash]
+[Hieronimo goes to 72; Hieronimo falls; Red fire; Music: sad]
+THE KING: What age hath ever heard such monstrous deeds? My brother, and the whole succeeding hope That Spain expected after my decease! I am the next, the nearest, last of all.
+[Bell]
+[Wait 2]
+
+Scene: underworld, The gates of horn
+[Light: night; Music: mystery; Ghost at 36; Revenge at 62]
+GHOST: Ay; now my hopes have end in their effects, When blood and sorrow finish my desires: And good Hieronimo slain by himself! Ay, these were spectacles to please my soul.
+GHOST: I'll lead my friend Horatio through those fields Where never-dying wars are still inured; I'll lead fair Isabella to that train Where pity weeps but never feeleth pain; I'll lead my Bel-imperia to those joys That vestal virgins and fair queens possess; I'll lead Hieronimo where Orpheus plays, Adding sweet pleasure to eternal days.
+[Revenge comes forward; Revenge declaiming]
+REVENGE: Then haste we down to meet thy friends and foes; To place thy friends in ease, the rest in woes. For here though death doth end their misery, I'll there begin their endless tragedy.
+[Red fire; Music: triumph; Revenge and Ghost sink]
+[Wait 2]
+[Curtain]
+` },
+  { id: "treasure", scene: "stockade", group: [["Long John Silver", "stand", 28, 1], ["Jim Hawkins", "defy", 50, -1, "pistols"], ["Ben Gunn", "plead", 68, -1], ["Captain Smollett", "defy", 86, -1]], text: `Title: Treasure Island
+About: Abridged from the story by Robert Louis Stevenson, who loved these theatres. Scenes, storms and gunpowder.
+
+Character: Jim Hawkins | hair queue umber, collar kerchief plain, coat jacket blue, trim gamboge, legs hose straw, small, soft
+Dress: Jim Hawkins, apple barrel | thing stowaway, hair umber
+Dress: Jim Hawkins, pistols | hair queue umber, collar kerchief plain, coat jacket blue, trim gamboge, legs hose straw, prop pistol, small, soft
+Dress: Jim Hawkins, map | hair queue umber, collar kerchief plain, coat jacket blue, trim gamboge, legs hose straw, prop letter straw, small, soft
+Character: Billy Bones (the old sea-dog) | hat tricorne sepia, hair queue black, beard full black, collar kerchief crimson, coat coat blue, trim umber, legs hose stone, prop goblet, stout, scowling
+Character: Blind Pew (a beggar) | hat hood bottle, glasses round green, beard long grey, coat robe bottle, trim sepia, prop staff, skin stone, scowling
+Character: Doctor Livesey | hair queue plain, collar falling, coat coat black, trim plain, legs hose plain
+Dress: Doctor Livesey, musket | hair queue plain, collar falling, coat coat black, trim plain, legs hose plain, prop musket
+Character: Squire Trelawney | hat tricorne crimson, hair queue plain, collar falling, coat coat crimson, trim gamboge, legs boots straw, tall, stout
+Dress: Squire Trelawney, musket | hat tricorne crimson, hair queue plain, collar falling, coat coat crimson, trim gamboge, legs boots straw, prop musket, tall, stout
+Character: Captain Smollett | hat bicorne blue, hair short grey, beard whiskers grey, collar falling, coat coat blue, trim plain, legs hose plain, prop sword
+Character: Long John Silver (the sea-cook) | hat tricorne blue, trim gamboge, hair long straw, collar kerchief plain, coat jacket blue, legs one straw, prop crutch, shoulder parrot green, tall
+Dress: Long John Silver, fine coat | hat tricorne blue, trim gamboge, hair long straw, collar kerchief plain, coat coat blue, legs one straw, prop crutch, shoulder parrot green, tall
+Dress: Long John Silver, cook | hair long straw, collar kerchief crimson, coat shirt plain, sash apron plain, legs one sepia, prop crutch, shoulder parrot green, tall
+Character: Israel Hands (the coxswain) | hat hood crimson, hair short sepia, beard full sepia, coat shirt sky, sash sash umber, legs trousers stone, scowling
+Dress: Israel Hands, dirk | hat hood crimson, hair short sepia, beard full sepia, coat shirt sky, sash sash crimson, legs trousers stone, prop sword, scowling
+Character: Dick (the youngest hand) | hair short vermilion, collar kerchief blue, coat shirt plain, sash belt black, legs trousers blue
+Dress: Dick, torch | hair short vermilion, collar kerchief blue, coat shirt plain, sash belt black, legs trousers blue, prop torch
+Character: George Merry | hat round umber, hair long black, beard moustache black, collar kerchief gamboge, coat jacket green, trim gamboge, sash sash crimson, legs trousers straw, prop sword, scowling
+Character: Tom Morgan | hat turban crimson, plume plain, hair bald grey, beard whiskers grey, coat jacket umber, trim gamboge, sash belt black, legs trousers plain, prop sword, stout
+Character: Ben Gunn (the man of the island) | hair long plain, beard long plain, coat tunic umber, trim straw, sash belt sepia, legs hose stone, boots flesh
+Dress: Ben Gunn, musket | hair long plain, beard long plain, coat tunic umber, trim straw, sash belt sepia, legs hose stone, boots flesh, prop musket
+Character: Captain Flint (a parrot, perhaps two hundred years old) | thing parrot
+Character: Sea-chest | thing chest
+Character: Barrel | thing apples
+Character: Skeleton | thing skeleton
+Character: Pit | thing pit
+Character: Treasure | thing hoard
+
+Scene: inn, The Admiral Benbow
+[Light: candle; Music: mystery]
+[Sea-chest at 78; Billy Bones at 62; Jim Hawkins at 40; Rain]
+BILLY BONES: Fifteen men on the dead man's chest, Yo-ho-ho, and a bottle of rum! Drink and the devil had done for the rest, Yo-ho-ho, and a bottle of rum!
+JIM HAWKINS (aside): He came plodding to our door with his sea-chest behind him, and called for a glass of rum. We never got rid of him.
+BILLY BONES: This is a handy cove, and a pleasant sittyated grog-shop. Here, Jim! There's a silver fourpenny for you, if you'll keep your weather-eye open for a seafaring man with one leg.
+[Sound: knock; Music stops]
+BLIND PEW (off stage): Will any kind friend inform a poor blind man where he may now be?
+[Blind Pew enters left to 14]
+JIM HAWKINS: You are at the Admiral Benbow, my good man.
+BLIND PEW: I hear a voice, a young voice. Will you give me your hand, my kind young friend, and lead me in?
+[Jim Hawkins goes to 24; Blind Pew creeping]
+BLIND PEW: Now, boy. Take me in straight, or I'll break your arm!
+[Music: mystery; Jim Hawkins goes to 48; Blind Pew goes to 38]
+JIM HAWKINS: Here's a friend for you, Bill.
+[Billy Bones defying]
+BLIND PEW: Now, Bill, sit where you are. If I can't see, I can hear a finger stirring. Business is business. Hold out your left hand.
+[Blind Pew goes to 54]
+BLIND PEW: And now that's done.
+[Blind Pew exits left; Music: hurry]
+BILLY BONES: The black spot! Ten o'clock! Six hours. We'll do them yet!
+[Billy Bones imploring; Thunder]
+[Billy Bones falls; Music: sad]
+JIM HAWKINS: Captain? He's dead! And here's the key of the chest, about his neck.
+[Jim Hawkins goes to 74; Jim Hawkins kneeling; Sound: bell]
+[Jim Hawkins in map; Jim Hawkins rises; Jim Hawkins at ease]
+JIM HAWKINS: A bag of coins. And this, sewn up in oilcloth. They'll be coming for it! I must go to Doctor Livesey!
+[Jim Hawkins exits right; Music: hurry; Wait 1]
+
+Scene: library, The Squire's library, the same night
+[Light: candle; Music: march]
+[Squire Trelawney at 62; Doctor Livesey at 46; Jim Hawkins in map; Jim Hawkins enters left to 28]
+DOCTOR LIVESEY: And so, Jim, you have the thing that they were after, have you?
+JIM HAWKINS: Here it is, sir.
+[Jim Hawkins in 1st dress]
+DOCTOR LIVESEY: The map of an island! And three crosses of red ink. And here, in a small, neat hand: "Bulk of treasure here."
+SQUIRE TRELAWNEY: Flint's! The bloodthirstiest buccaneer that sailed! Livesey, you will give up this wretched practice at once. Tomorrow I start for Bristol. We'll have the best ship, sir, and the choicest crew in England. Hawkins shall come as cabin-boy!
+DOCTOR LIVESEY: Trelawney, I'll go with you. There's only one man I'm afraid of.
+SQUIRE TRELAWNEY: And who's that? Name the dog, sir!
+DOCTOR LIVESEY: You; for you cannot hold your tongue.
+SQUIRE TRELAWNEY: Livesey, you are always in the right of it. I'll be as silent as the grave.
+[Squire Trelawney declaiming; Applause]
+[Wait 1]
+
+Scene: ship, On board the Hispaniola
+[Light: day; Music: hornpipe]
+[Barrel at 58; Long John Silver in cook; Long John Silver at 40; Jim Hawkins at 24; Captain Smollett enters right to 80]
+LONG JOHN SILVER: Come away, Hawkins; come and have a yarn with John. Here's Cap'n Flint. I calls my parrot Cap'n Flint, after the famous buccaneer.
+CAPTAIN FLINT (on his shoulder): Pieces of eight! Pieces of eight! Pieces of eight!
+LONG JOHN SILVER: Now, that bird is, maybe, two hundred years old, Hawkins; and if anybody's seen more wickedness, it must be the devil himself.
+CAPTAIN SMOLLETT: I'll have no favourites on my ship. I don't like this cruise. The secret has been told to the parrot.
+[Captain Smollett exits right; Long John Silver exits left; Light: dusk; Music: waltz]
+JIM HAWKINS: I should like an apple.
+[Jim Hawkins goes to 58]
+JIM HAWKINS: There's scarce one left. I must get in for it, bodily.
+[Barrel exits by the trap; Jim Hawkins in apple barrel; Jim Hawkins faces right]
+[Music: mystery; Long John Silver enters left to 44; Dick enters left to 30; Israel Hands enters right to 74]
+LONG JOHN SILVER: Flint was cap'n; I was quartermaster, along of my timber leg. Flint his own self was feared of me. Dick here's square.
+ISRAEL HANDS: Here's what I want to know, Barbecue: how long are we a-going to stand off and on like a blessed bumboat? I want to go into that cabin, I do. I want their pickles and wines!
+LONG JOHN SILVER: Israel, your head ain't much account, nor ever was. This squire and doctor shall find the stuff, and help us to get it aboard, by the powers. Then we'll see.
+DICK: But what are we to do with 'em, anyhow?
+LONG JOHN SILVER: I give my vote: death. Wait is what I say; but when the time comes, why, let her rip! Dick, you just jump up, like a sweet lad, and get me an apple.
+JIM HAWKINS (aside): I should have leaped out and run for it, if I had found the strength!
+[Dick goes to 50]
+ISRAEL HANDS: Oh, stow that! Don't you get sucking of that bilge, John. Let's have a go of the rum.
+[Bell; Light: night]
+TOM MORGAN (off stage): Land ho!
+[Long John Silver and Dick exit left; Israel Hands exits right; Music: hurry]
+[Jim Hawkins in 1st dress; Barrel at 62; Doctor Livesey enters right to 76]
+JIM HAWKINS: Doctor, let me speak. Get the captain and the squire down to the cabin. I have terrible news. They're pirates, sir! And Silver is the captain of them!
+[Thunder]
+[Wait 1]
+
+Scene: pines, The man of the island
+[Light: day; Music: mystery]
+[Jim Hawkins enters left to 36]
+JIM HAWKINS: I slipped ashore in the boats, and ran. There's a figure behind that pine! What is it? Bear, or man, or monkey?
+[Ben Gunn enters right to 76 creeping]
+JIM HAWKINS: Who are you?
+[Ben Gunn goes to 56; Ben Gunn kneeling]
+BEN GUNN: Ben Gunn. I'm poor Ben Gunn, I am; and I haven't spoke with a Christian these three years. Marooned! And lived on goats since then, and berries, and oysters. You mightn't happen to have a piece of cheese about you, now?
+JIM HAWKINS: If ever I can get aboard again, you shall have cheese by the stone.
+BEN GUNN: Many's the long night I've dreamed of cheese. Toasted, mostly. And, Jim, I'm rich! Rich! Rich! I says. Now, you tell me true: that ain't Flint's ship?
+JIM HAWKINS: It's not Flint's ship, and Flint is dead. But there are some of Flint's hands aboard.
+BEN GUNN: Not a man with one leg?
+JIM HAWKINS: Silver? He's the cook, and the ringleader too.
+[Ben Gunn rises; Ben Gunn imploring]
+BEN GUNN: Well, you just put your trust in Ben Gunn. Ben Gunn's the man to do it. And when Ben Gunn is wanted, you know where to find him, Jim.
+[Explosion]
+JIM HAWKINS: They have begun to fight! Follow me!
+[Jim Hawkins and Ben Gunn exit right; Music: hurry]
+
+Scene: stockade, The stockade
+[Light: dawn; Music: march]
+[Captain Smollett at 66; Squire Trelawney in musket; Squire Trelawney at 80; Doctor Livesey in musket; Doctor Livesey at 90; Jim Hawkins at 54]
+LONG JOHN SILVER (off stage): Flag of truce! Cap'n Silver, sir, to come on board and make terms!
+CAPTAIN SMOLLETT: Cap'n Silver? Don't know him. Who's he? My heart, and here's promotion!
+[Long John Silver in fine coat; Long John Silver enters left to 30; Tom Morgan enters left to 14]
+LONG JOHN SILVER: A sweet pretty place you have of it here. Ah, there's Jim! The top of the morning to you, Jim. Now, cap'n, we want that treasure, and we'll have it. You give us the chart, and we'll clap you somewhere safe ashore. Handsomer you couldn't look to get.
+CAPTAIN SMOLLETT: Is that all?
+LONG JOHN SILVER: Every last word, by thunder! Refuse that, and you've seen the last of me but musket-balls.
+CAPTAIN SMOLLETT: Now you'll hear me. My name is Alexander Smollett, I've flown my sovereign's colours, and I'll see you all to Davy Jones. You can't find the treasure. You can't sail the ship. You can't fight us. Tramp, my lad. Bundle out of this, please, hand over hand, and double quick!
+[Long John Silver defying]
+LONG JOHN SILVER: Laugh, by thunder, laugh! Before an hour's out, ye'll laugh upon the other side. Them that die'll be the lucky ones!
+[Long John Silver and Tom Morgan exit left; Captain Smollett defying]
+CAPTAIN SMOLLETT: Quarters, lads! Pour in a broadside!
+[Music: hurry; Smoke; Pistol shot]
+[George Merry enters left to 34; Tom Morgan enters left to 20; Pistol shot; Red fire]
+CAPTAIN SMOLLETT: Out, lads, out, and fight 'em in the open! Cutlasses!
+[Captain Smollett and George Merry fight]
+[Squire Trelawney and Doctor Livesey defying; Explosion]
+[Tom Morgan and George Merry exit left; Smoke]
+DOCTOR LIVESEY: They've run! The victory is ours. Three cheers!
+[Applause; Music: triumph]
+JIM HAWKINS (aside): But the ship is still theirs. Ben Gunn has a little boat, that he made with his two hands. I'm going to cut her adrift!
+[Jim Hawkins exits right; Wait 1]
+
+Scene: ship, The Hispaniola adrift
+[Light: dusk; Music: mystery]
+[Israel Hands at 66; Israel Hands kneeling; Jim Hawkins enters left to 30]
+JIM HAWKINS: I've come aboard to take possession of this ship, Mr. Hands. You'll please regard me as your captain until further notice.
+[Israel Hands imploring]
+ISRAEL HANDS: Cap'n Hawkins, I'll take it kind if you'd step down into that there cabin and get me a bottle of wine.
+JIM HAWKINS (aside): He wants me to leave the deck. So much is plain. I'll watch him from the forecastle.
+[Jim Hawkins exits left; Israel Hands in dirk; Israel Hands rises; Israel Hands creeping]
+ISRAEL HANDS (aside): Him as strikes first is my fancy. Dead men don't bite; them's my views. Amen, so be it.
+[Jim Hawkins in pistols; Jim Hawkins enters left to 36; Israel Hands goes to 52; Music: hurry]
+[Israel Hands fighting; Thunder]
+[Jim Hawkins flies up]
+ISRAEL HANDS: Up the mast, are you? Then I'm a-coming after!
+JIM HAWKINS (off stage): One more step, Mr. Hands, and I'll blow your brains out! Dead men don't bite, you know.
+ISRAEL HANDS: Jim, I reckon we're fouled, you and me. I don't have no luck, not I. And I reckon I'll have to strike, which comes hard, you see, for a master mariner to a ship's younker like you, Jim.
+[Israel Hands defying; Pistol shot; Lightning]
+[Pistol shot; Smoke; Israel Hands falls]
+[Israel Hands sinks; Splash; Music: sad]
+[Jim Hawkins enters above to 40]
+JIM HAWKINS: He threw it as he spoke, and it pinned me by the shoulder to the mast. And both my pistols went off. I'm alone upon the ship. I'll run her ashore, and get home to the stockade!
+[Wait 1]
+
+Scene: stockade, The enemy's camp
+[Light: dark]
+[Long John Silver at 72; George Merry at 88; Tom Morgan at 60; Jim Hawkins enters left to 34 creeping]
+JIM HAWKINS (aside): All dark. And how they snore! They keep an infamous bad watch.
+CAPTAIN FLINT (on Silver's shoulder): Pieces of eight! Pieces of eight! Pieces of eight!
+LONG JOHN SILVER: Who goes? Bring a torch, Dick!
+[Dick in torch; Dick enters left to 16; Light: candle; Music: mystery]
+LONG JOHN SILVER: So here's Jim Hawkins, shiver my timbers! Dropped in, like, eh? Well, come, I take that friendly.
+[Jim Hawkins defying]
+JIM HAWKINS: I was in the apple barrel, and I heard you, John, and told every word. And as for the schooner, it was I who brought her where you'll never see her more. The laugh's on my side. I no more fear you than I fear a fly!
+TOM MORGAN: Then here goes!
+[Tom Morgan goes to 46; Tom Morgan fighting]
+LONG JOHN SILVER: Avast, there! Who are you, Tom Morgan? I like that boy, now. He's more a man than any pair of rats of you in this here house. Let me see him that'll lay a hand on him!
+[Tom Morgan at ease; Tom Morgan goes to 82; George Merry goes to 60; George Merry declaiming]
+GEORGE MERRY: This crew has tipped you the black spot in full council, John Silver, as in dooty bound.
+LONG JOHN SILVER: The black spot! Why, hillo! You've gone and cut this out of a Bible. What fool's cut a Bible?
+DICK: It was me.
+LONG JOHN SILVER: Then Dick can get to prayers. And you, George Merry, you say this cruise is bungled? You look there! That's why!
+[Long John Silver declaiming; Stars; Music: hurry]
+TOM MORGAN: The chart! That's Flint, sure enough!
+LONG JOHN SILVER: You lost the ship; I found the treasure. Who's the better man at that?
+[All carousing]
+GEORGE MERRY: Barbecue for ever! Barbecue for cap'n!
+[George Merry and Tom Morgan and Dick exit left; Long John Silver goes to 50; All at ease; Music: mystery]
+LONG JOHN SILVER: Now, look you here, Jim Hawkins. I'll save your life, if so be as I can, from them. But, see here, Jim, tit for tat: you save Long John from swinging. And why did that doctor give me the chart, Jim? There's something under that, no doubt. Bad or good.
+[Wait 1]
+
+Scene: pines, The treasure hunt
+[Light: day; Music: mystery]
+[Skeleton at 70]
+[George Merry enters left to 56; Tom Morgan enters left to 42; Dick enters left to 30; Long John Silver enters left to 18; Jim Hawkins enters left to 10]
+GEORGE MERRY: He was a seaman. Leastways, this is good sea-cloth.
+LONG JOHN SILVER: But what sort of a way is that for bones to lie? This here is a p'inter! This is one of Flint's jokes, and no mistake. Six they were, and six are we; and bones is what they are now.
+BEN GUNN (off stage): Fifteen men on the dead man's chest, Yo-ho-ho, and a bottle of rum!
+[Tom Morgan kneeling; Dick kneeling; Thunder]
+TOM MORGAN: It's Flint! Them was his last words!
+BEN GUNN (off stage): Darby M'Graw! Darby M'Graw! Fetch aft the rum, Darby!
+LONG JOHN SILVER: I never was feared of Flint in his life, and, by the powers, I'll face him dead. Now, no man ever seen a sperrit with a shadow; well then, what's he doing with an echo to him? It was liker somebody else's voice. By the powers, Ben Gunn!
+GEORGE MERRY: Why, nobody minds Ben Gunn! Dead or alive, nobody minds him.
+[Tom Morgan rises; Tom Morgan at ease; Dick rises; Dick at ease; Skeleton exits right; Music: march; Pit enters right to 62; Pit faces right]
+GEORGE MERRY: Huzza, mates, all together!
+[George Merry goes to 72; Tom Morgan goes to 84; Dick goes to 92; Long John Silver goes to 34; Jim Hawkins goes to 24; Music stops]
+[Wait 1]
+GEORGE MERRY: Two guineas! That's your seven hundred thousand pounds, is it? You're the man for bargains, ain't you, you wooden-headed lubber!
+LONG JOHN SILVER (aside): Jim, take that, and stand by for trouble.
+[Jim Hawkins in pistols; Music: hurry]
+LONG JOHN SILVER: Dig away, boys. You'll find some pig-nuts, and I shouldn't wonder.
+[George Merry defying]
+GEORGE MERRY: Mates, there's two of them alone there. One's the old cripple that brought us all here; the other's that cub that I mean to have the heart of. Now, mates!
+[Pistol shot; Smoke; Explosion]
+[George Merry falls; Tom Morgan and Dick exit right]
+[Doctor Livesey in musket; Doctor Livesey enters left to 12; Ben Gunn in musket; Ben Gunn enters left to 46]
+LONG JOHN SILVER: George, I reckon I settled you. Thank ye kindly, doctor. You came in in about the nick, I guess. And so it's you, Ben Gunn! Well, you're a nice one, to be sure.
+BEN GUNN: I'm Ben Gunn, I am. It was me that found the skeleton. It was me that found the treasure, and dug it up, and carried it on my back. Two months it's been lying in my cave!
+[Music: triumph; Wait 1]
+
+Scene: cavern, Ben Gunn's cave
+[Light: candle; Music: triumph]
+[Treasure at 58; Squire Trelawney at 76; Captain Smollett at 88; Ben Gunn at 66; Doctor Livesey enters left to 42; Jim Hawkins enters left to 32; Long John Silver enters left to 14]
+JIM HAWKINS: Doubloons, and double guineas, and moidores, and sequins! The pictures of all the kings of Europe for the last hundred years!
+SQUIRE TRELAWNEY: John Silver, you're a prodigious villain and impostor. I am told I am not to prosecute you. But the dead men, sir, hang about your neck like mill-stones.
+LONG JOHN SILVER: Thank you kindly, sir. Come back to my dooty, sir.
+BEN GUNN: And is there a piece of cheese, Jim?
+DOCTOR LIVESEY: In my snuff-box, Ben Gunn. A piece of Parmesan!
+[Applause; All carousing; Light: dark; Music: mystery]
+[Long John Silver creeping; Long John Silver exits left]
+[Light: night; All at ease]
+BEN GUNN: He's gone! In a shore-boat, with a sack of coin! I let him go. You'd none of you have been safe with that man with the one leg aboard.
+[Jim Hawkins comes forward; Jim Hawkins goes to 46]
+JIM HAWKINS (aside): Of Silver we have heard no more. The bar silver still lies where Flint buried it, and certainly it shall lie there for me. Oxen and wain-ropes would not bring me back to that island. And the worst dreams that ever I have are when I start upright in bed, with a sharp voice still ringing in my ears.
+[Captain Flint enters above to 24]
+CAPTAIN FLINT: Pieces of eight! Pieces of eight!
+[Red fire; Stars; Music: hornpipe]
+[Wait 2]
+[Curtain]
+` },
 ];
 
 export const BLANK = `Title: A New Play
