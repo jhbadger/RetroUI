@@ -3,12 +3,14 @@
 import { KINDS, POSES, readLook } from "./figures.js";
 import { FOILS, PAINTS } from "./ink.js";
 import { SCENES } from "./scenery.js";
+import { SCORES } from "./scores.js";
 
 export const LIGHTS = { day: "Day", dawn: "Dawn", dusk: "Dusk", night: "Night", dark: "Dark", candle: "Candle-light" };
 export const EFFECTS = { "red fire": "Red Fire", "blue fire": "Blue Fire", "green fire": "Green Fire", lightning: "Lightning", explosion: "Explosion", smoke: "Smoke", stars: "Stars" };
 export const SOUNDS = { thunder: "Thunder", shot: "Pistol Shot", clash: "Clash of Swords", bell: "Bell", knock: "Knocking", splash: "Splash", horn: "Horn", roar: "Roar", clock: "Clock Strikes Twelve", applause: "Applause", scream: "Scream", purr: "Purr", train: "Train" };
 export const WEATHER = { rain: "Rain", snow: "Snow", petals: "Petals" };
 export const TUNES = { overture: "Overture", hurry: "Hurry", mystery: "Mysterious", sad: "Sad", march: "March", waltz: "Waltz", hornpipe: "Hornpipe", triumph: "Triumph" };
+for (const [name, [title]] of Object.entries(SCORES)) TUNES[name] = title;
 export const PLACES = { "far left": 12, left: 28, centre: 50, center: 50, middle: 50, right: 72, "far right": 88 };
 const titled = (s) => s.toLowerCase().replace(/^the /, "");
 const SCENE_WORDS = Object.fromEntries(Object.entries(SCENES).flatMap(([k, v]) => [[k, k], [titled(v[0]), k]]));
@@ -262,7 +264,7 @@ export function perform(play, st, cue, now = null) {
   }
   if (cue.kind === "speech") {
     const a = st.actors[cue.who];
-    if (a && !a.gone && !a.fixed && !/aside|audience/i.test(cue.how)) { // one speaks to the nearest person
+    if (a && !a.gone && !a.fixed && !play.cast.get(cue.who).looks[a.dress]?.thing && !/aside|audience/i.test(cue.how)) { // one speaks to the nearest person
       const near = Object.entries(st.actors).filter(([k, q]) => k !== cue.who && !q.gone && !isThing(play, k)).sort((p, q) => Math.abs(p[1].x - a.x) - Math.abs(q[1].x - a.x))[0];
       if (near && near[1].x !== a.x) a.face = near[1].x < a.x ? -1 : 1;
     }

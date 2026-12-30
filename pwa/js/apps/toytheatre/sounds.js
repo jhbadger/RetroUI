@@ -1,5 +1,6 @@
 // The orchestra and the noises off, worked out in code.
 import { audio, playSamples } from "../../sound.js";
+import { SCORES } from "./scores.js";
 
 // ---- tunes: a melody and a bass, in letters (see parse), at so many beats a minute ----------------------
 const TUNE = {
@@ -12,13 +13,20 @@ const TUNE = {
   hornpipe: [126, "flute", "g4e c5 c5 b4s c5 d5e c5 c5 e5 g5 e5 f5 a5 g5 e5 d5 b4 g4 g4 c5 c5 b4s c5 d5e c5 c5 e5 f5 a5 g5 e5 d5 b4 c5q c5", "c3e g3 c3 g3 c3 g3 c3 g3 f3 c4 c3 g3 g2 d3 g3 r c3 g3 c3 g3 c3 g3 c3 g3 f3 c4 g3 b3 c3 g3 c3 r"],
   triumph: [120, "brass", "c5q c5e c5 c5q e5 g5h e5h f5q f5e f5 f5q a5 g5h. g5q a5q g5e f5 e5q c5 d5q e5e d5 c5q b4 c5h g4h c5h r h", "c3q c c c c g c g f3 c f c c g c g f3 g c3 e g2 b2 a2 g2 c3 g2 c3 g2 c h r h"],
 };
-const STEP = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 }, LENGTH = { w: 4, h: 2, q: 1, e: 0.5, s: 0.25 };
-// "c5q. e g#4e r": note, sharp or flat, octave, length; octave and length carry on, and a lone length changes it.
+const STEP = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 }, LENGTH = { w: 4, h: 2, q: 1, e: 0.5, s: 0.25, t: 1 / 3, u: 2 / 3 };
+// "c5q. e g#4e r": note, sharp or flat, octave, length; octave and length carry on, and a lone length changes it,
+// or "+e" makes it longer by so much.  t and u are the third and two thirds of a beat.
 export function parse(notes) {
   const out = [];
   let octave = 4, len = 1, at = 0;
-  for (const w of notes.split(/\s+/)) {
-    const l = /^([whqs])(\.?)$/.exec(w), m = /^([a-gr])([#b]?)(\d?)([whqes]?)(\.?)$/.exec(w);
+  for (const w of notes.replace(/\+/g, " +").split(/\s+/)) {
+    const l = /^([whqs])(\.?)$/.exec(w), tie = /^\+([whqestu])(\.?)$/.exec(w), m = /^([a-gr])([#b]?)(\d?)([whqestu]?)(\.?)$/.exec(w);
+    if (tie && out.length) {
+      const more = LENGTH[tie[1]] * (tie[2] ? 1.5 : 1);
+      out.at(-1).len += more;
+      at += more;
+      continue;
+    }
     if (l && out.length) { // the note before it is this long
       const q = out.at(-1);
       len = LENGTH[l[1]] * (l[2] ? 1.5 : 1);
@@ -34,8 +42,48 @@ export function parse(notes) {
   }
   return { notes: out, beats: at };
 }
-const VOICE = { brass: ["sawtooth", 1500, 0.16, 0.7], string: ["sawtooth", 2300, 0.13, 0.9], flute: ["triangle", 4000, 0.3, 0.85], bass: ["triangle", 900, 0.3, 0.55] };
+const VOICE = { brass: ["sawtooth", 1500, 0.16, 0.7], string: ["sawtooth", 2300, 0.13, 0.9], flute: ["triangle", 4000, 0.3, 0.85], bass: ["triangle", 900, 0.3, 0.55], reed: ["sawtooth", 1100, 0.24, 0.8], soft: ["sawtooth", 1200, 0.045, 0.98], harp: ["triangle", 3200, 0.13, 2.2] };
 const TOYS = 0.55;
+// "Gm7:2 -:1 Bb:4" -> the notes under a melody, played in one of these ways
+const SORTS = { "": [0, 4, 7], m: [0, 3, 7], 7: [0, 4, 7, 10], m7: [0, 3, 7, 10], m7b5: [0, 3, 6, 10], 5: [0, 7, 12] };
+export function under(chords, how) {
+  const low = [], mid = [];
+  let at = 0;
+  for (const w of chords.split(" ")) {
+    const [, name, beats] = /^(.+):([\d.]+)$/.exec(w), long = +beats;
+    if (name !== "-") {
+      const [, letter, sign, sort] = /^([A-G])([#b]?)(.*)$/.exec(name), root = (STEP[letter.toLowerCase()] + (sign === "#" ? 1 : sign ? -1 : 0) + 12) % 12, tones = SORTS[sort];
+      const bass = root > 6 ? root - 24 : root - 12, up = tones.map((t) => { let n = root + t; while (n > 10) n -= 12; while (n < -2) n += 12; return n; }).sort((a, b) => a - b); // (semitones from middle C)
+      const put = (list, n, t, len) => list.push({ at: at + t, len, f: 440 * 2 ** ((n - 9) / 12) }), strum = (t, len) => up.forEach((n) => put(mid, n, t, len));
+      if (how === "hold") (put(low, bass, 0, long), strum(0, long));
+      else if (how === "shiver") for (let t = 0; t < long; t += 0.25) put(mid, root + (t % 0.5 ? 7 : 0) - 12, t, 0.25);
+      else if (how === "harp") {
+        put(low, bass, 0, long);
+        const run = [bass, ...up, up[0] + 12, ...up.slice(1).reverse()];
+        for (let i = 0; i * 0.5 < long - 0.01; i++) put(mid, run[i % run.length], i * 0.5, 0.5);
+      } else {
+        const step = how === "waltz" ? 3 : how === "lilt" ? 1.5 : 1, off = how === "waltz" ? [1, 2] : how === "lilt" ? [1] : [0.5];
+        for (let t = 0; t < long; t += step) {
+          put(low, bass + (how !== "waltz" && t % (2 * step) ? (tones.includes(7) ? 7 : 6) : 0), t, Math.min(0.9, long - t));
+          for (const o of off) if (t + o < long) strum(t + o, 0.4);
+        }
+      }
+    }
+    at += long;
+  }
+  return { low: { notes: low, beats: at }, mid: { notes: mid, beats: at } };
+}
+// the parts of a tune: [[{notes, beats}, voice], ...]
+export function parts(name) {
+  if (TUNE[name]) return { bpm: TUNE[name][0], parts: [[parse(TUNE[name][2]), TUNE[name][1]], [parse(TUNE[name][3]), "bass"]] };
+  if (!SCORES[name]) return null;
+  const [, bpm, voice, melody, chords, how, up = 0, more = {}] = SCORES[name], tune = parse(melody), { low, mid } = under(chords, how), k = 2 ** (up / 12);
+  const moved = (p, by) => ({ beats: p.beats, notes: p.notes.map((n) => ({ ...n, f: n.f * by })) });
+  const out = [[moved(tune, k), voice], [moved(low, k), "bass"], [moved(mid, k), how === "harp" ? "harp" : "soft"]];
+  if (more.eight) out.push([moved(tune, k / 2), "reed"]);
+  if (more.fifth) out.push([moved(tune, k / 1.4983), voice]);
+  return { bpm, parts: out };
+}
 
 export class Orchestra {
   constructor() {
@@ -45,15 +93,16 @@ export class Orchestra {
   play(name) {
     if (name === this.tune) return;
     this.stop();
-    if (!name || !TUNE[name] || !this.volume) return;
+    const score = name && parts(name);
+    if (!score || !this.volume) return;
     this.tune = name;
-    const c = audio(), [bpm, voice, high, low] = TUNE[name], beat = 60 / bpm, parts = [[parse(high), voice], [parse(low), "bass"]], long = Math.max(...parts.map((p) => p[0].beats)) * beat;
+    const c = audio(), beat = 60 / score.bpm, long = Math.max(...score.parts.map((p) => p[0].beats)) * beat;
     const out = (this.out = c.createGain());
     out.gain.value = this.volume * TOYS;
     out.connect(c.destination);
     let from = c.currentTime + 0.08;
     const round = () => {
-      for (const [part, v] of parts) for (const n of part.notes) if (n.f) this.note(c, out, v, n.f, from + n.at * beat, n.len * beat);
+      for (const [part, v] of score.parts) for (const n of part.notes) if (n.f) this.note(c, out, v, n.f, from + n.at * beat, n.len * beat);
       from += long;
       this.timer = setTimeout(round, Math.max(50, (from - c.currentTime - 0.4) * 1000));
     };

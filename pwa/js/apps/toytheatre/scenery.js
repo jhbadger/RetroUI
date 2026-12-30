@@ -223,8 +223,52 @@ function lying(D, x0, x1, y, deep = 9) {
   D.shape("snow", curve([[x0 - 3, y + 3, 1], ...lin(x0, x1, n).map((x, i) => [x, y - deep * (i % 2 ? 0.75 : 1)]), [x1 + 3, y + 3, 1], ...lin(x1, x0, n).map((x, i) => [x, y + (i % 2 ? 6 : 2)])]), null, { shade: "none", w: 1.2 });
 }
 
+// Letters on a sign, cut out of the paper with a knife.
+const STROKES = { A: "0,9 3,0 6,9|1.2,6 4.8,6", C: "6,1.6 4,0 1.6,.6 0,3 0,6 1.6,8.4 4,9 6,7.4", D: "0,0 0,9 3.4,9 6,6.6 6,2.4 3.4,0 0,0", E: "6,0 0,0 0,9 6,9|0,4.4 4.4,4.4", É: "6,0 0,0 0,9 6,9|0,4.4 4.4,4.4|2.4,-1.6 4.6,-3.2", F: "6,0 0,0 0,9|0,4.4 4.4,4.4", G: "6,1.6 4,0 1.6,.6 0,3 0,6 1.6,8.4 4,9 6,7.6 6,5 3.6,5", H: "0,0 0,9|6,0 6,9|0,4.5 6,4.5", I: "3,0 3,9", L: "0,0 0,9 5.6,9", M: "0,9 .6,0 3,6 5.4,0 6,9", N: "0,9 0,0 6,9 6,0", O: "3,0 .6,1.6 0,4.5 .6,7.4 3,9 5.4,7.4 6,4.5 5.4,1.6 3,0", P: "0,9 0,0 4.4,0 6,1.4 6,3.4 4.4,5 0,5", R: "0,9 0,0 4.4,0 6,1.4 6,3.4 4.4,5 0,5|3,5 6,9", S: "6,1.4 4,0 1.4,.4 .3,2.4 1.6,4 4.8,5 6,6.8 4.6,8.8 1.8,9 0,7.4", T: "0,0 6,0|3,0 3,9", U: "0,0 0,6.4 1.4,8.6 3,9 4.6,8.6 6,6.4 6,0", W: "0,0 1.4,9 3,3.4 4.6,9 6,0", Y: "0,0 3,4.6 6,0|3,4.6 3,9" };
+function lettering(D, words, cx, base, high, ink) {
+  const k = high / 9, step = 8.6 * k;
+  [...words].forEach((ch, i) => {
+    const x = cx + (i - words.length / 2) * step + 1.3 * k;
+    for (const bit of (STROKES[ch] || "").split("|").filter(Boolean)) D.line(poly(bit.split(" ").map((q) => q.split(",").map(Number)).map(([a, b]) => [x + a * k, base - high + b * k]), false), Math.max(1.2, high / 8), ink ? { ink } : {});
+  });
+}
+// A plane tree in winter, cut hard back, with snow along it.
+function plane(D, x, y, k, seed = 1) {
+  const r = chance(seed * 13), q = (a, b) => [x + a * k, y + b * k];
+  D.shape("planes", curve([[...q(-15, 0), 1], q(-9, -60), q(-8, -150), [...q(-34, -204), 1], [...q(-26, -210), 1], q(-2, -168), [...q(-2, -226), 1], [...q(6, -226), 1], q(7, -166), [...q(34, -212), 1], [...q(41, -205), 1], q(10, -146), q(11, -60), [...q(18, 0), 1]]), "umber", { shade: "l", deep: 7 * k, w: Math.max(1, 1.6 * k) });
+  for (const [a, b] of [[-30, -207], [2, -228], [38, -209]]) for (let i = 0; i < 5; i++) {
+    const t = -1.1 + i * 0.5 + r() * 0.2;
+    D.line(curve([q(a, b), q(a + Math.sin(t) * 16, b - Math.cos(t) * 20), q(a + Math.sin(t) * 26, b - Math.cos(t) * 44)], false), Math.max(0.7, 1.5 * k));
+  }
+}
+
 // ---- wings and borders -----------------------------------------------------------------------------
 const wings = {
+  attic(D) { // the slope of the roof coming down, and a rope of washing
+    D.shape("plaster", poly([[-10, -10], [90, -10], [128, 560], [-10, 560]]), "straw", { shade: "r", deep: 16 });
+    D.shape("rafters", poly([[74, -10], [104, -10], [150, 560], [116, 560]]), "umber", { shade: "r", deep: 10 });
+    for (const y of [90, 320]) D.shape("rafters", poly([[-10, y + 34], [86 + y * 0.06, y], [88 + y * 0.06, y + 20], [-10, y + 56]]), "umber", { shade: "b", deep: 5 });
+    D.line(curve([[-5, 190], [40, 208], [98, 196]], false), 1.4);
+    D.shape("washing", poly([[10, 197], [50, 208], [54, 280], [40, 274], [28, 282], [12, 274]]), null, { shade: "r", deep: 8 }).shape("stocking", curve([[64, 207, 1], [78, 206, 1], [77, 246], [92, 262], [84, 272], [66, 258]]), "crimson", { shade: "none" });
+    D.shape("bottle", curve([[18, 508, 1], [18, 470], [26, 456], [26, 436, 1], [36, 436, 1], [36, 456], [44, 470], [44, 508, 1]]), "bottle", { shade: "r", deep: 6 }).shape("candle", box(28, 412, 7, 24), null, { shade: "none", w: 1.1 });
+    D.shape("books", box(-6, 508, 92, 13), "crimson", { shade: "none" }).shape("books", box(0, 521, 80, 14), "blue", { shade: "none" }).shape("books", box(-8, 535, 98, 26), "umber", { shade: "none" });
+  },
+  shops(D) { // a corner of the Latin Quarter
+    D.shape("walls", box(-10, -10, 120, 570), "rose", { shade: "r", deep: 14 });
+    for (const y of [70, 190]) D.shape("lights", box(22, y, 48, 72), "gamboge", { shade: "none" }).line(poly([[46, y], [46, y + 72]], false), 1.6).line(poly([[22, y + 34], [70, y + 34]], false), 1.6).shape("shutters", box(2, y - 3, 18, 78), "green", { shade: "none" }).shape("shutters", box(72, y - 3, 18, 78), "green", { shade: "none" }).shape("snow", puffs(46, y + 78, 40, 8, 9, chance(y), 0.07), null, { shade: "none" });
+    D.shape("signs", band([[104, 300], [150, 300]], [2, 2]), "black", { shade: "none" }).shape("signs", curve([[118, 316, 1], [124, 334], [116, 356], [136, 366], [156, 356], [148, 334], [154, 316, 1]]), "gamboge", { shade: "r", deep: 8 });
+    D.shape("shopfronts", box(-6, 372, 108, 150), "gamboge", { shade: "none" }).line(poly([[48, 372], [48, 522]], false), 2);
+    for (const [x, y, k] of [[14, 440, "crimson"], [34, 440, "green"], [66, 440, "sky"], [86, 440, "purple"], [22, 506, "umber"], [76, 506, "crimson"]]) D.shape("sweets", box(x - 8, y - 26, 16, 26), k, { shade: "none", w: 1.1 }).line(oval(x, y - 30, 7, 4), 1);
+    D.line(poly([[-6, 441], [102, 441]], false), 1.6).line(poly([[-6, 507], [102, 507]], false), 1.6);
+    D.shape("awnings", curve([[-10, 330, 1], [104, 330, 1], [130, 376, 1], [112, 386], [94, 378], [76, 388], [58, 378], [40, 388], [22, 378], [4, 388], [-10, 380, 1]]), "crimson", { shade: "b", deep: 8 });
+    D.shape("shopfronts", box(-10, 520, 122, 40), "bottle", { shade: "none" });
+  },
+  plane(D) {
+    plane(D, 50, 560, 2.1, 3);
+    D.shape("snow", curve([[-10, 562, 1], [-10, 520, 1], [30, 510], [84, 530], [138, 526], [176, 562, 1]]), null, { shade: "none" });
+    for (const [a, b] of [[-19, 134], [54, 86], [128, 118]]) D.shape("snow", puffs(a, b, 17, 7, 6, chance(b), 0.08), null, { shade: "none", w: 1.2 });
+    for (const [a, b, c] of [[40, 300, 40], [48, 390, 30], [36, 470, 36]]) D.shape("bark", curve([[a, b], [a + 12, b - c * 0.4], [a + 20, b + 4], [a + 9, b + c * 0.4]]), "straw", { shade: "none", w: 1 });
+  },
   brick(D) { // a corner of Halpine Court, with the snow on it
     stones(D, "bricks", -10, 0, 104, 560, "vermilion", 30, 14);
     D.shape("quoins", box(88, 0, 14, 560), "stone", { shade: "r", deep: 5 });
@@ -326,6 +370,27 @@ const wings = {
   },
 };
 const borders = {
+  lanterns(D) { // across the street, for Christmas Eve
+    for (const [a, b] of [[-20, 260], [240, 520], [500, 780], [760, 1020]]) {
+      D.line(curve([[a, 6], [(a + b) / 2, 46], [b, 6]], false), 1.6);
+      for (const [i, k] of ["crimson", "gamboge", "green", "gamboge", "blue"].entries()) {
+        const t = (i + 0.5) / 5, x = a + (b - a) * t, y = 6 + 160 * t * (1 - t);
+        D.shape("lanterns" + (i % 3), oval(x, y + 20, 12, 15), k, { shade: "none" }).line(poly([[x - 7, y + 5], [x + 7, y + 5]], false), 2).line(poly([[x - 7, y + 35], [x + 7, y + 35]], false), 2).line(curve([[x - 5, y + 7], [x - 7, y + 20], [x - 5, y + 33]], false), 0.8).line(curve([[x + 5, y + 7], [x + 7, y + 20], [x + 5, y + 33]], false), 0.8);
+      }
+    }
+  },
+  bare(D) { // branches, with the snow on them
+    const r = chance(71);
+    for (const [x0, y0, x1, s] of [[-20, 10, 420, 1], [1020, 8, 560, -1], [300, -6, 640, 1]]) {
+      const n = 7, pts = lin(x0, x1, n).map((x, i) => [x, y0 + 14 + 9 * Math.sin(i * 1.7) + i * 2]);
+      for (let i = 1; i < n; i++) for (const d of [-1, 1]) {
+        const [x, y] = pts[i], l = 24 + r() * 26;
+        D.line(curve([[x, y], [x + s * l * 0.6, y + d * l * 0.5 + 8], [x + s * l * 1.2, y + d * l * 0.7 + 16]], false), 2).line(curve([[x + s * l * 0.6, y + d * l * 0.5 + 8], [x + s * l * 0.7, y + d * l * 0.5 + 26]], false), 1.2);
+      }
+      D.shape("branches", band(pts, lin(8, 2, n)), "umber", { shade: "b", deep: 4 });
+      D.shape("snow", curve([...pts.map(([x, y], i) => [x, y - 9 + i]), ...pts.map(([x, y]) => [x, y - 3]).reverse()]), null, { shade: "none", w: 1 });
+    }
+  },
   blossoms(D) {
     const r = chance(37);
     for (const x of lin(-20, 1020, 14)) cherry(D, x, 6 + r() * 18, 54 + r() * 18, r);
@@ -857,6 +922,102 @@ export const SCENES = {
     for (const [x, y, k] of [[300, 232, 62], [226, 262, 48], [364, 250, 42]]) cherry(D, x, y, k, r);
     D.shape("trunks", curve([[742, 472, 1], [748, 396], [766, 330], [734, 268, 1], [746, 262, 1], [790, 322], [784, 400], [796, 472, 1]]), "sepia", { shade: "r", deep: 9 });
     for (const [x, y, k] of [[734, 234, 60], [806, 256, 50], [672, 256, 38]]) cherry(D, x, y, k, r);
+  }],
+  garret: ["The Garret in Paris", "attic", "beams", (D) => {
+    D.shape("walls", box(0, 0, 1000, 420), "straw", { shade: "none", tone: 3 });
+    for (const [x, y] of [[180, 330], [196, 210], [230, 380], [790, 300], [826, 360], [800, 170]]) D.line(poly([[x, y], [x + 16, y + 12], [x + 9, y + 24], [x + 28, y + 38]], false), 0.9).shape("bricks", poly([[x + 30, y], [x + 52, y + 2], [x + 48, y + 13], [x + 28, y + 11]]), "vermilion", { shade: "none", w: 0.9 });
+    // the big window, and all Paris under the snow
+    D.shape("sky", box(280, 110, 440, 236), "sky", { shade: "none" });
+    clouds(D, [[370, 150, 44], [620, 162, 50]]);
+    D.shape("towers", box(438, 196, 26, 90), "stone", { shade: "r", deep: 6 }).shape("towers", box(476, 196, 26, 90), "stone", { shade: "r", deep: 6 }).shape("towers", box(458, 226, 24, 60), "stone", { shade: "none" }).shape("rose", oval(470, 246, 8), "blue", { shade: "none", w: 1 });
+    lying(D, 438, 464, 196, 6); lying(D, 476, 502, 196, 6);
+    D.shape("dome", curve([[588, 262, 1], [590, 232], [612, 214], [634, 232], [636, 262, 1]]), "blue", { shade: "r", deep: 9 }).shape("dome", box(609, 200, 6, 16), "gamboge", { shade: "none", w: 1 });
+    const r = chance(53);
+    for (const [y, n, h] of [[290, 7, 40], [322, 6, 48], [356, 5, 52]]) for (let i = 0; i < n; i++) {
+      const w = 440 / n, x = 280 + i * w, k = y - h * (0.72 + r() * 0.36);
+      D.shape("houses", box(x, k + 13, w, 346 - k - 13), ["stone", "straw", "rose"][(i + n) % 3], { shade: "none", w: 1 });
+      const c = x + w * (0.25 + r() * 0.4);
+      D.shape("chimneys", box(c, k - 15, 10, 22), "vermilion", { shade: "none", w: 1 }).line(curve([[c + 5, k - 16], [c + 1, k - 25], [c + 9, k - 33], [c + 5, k - 42]], false), 0.9);
+      D.shape("snow", poly([[x - 3, k + 15], [x + 9, k - 2], [x + w - 9, k - 2], [x + w + 3, k + 15]]), null, { shade: "none", w: 1.2 });
+      for (let a = x + 12; a < x + w - 12; a += 19) D.shape("lights", box(a, k + 20, 6, 8), r() < 0.45 ? "gamboge" : "sepia", { shade: "none", w: 0.7 });
+    }
+    for (const [a, b, c, d] of [[266, 96, 468, 15], [266, 344, 468, 15], [266, 96, 15, 262], [719, 96, 15, 262], [388, 110, 8, 236], [496, 110, 8, 236], [604, 110, 8, 236], [280, 186, 440, 6], [280, 266, 440, 6]]) D.shape("frames", box(a, b, c, d), "sepia", { shade: "none", w: 1.2 });
+    lying(D, 282, 718, 344, 8);
+    // canvases with their faces to the wall, books, and a skull for a philosopher
+    D.shape("canvases", poly([[758, 424], [772, 306], [846, 306], [836, 424]]), "stone", { shade: "r", deep: 9 }).line(poly([[766, 416], [838, 314]], false), 1).line(poly([[774, 314], [830, 416]], false), 1);
+    D.shape("shelf", box(160, 292, 92, 7), "umber", { shade: "none" });
+    books(D, 162, 222, 292, 32, r);
+    D.shape("skull", curve([[226, 280], [226, 268], [236, 262], [247, 269], [246, 280], [242, 291, 1], [231, 291, 1]]), null, { shade: "r", deep: 4 }).line(oval(233, 276, 2.6), 1, { solid: true }).line(oval(241, 276, 2.6), 1, { solid: true });
+    planks(D, 420);
+  }, { indoors: true }],
+  momus: ["The Café Momus", "shops", "lanterns", (D) => {
+    sky(D, "purple");
+    const r = chance(61);
+    for (const [x, y] of [[200, 110], [330, 128], [470, 104], [560, 134], [676, 108], [804, 122]]) D.line(oval(x, y, 1.6), 1.6, { ink: "#f7f0dd", solid: true });
+    for (const [x, w, h, c] of [[140, 120, 236, "stone"], [256, 104, 268, "rose"], [640, 110, 262, "straw"], [746, 124, 232, "stone"]]) {
+      D.shape("houses", box(x, 400 - h, w, h), c, { shade: "r", deep: 12 });
+      D.shape("mansards", poly([[x - 5, 402 - h], [x + 10, 366 - h], [x + w - 10, 366 - h], [x + w + 5, 402 - h]]), "blue", { shade: "r", deep: 8 });
+      lying(D, x + 10, x + w - 10, 366 - h, 9);
+      for (let a = x + 13; a < x + w - 18; a += 30) for (let b = 416 - h; b < 330; b += 44) D.shape(r() < 0.6 ? "lights" : "windows", box(a, b, 16, 26), r() < 2 && (a + b) % 7 < 4 ? "gamboge" : "sepia", { shade: "none", w: 1 }).line(poly([[a + 8, b], [a + 8, b + 26]], false), 0.8);
+      D.shape("shopfronts", box(x + 6, 346, w - 12, 60), "gamboge", { shade: "none" }).shape("awnings", poly([[x + 4, 338], [x + w - 4, 338], [x + w + 4, 356], [x - 4, 356]]), ["crimson", "green"][Math.round(x / 100) % 2], { shade: "b", deep: 4 });
+      for (let a = x + 22; a < x + w - 12; a += 22) D.line(poly([[a, 356], [a, 406]], false), 1);
+    }
+    // the Café Momus
+    D.shape("cafe", box(352, 176, 296, 230), "vermilion", { shade: "none" });
+    D.shape("cornice", box(342, 164, 316, 15), "gamboge", { shade: "b", deep: 4 });
+    lying(D, 344, 656, 164, 12);
+    D.shape("signboard", box(372, 188, 256, 42), "straw", { shade: "none" });
+    lettering(D, "CAFÉ MOMUS", 500, 219, 27);
+    for (const x of [368, 548]) {
+      D.shape("glow", box(x, 244, 84, 152), "gamboge", { shade: "none" });
+      for (const a of [28, 56]) D.line(poly([[x + a, 244], [x + a, 396]], false), 2);
+      D.line(poly([[x, 290], [x + 84, 290]], false), 2);
+      D.shape("curtains", curve([[x, 332, 1], [x + 84, 332, 1], [x + 84, 392, 1], [x, 392, 1]]), null, { shade: "none" });
+      for (let a = 8; a < 84; a += 10) D.line(poly([[x + a, 333], [x + a - 2, 391]], false), 0.7);
+    }
+    for (const [x, k] of [[388, 1], [430, 0.94], [572, 0.95], [612, 1.02]]) D.line(oval(x, 316 - k * 4, 7 * k, 9 * k), 1, { solid: true }).line(curve([[x - 15, 332, 1], [x - 10, 322], [x + 10, 322], [x + 15, 332, 1]]), 1, { solid: true });
+    D.shape("doors", box(464, 250, 72, 156), "bottle", { shade: "none" }).shape("glow", box(472, 260, 26, 82), "gamboge", { shade: "none" }).shape("glow", box(502, 260, 26, 82), "gamboge", { shade: "none" }).line(poly([[500, 250], [500, 406]], false), 1.4);
+    D.shape("awnings", poly([[350, 236], [650, 236], [672, 262], [328, 262]]), "crimson", { shade: "b", deep: 5 });
+    for (const x of lin(368, 632, 9)) D.line(poly([[x, 236], [500 + (x - 500) * 1.12, 262]], false), 1);
+    D.shape("ground", curve([[-10, 510, 1], [-10, 406, 1], [500, 402], [1010, 406, 1], [1010, 510, 1]]), "stone", { shade: "none" });
+    for (let i = 0; i < 70; i++) { const x = r() * 980, y = 416 + r() * 84; D.line(curve([[x, y], [x + 7, y - 4], [x + 15, y]], false), 0.8); }
+    for (const [x, y, w] of [[40, 412, 230], [700, 410, 260]]) D.shape("snow", curve([[x, y + 6, 1], [x + w * 0.3, y - 4], [x + w * 0.7, y - 2], [x + w, y + 5, 1], [x + w * 0.6, y + 14]]), null, { shade: "none" });
+    for (const x of [306, 694]) D.shape("lamps", box(x - 3.5, 282, 7, 150), "black", { shade: "none", w: 1 }).shape("halo", oval(x, 266, 27), "straw", { shade: "none", w: 0.7 }).shape("lights", poly([[x - 11, 254], [x + 11, 254], [x + 7, 282], [x - 7, 282]]), "gamboge", { shade: "none" }).shape("lamps", poly([[x - 14, 254], [x, 242], [x + 14, 254]]), "black", { shade: "none", w: 1 });
+  }],
+  tollgate: ["The Toll Gate", "plane", "bare", (D) => {
+    sky(D, "stone");
+    clouds(D, [[260, 130, 90], [560, 112, 80], [800, 140, 90]]);
+    // the road to Orleans, going away in the mist
+    D.shape("mist", curve([[-20, 420, 1], [-20, 300, 1], [200, 282], [420, 292], [620, 278], [820, 292], [1020, 284, 1], [1020, 420, 1]]), "sky", { shade: "none", w: 1 });
+    for (const [x, k] of [[470, 0.34], [497, 0.28], [548, 0.28], [576, 0.34], [430, 0.46], [616, 0.46]]) plane(D, x, 318 + k * 90, k, Math.round(x));
+    D.shape("ground", curve([[-10, 510, 1], [-10, 352, 1], [300, 342], [700, 344], [1010, 350, 1], [1010, 510, 1]]), null, { shade: "none" });
+    D.shape("road", poly([[508, 344], [536, 344], [780, 510], [300, 510]]), "stone", { shade: "none", w: 1, tone: 3 });
+    // the tavern on the left, with Marcello's Red Sea hung up for a sign
+    D.shape("tavern", box(120, 228, 256, 182), "straw", { shade: "r", deep: 16 });
+    D.shape("roof", poly([[104, 234], [140, 160], [360, 160], [396, 234]]), "vermilion", { shade: "none" });
+    lying(D, 140, 360, 162, 20); lying(D, 104, 396, 232, 12);
+    D.shape("chimney", box(300, 116, 26, 50), "vermilion", { shade: "r", deep: 7 });
+    lying(D, 300, 326, 116, 8);
+    D.line(curve([[312, 106], [304, 92], [318, 78], [310, 62]], false), 1.4);
+    for (const x of [166, 302]) D.shape("lights", box(x, 306, 46, 54), "gamboge", { shade: "none" }).line(poly([[x + 23, 306], [x + 23, 360]], false), 1.6).line(poly([[x, 332], [x + 46, 332]], false), 1.6).shape("shutters", box(x - 16, 304, 15, 58), "green", { shade: "none" }).shape("shutters", box(x + 47, 304, 15, 58), "green", { shade: "none" });
+    D.shape("doors", box(236, 316, 42, 94), "umber", { shade: "l", deep: 6 }).line(oval(270, 366, 2.4), 1, { solid: true });
+    D.shape("signboard", box(188, 244, 138, 48), "sepia", { shade: "none" }).shape("seasky", box(193, 249, 128, 14), "gamboge", { shade: "none", w: 1 }).shape("redsea", curve([[193, 288, 1], [193, 262, 1], [214, 254], [238, 268], [246, 288, 1]]), "crimson", { shade: "none", w: 1.1 }).shape("redsea", curve([[321, 288, 1], [321, 262, 1], [300, 254], [276, 268], [268, 288, 1]]), "crimson", { shade: "none", w: 1.1 });
+    for (const x of [252, 257, 262]) D.line(poly([[x, 275], [x - 2, 288], [x + 2, 288]]), 0.8, { solid: true });
+    // the customs-house and the barrier on the right
+    D.shape("customs", box(674, 262, 132, 148), "stone", { shade: "l", deep: 12 });
+    D.shape("roof", poly([[662, 266], [740, 214], [818, 266]]), "blue", { shade: "none" });
+    D.shape("snow", curve([[658, 268, 1], [700, 232], [740, 206, 1], [780, 232], [822, 268, 1], [782, 246], [740, 224, 1], [698, 246]]), null, { shade: "none" });
+    D.shape("signboard", box(694, 276, 92, 20), null, { shade: "none" });
+    lettering(D, "OCTROI", 740, 291, 14);
+    D.shape("doors", box(696, 324, 34, 86), "blue", { shade: "none" }).shape("lights", box(752, 322, 34, 36), "gamboge", { shade: "none" }).line(poly([[769, 322], [769, 358]], false), 1.4);
+    for (const x of [410, 654]) D.shape("gates", box(x, 316, 16, 108), "umber", { shade: "r", deep: 5 }).shape("snow", puffs(x + 8, 314, 13, 7, 5, chance(x), 0.08), null, { shade: "none" });
+    for (let i = 0; i < 6; i++) D.shape("bar" + (i % 2), box(424 + i * 38.5, 352, 38.5, 12), i % 2 ? null : "crimson", { shade: "none" });
+    for (const x of lin(440, 640, 11)) D.line(poly([[x, 364], [x, 412]], false), 2.4);
+    D.line(poly([[424, 412], [654, 412]], false), 2.4);
+    // the customs men's brazier
+    for (const s of [-1, 1]) D.line(poly([[626 + s * 9, 442], [626 + s * 17, 470]], false), 3);
+    D.shape("fire", curve([[606, 420, 1], [604, 404], [613, 390, 1], [619, 402], [627, 382, 1], [633, 402], [642, 394, 1], [646, 420, 1]]), "vermilion", { shade: "none" });
+    D.shape("brazier", curve([[602, 418, 1], [650, 418, 1], [642, 442], [610, 442]]), "black", { shade: "none" });
   }],
 };
 function shipFar() {

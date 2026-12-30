@@ -11,6 +11,7 @@ import { dpr } from "../tkcanvas.js";
 import { Choice, helpWindow } from "./common.js";
 import { KINDS, POSES, POSE_NAMES, THINGS, figure, readLook, writeLook } from "./toytheatre/figures.js";
 import { FOILS, PAINTS, PAPER, mix, print } from "./toytheatre/ink.js";
+import { SCORES } from "./toytheatre/scores.js";
 import { EFFECTS, LIGHTS, SOUNDS, TUNES, WEATHER, apply, empty, insertAfter, paintName, perform, read, say, stageAt, where, withPaint, withTitle } from "./toytheatre/play.js";
 import { HOUSE, Prints, burning, drawHouse } from "./toytheatre/house.js";
 import { SCENES } from "./toytheatre/scenery.js";
@@ -18,6 +19,8 @@ import { BLANK, PLAYS, SHOPMAN } from "./toytheatre/plays.js";
 import { drawBill, drawSheet, partOf, partsOf, sheetSize, sheetsOf } from "./toytheatre/sheets.js";
 import { Orchestra, canSpeak, noise, speak } from "./toytheatre/sounds.js";
 
+// the tunes for a menu, with those of the opera together in one of their own
+const tunes = (item) => [...Object.entries(TUNES).filter(([k]) => !SCORES[k]).map(([k, v]) => item(k, v)), { label: "From La Bohème", menu: Object.entries(TUNES).filter(([k]) => SCORES[k]).map(([k, v]) => item(k, v)) }];
 const FOLDER = "/Documents/Toy Theatre";
 const HELP = `“If you love art, folly, or the bright eyes of children, speed to Pollock’s.”
                                     R. L. Stevenson, 1884
@@ -53,6 +56,7 @@ The play is plain text.  These are all the kinds of line there are:
     Scene: forest, The forest by night
     GRINDOFF: Words to be spoken.
     GRINDOFF (aside): Words for the audience only.
+    GRINDOFF (off stage): Words from behind the scenes.
     [Things to be done; more, at the same time]
     # A note, which is not performed
 
@@ -623,7 +627,7 @@ export default async function toytheatre(app, file) {
     const light = new Var(st.light), tune = new Var(st.music || "");
     return [...Object.entries(EFFECTS).map(([k, label]) => ({ label, command: () => act({ do: "effect", name: k }) })), "-",
       { label: "Sounds", menu: Object.entries(SOUNDS).map(([k, label]) => ({ label, command: () => act({ do: "sound", name: k }) })) },
-      { label: "Music", menu: [...Object.entries(TUNES).map(([k, label]) => ({ label, radio: tune, value: k, command: () => act({ do: "music", name: k }) })), "-", { label: "Silence", radio: tune, value: "", command: () => act({ do: "music", name: null }) }] },
+      { label: "Music", menu: [...tunes((k, label) => ({ label, radio: tune, value: k, command: () => act({ do: "music", name: k }) })), "-", { label: "Silence", radio: tune, value: "", command: () => act({ do: "music", name: null }) }] },
       { label: "Light", menu: Object.entries(LIGHTS).map(([k, label]) => ({ label, radio: light, value: k, command: () => act({ do: "light", name: k }) })) },
       { label: "Weather", menu: [...Object.entries(WEATHER), [null, "Fine"]].map(([k, label]) => ({ label, check: st.weather === k, command: () => act({ do: "weather", name: k }) })) }, "-",
       { label: st.curtain ? "Curtain Up" : "Curtain Down", command: () => act({ do: "curtain", down: !st.curtain }) }];
@@ -695,7 +699,7 @@ export default async function toytheatre(app, file) {
       { label: "Enters", menu: cast.map((k) => ({ label: k, menu: [line("Left", `[${k} enters left to 35]`), line("Right", `[${k} enters right to 65]`), line("By the Trap", `[${k} enters by the trap to centre]`), line("From Above", `[${k} enters above to centre]`)] })) },
       { label: "Exits", menu: cast.map((k) => ({ label: k, menu: [line("Left", `[${k} exits left]`), line("Right", `[${k} exits right]`), line("Down the Trap", `[${k} sinks]`), line("Up Above", `[${k} flies up]`)] })) },
       { label: "Pose", menu: people.map((k) => ({ label: k, menu: [...POSE_NAMES.map((p) => line(cap(POSES[p].title), `[${k} ${POSES[p].title}]`)), "-", line("Falls", `[${k} falls]`), line("Turns", `[${k} turns]`)] })) }, "-",
-      { label: "Effect", menu: Object.values(EFFECTS).map((v) => line(v, `[${v}]`)) }, { label: "Sound", menu: Object.values(SOUNDS).map((v) => line(v, `[${v}]`)) }, { label: "Music", menu: [...Object.entries(TUNES).map(([k, v]) => line(v, `[Music: ${k}]`)), line("Stops", "[Music stops]")] },
+      { label: "Effect", menu: Object.values(EFFECTS).map((v) => line(v, `[${v}]`)) }, { label: "Sound", menu: Object.values(SOUNDS).map((v) => line(v, `[${v}]`)) }, { label: "Music", menu: [...tunes((k, v) => line(v, `[Music: ${k}]`)), line("Stops", "[Music stops]")] },
       { label: "Light", menu: Object.entries(LIGHTS).map(([k, v]) => line(v, `[Light: ${k}]`)) }, line("Rain", "[Rain]"), line("Snow", "[Snow]"), line("Curtain", "[Curtain]")];
   };
   faults.onclick = () => {

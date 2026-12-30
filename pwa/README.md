@@ -161,8 +161,9 @@ it, visitors keep the old files.  (`serve.py` does this by itself.)
   fight for you and grow up.  Tap where to go or use the keys; How to Play, in its Game menu, has
   them all.  The game is kept as you go, and you have one life.
 * Toy Theatre has no Python twin.  It is the paper theatre of the 1800s that Robert Louis Stevenson wrote
-  of in "A Penny Plain and Twopence Coloured".  Its shop has five plays, among them The Miller and His Men
-  with the explosion of the mill, and Snow Depth at Twinbrook, abridged from the novel; take one plain and colour its sheets yourself, with paints, a saucer to
+  of in "A Penny Plain and Twopence Coloured".  Its shop has six plays, among them The Miller and His Men
+  with the explosion of the mill, Snow Depth at Twinbrook, abridged from the novel, and La Bohème, with fifteen of
+  Puccini's own tunes (scores.js); take one plain and colour its sheets yourself, with paints, a saucer to
   mix them in and tinsel, or take it coloured.  The theatre performs it with music, red fire and thunder, and
   the browser's voices if you like, or you give the cues, drag the actors along their wires and speak for them.
   Write It Down puts what you do on the stage into the play's book, which is plain text (How to Use the
@@ -254,6 +255,7 @@ Only run ones you trust.
                                         (the actors, made of a pose and a dress), scenery.js, plays.js and ink.js
                                         (shapes, paints, printing) know nothing of the browser until something is
                                         printed; house.js draws the theatre, sheets.js the sheets, sounds.js plays
+                                        the tunes, and those of the opera are in scores.js
     js/apps/gbemu.js                  Game Boy's window; the machine itself is in
     js/apps/gbemu/                      gbemu/: core.js (processor, picture, timer), apu.js (sound)
                                         and cart.js (cartridges) know nothing of the browser

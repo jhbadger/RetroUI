@@ -512,7 +512,7 @@ DR. SARTORI: They opened the envelope. Eleven bonded with the drug, and ten with
 KERENSA: And they took a piece out of my heart like a walnut, and I can sing!
 [Tamsin enters left to 56; Tim enters left to 42]
 TAMSIN: Oh, they went and did it. You said the twenty-ninth of March. I said it smelled like the first of April. You owe me a dollar.
-[Light: day; Tim in best; Tim kneeling]
+[Light: day; Tim in 1st dress; Tim kneeling]
 TIM: Tamsin.
 TAMSIN: Yes.
 TIM: I haven't said it yet.
@@ -574,7 +574,260 @@ SAINT GEORGE: The point is mine.
 THE KING: Sir, you shall have half my kingdom.
 PRINCESS SABRA: Which half has the dragon in it?
 [Saint George declaiming; Red fire; Applause; Curtain]
-` }];
+` }, { id: "boheme", scene: "garret", group: [["Stove", "stand", 20], ["Rodolfo", "plead", 40, 1], ["Mimì", "stand", 60, -1, "candle"], ["Schaunard", "carouse", 84, -1, "provisions"]], text: `Title: La Bohème
+About: Abridged from the opera of Giacomo Puccini, with his own tunes, a snow-storm and real tears.
+
+Character: Rodolfo (a poet) | hair long umber, beard moustache umber, collar kerchief crimson, coat jacket sepia, trim gamboge, legs trousers grey
+Dress: Rodolfo, writing | hair long umber, beard moustache umber, collar kerchief crimson, coat jacket sepia, trim gamboge, legs trousers grey, prop letter
+Dress: Rodolfo, candle | hair long umber, beard moustache umber, collar kerchief crimson, coat jacket sepia, trim gamboge, legs trousers grey, prop candle
+Dress: Rodolfo, bonnet in hand | hair long umber, beard moustache umber, collar kerchief crimson, coat jacket sepia, trim gamboge, legs trousers grey, prop bonnet
+Character: Marcello (a painter) | hair short vermilion, beard full vermilion, collar kerchief blue, coat shirt straw, sash sash crimson, legs trousers umber
+Dress: Marcello, painting | hair short vermilion, beard full vermilion, collar kerchief blue, coat shirt straw, sash sash crimson, legs trousers umber, prop palette
+Character: Colline (a philosopher) | hat topper black, hair long black, beard long black, coat coat bottle, trim umber, collar plain, legs trousers sepia, prop book umber, tall
+Dress: Colline, without the coat | hat topper black, hair long black, beard long black, coat shirt plain, legs trousers sepia, tall
+Character: Schaunard (a musician) | hat round purple, hair short straw, collar kerchief gamboge, coat jacket purple, trim gamboge, legs trousers straw
+Dress: Schaunard, provisions | hat round purple, hair short straw, collar kerchief gamboge, coat jacket purple, trim gamboge, legs trousers straw, prop basket
+Character: Benoit (the landlord) | hair bald grey, beard whiskers grey, glasses round, coat coat grey, trim sepia, collar plain, legs trousers umber, prop letter, stout, small
+Character: Mimì (a seamstress) | hair bun umber, coat bodice blue, trim sky, collar plain, legs skirt grey, sash apron plain
+Dress: Mimì, candle | hair bun umber, coat bodice blue, trim sky, collar plain, legs skirt grey, sash apron plain, prop candle
+Dress: Mimì, new bonnet | hat bonnet rose, hair bun umber, coat bodice blue, trim sky, collar plain, legs skirt grey, cape cape umber
+Dress: Mimì, shawl | hair bun umber, coat bodice grey, trim grey, collar plain, legs skirt sepia, cape cape umber
+Dress: Mimì, bed | thing abed
+Dress: Mimì, last sleep | thing asleep
+Character: Musetta (whom everybody looks at) | hat plume crimson, hair ringlets gamboge, coat bodice crimson, trim gamboge, legs gown crimson
+Dress: Musetta, black | hat bonnet black, hair ringlets gamboge, coat bodice purple, trim black, legs gown black
+Character: Alcindoro (a councillor of state) | hat topper grey, hair short plain, beard whiskers plain, coat coat plain, trim gamboge, collar crimson, legs trousers straw, stout, small
+Dress: Alcindoro, shoe | hat topper grey, hair short plain, beard whiskers plain, coat coat plain, trim gamboge, collar crimson, legs trousers straw, prop slipper crimson, stout, small
+Character: Parpignol (who sells toys) | hat turban green, hair short black, coat tunic gamboge, collar ruff plain, legs hose crimson
+Character: Sergeant (of the customs) | hat bicorne blue, beard moustache black, coat coat blue, trim crimson, legs trousers plain, prop lantern
+Character: Stove | thing stove
+Character: Easel | thing easel
+Character: Bed | thing bed
+Character: Café table | thing cafe
+Character: Toy cart | thing toycart
+
+Scene: garret, Act the First.  A garret in Paris, on Christmas Eve
+[Light: day; Music: bohemians]
+[Easel at 72; Stove at 24; Marcello in painting; Marcello at 62; Rodolfo at 36]
+MARCELLO: This Red Sea of mine is so cold that I feel it running down my back. I'll have my revenge. I'll drown a Pharaoh.
+RODOLFO: Every chimney in Paris is smoking, except our own. That idle old stove lives like a lord.
+MARCELLO: Then we must burn something. The chair! Or my Red Sea?
+RODOLFO: Painted canvas smells. No. My tragedy shall warm us!
+MARCELLO: Do you mean to read it? I should freeze.
+[Rodolfo in writing; Rodolfo goes to 30; Red fire]
+RODOLFO: Here goes the first act. How it sparkles!
+[Colline enters left to 46]
+COLLINE: The end of the world is coming. It's Christmas Eve, and the pawnshop is shut. What, a fire?
+RODOLFO: Hush. It's my play.
+COLLINE: I find it very bright. But it's short.
+[Rodolfo at ease; Rodolfo in 1st dress; Schaunard in provisions; Schaunard enters left to 52 carousing]
+SCHAUNARD: Wood! Wine! Cigars! And silver, with the King's head on it! An English lord paid me to play to his parrot until it died. I played for three days. Then I gave it parsley.
+COLLINE: Beef! Pastry!
+SCHAUNARD: Put it away. On Christmas Eve we drink at home, but we dine in the Latin Quarter!
+[Sound: knock]
+BENOIT (off stage): May I come in? It's Benoit.
+MARCELLO: The landlord! Nobody's at home!
+[Benoit enters left to 40]
+BENOIT: Only one word. The rent.
+MARCELLO: Your health, sir! A man of your years, and I saw you at the dance with a red-haired girl!
+BENOIT: I was shy when I was young. I'm making up for it. I like them plump. Thin women scratch. My wife, for instance.
+MARCELLO: He has a wife! And he talks like this! Out, you wicked old man!
+[Marcello declaiming; Benoit exits left; Applause]
+SCHAUNARD: And that's the rent paid. To the Café Momus!
+RODOLFO: I'll stay five minutes. I have an article to finish.
+COLLINE: Cut it short.
+[Marcello and Colline and Schaunard exit left; Easel exits right; Rodolfo goes to 34; Rodolfo in writing; Light: candle; Music stops]
+[Wait 1]
+RODOLFO: I'm not in the vein.
+[Sound: knock]
+MIMÌ (off stage): Excuse me. My candle has gone out.
+[Music: mimi; Rodolfo in candle; Mimì in candle; Mimì enters left to 14; Rodolfo goes to 34]
+RODOLFO: Come in for a moment. You're pale!
+MIMÌ: It's only the stairs. They take my breath. Thank you. Good evening.
+[Mimì goes to 8; Mimì goes to 20]
+MIMÌ: Oh, how silly of me! The key of my room. Where can I have left it?
+RODOLFO: Don't stand in the doorway. The draught!
+[Light: dark; Mimì in 1st dress; Rodolfo in 1st dress; Music stops]
+MIMÌ: There! It's gone out again.
+RODOLFO: And so has mine.
+[Mimì goes to 48; Mimì kneeling; Rodolfo goes to 34; Rodolfo kneeling]
+RODOLFO (aside): The key! Into my pocket with it.
+MIMÌ: Have you found it?
+RODOLFO: No.
+[Rodolfo goes to 41; Music: hand; Light: night]
+RODOLFO: What a cold little hand. Let me warm it. What's the use of looking? We shan't find it in the dark. But by good luck there's a moon tonight, and up here she's our neighbour.
+[Rodolfo rises; Rodolfo declaiming; Music: love]
+RODOLFO: Who am I? A poet. What do I do? I write. And how do I live? I live! In my poverty I'm as rich as a lord in rhymes and castles in the air. But two thieves have robbed my strong-box: a pair of pretty eyes. I don't mind it. They've left hope in its place. Now, tell me who you are.
+[Mimì rises; Mimì at ease; Music: mimi]
+MIMÌ: They call me Mimì. I don't know why. My name is Lucia. I embroider, at home and out. I make lilies and roses. I live alone, in a little white room, and look over the roofs at the sky.
+MIMÌ: But when the thaw comes, the first sun is mine! The first kiss of April is mine! Only, the flowers I make have no scent. That's all. I'm your neighbour, who comes at the wrong time to bother you.
+MARCELLO (off stage): Rodolfo! Slowcoach! Poet!
+RODOLFO (aside): Go on without me! There are two of us. Keep us a table.
+[Music: moonlight; Mimì goes to 54; Rodolfo goes to 46]
+RODOLFO: O lovely girl, with the moon on your face! You're the dream that I'd always like to be dreaming.
+MIMÌ: Your friends are waiting. If I came with you?
+RODOLFO: It's so nice to stay here. It's cold outside.
+MIMÌ: I'd be close to you.
+RODOLFO: Give me your arm, my little one. Say that you love me.
+MIMÌ: I love you!
+[Rodolfo and Mimì exit left; Stars]
+[Wait 3]
+
+Scene: momus, Act the Second.  The Café Momus
+[Light: night; Music: flowers]
+[Café table at 60; Marcello at 48; Colline at 76; Schaunard at 88; Parpignol enters left to 30; Toy cart enters left to 14]
+PARPIGNOL: Here are the toys of Parpignol! Drums! Trumpets! Horses! Who wants a cannon?
+SCHAUNARD: Waiter! Venison! Lobster without a shell! And wine that nobody has watered!
+[Parpignol exits right; Toy cart exits right; Mimì in new bonnet; Rodolfo and Mimì enter left to 28]
+RODOLFO: This is Mimì, who makes flowers. She completes our company. I'm the poet, and she's the poetry.
+COLLINE: The ladies! I pronounce her worthy to come in.
+[Music: bonnet]
+MIMÌ: He bought me a bonnet! It's pink, and trimmed with lace. I've wanted one for ever so long. And he read what my heart was hiding.
+MARCELLO: Happy the man who believes it. Pour me out some poison.
+[Musetta enters right to 74 declaiming; Alcindoro enters right to 88; Schaunard goes to 94; Schaunard goes back; Colline goes back]
+SCHAUNARD: Look who it is. Musetta! And with an old stammerer in tow.
+MARCELLO: Her first name is Musetta. Her surname is Temptation. She eats hearts. That's why I haven't got one.
+ALCINDORO: Not so loud! Remember my position!
+MUSETTA (aside): Marcello has seen me. The coward won't look. I want to hit somebody!
+[Music: musetta; Musetta comes forward; Musetta goes to 66; Light: day; Musetta declaiming]
+MUSETTA: When I walk alone in the street, all the people stop, and stare, and look for my beauty from my head to my feet. And I taste what they long for, and it makes me happy. And you who know, and remember, why do you run from me? You won't say it. But you're dying of it!
+MIMÌ: I can see it. The poor girl's in love with him.
+ALCINDORO: That song offends me! Do be quiet!
+MUSETTA (aside): The old man must go. Ow! Ow! My foot!
+[Musetta kneeling]
+MUSETTA: This shoe is killing me! Run to the cobbler's! Bring me another pair! Run!
+ALCINDORO: In front of everybody? My position!
+[Alcindoro in shoe; Alcindoro exits right]
+[Music: musetta; Musetta rises; Musetta imploring; Marcello goes to 56; Café table exits left]
+MARCELLO: My youth, you're not dead yet! If you knocked at my door, my heart would run to open it. Siren!
+[Marcello imploring; Musetta goes to 62; Stars; Applause]
+[Wait 2]
+COLLINE: The bill! So soon? And who ordered all this?
+SCHAUNARD: Where's my fortune gone? I've thirty sous.
+MUSETTA: Bring mine as well. Add them together. The gentleman who was sitting with me will pay!
+[Sound: horn]
+RODOLFO: The soldiers are coming! Into the crowd with us!
+[Marcello and Musetta exit left; Rodolfo and Mimì exit left; Schaunard and Colline exit left]
+[Alcindoro enters right to 60]
+ALCINDORO: Here are the shoes, my dear. Musetta? What's this? Two suppers! Eight people!
+[Alcindoro falls; Applause]
+[Wait 2]
+
+Scene: tollgate, Act the Third.  The toll gate, in February
+[Light: dawn; Snow; Music: tollgate]
+[Sergeant enters right to 80]
+[Wait 3]
+SERGEANT: Who goes there? Sweepers? Milk? Butter and eggs? Pass, all of you, and shut the gate. What cold!
+[Mimì in shawl; Mimì enters right to 62; Bell]
+MIMÌ: Sergeant, which is the tavern where a painter's working?
+SERGEANT: That's the one. With the Red Sea over the door.
+[Sergeant exits right; Marcello enters left to 40]
+MARCELLO: Mimì! We've been here a month. Musetta teaches the customers to sing, and I paint soldiers on the wall. Come in. It's cold.
+MIMÌ: I can't. Rodolfo's there. Oh, Marcello, help me! He loves me, and he runs away from me. A step, a word, a flower, and he's jealous. He says to me, You're not the one for me. Go and find another.
+MARCELLO: Then you ought to part.
+MIMÌ: We've tried. We can't do it.
+MARCELLO: He's waking up. Hide, and don't make a scene.
+[Mimì goes to 84; Mimì goes back; Rodolfo enters left to 26]
+RODOLFO: Marcello! Nobody can hear us here. I'm leaving Mimì. She's a flirt. She makes eyes at every lordling.
+MARCELLO: Shall I tell you the truth? I don't believe you.
+[Music stops]
+RODOLFO: No. It isn't true. I'm hiding from it. I love her more than anything in the world. But I'm afraid. She's very ill, Marcello. Every day she's weaker. She coughs, and coughs. And my room is a cave, with no fire. She sings, and smiles, and it's I who am killing her. She needs more than love to bring her back.
+MIMÌ (aside): I'm dying? Oh, my life. It's over!
+[Mimì comes forward; Mimì goes to 60; Rodolfo goes to 46; Marcello goes to 14]
+RODOLFO: Mimì! You heard me? I take fright at nothing. Come in to the warm.
+MUSETTA (off stage): Ha ha ha!
+MARCELLO: That's Musetta, laughing. And with whom?
+[Marcello exits left; Music: farewell]
+MIMÌ: Goodbye. I'm going back alone to my little nest, to make flowers that aren't real. Goodbye, and no hard feelings. Listen. There are a few things I left behind. The gold bracelet, and the prayer-book. Wrap them up in my apron, and I'll send the porter.
+MIMÌ: Wait. Under the pillow there's the pink bonnet. If you like, keep it, to remember that we loved each other.
+[Rodolfo imploring; Music: goodbye]
+RODOLFO: Then it's really over? Goodbye to the dream of love!
+MIMÌ: Goodbye, sweet waking in the morning!
+RODOLFO: Goodbye to your scoldings, that a smile made up for!
+[Musetta in black; Musetta enters left to 26; Marcello enters left to 12; Sound: clash]
+MARCELLO: What were you saying to that gentleman?
+MUSETTA: He asked me if I like dancing. I'll dance with anyone I please! We're not married!
+MARCELLO: Then go!
+MUSETTA: House-painter!
+MARCELLO: Viper!
+MUSETTA: Toad!
+[Musetta exits right; Marcello exits left]
+MIMÌ: To be alone in winter, that's to die.
+RODOLFO: But in the spring we have the sun for company.
+MIMÌ: Shall we wait, then, till the spring comes back?
+RODOLFO: We'll part when the flowers are out.
+MIMÌ: I wish that the winter would last for ever.
+[Rodolfo goes to 54; Rodolfo and Mimì exit right; Stars]
+[Wait 3]
+
+Scene: garret, Act the Fourth.  The garret again
+[Light: day; Music: absent]
+[Easel at 72; Marcello in painting; Marcello at 62; Rodolfo in writing; Rodolfo at 34]
+MARCELLO: So you saw Musetta, in a carriage and pair?
+RODOLFO: All in velvet. I'm very glad. And Mimì?
+MARCELLO: In a carriage too. Dressed like a queen. Now, to work!
+[Wait 2]
+RODOLFO: This pen's no good!
+MARCELLO: This brush is worse! I tell it to paint the sky, and it paints two black eyes.
+[Rodolfo in bonnet in hand]
+RODOLFO (aside): O Mimì, you don't come back. O lovely days, and little hands, and sweet hair. And you, pink bonnet, that she left under the pillow, you knew all our happiness. Come here, on my heart, now that my love is dead.
+[Rodolfo in 1st dress; Marcello in 1st dress; Easel exits right; Schaunard enters left to 48; Colline enters left to 20; Music: bohemians]
+SCHAUNARD: Dinner! Four rolls!
+COLLINE: And a dish fit for Demosthenes. A herring!
+MARCELLO: Put the champagne on ice! Which will you have, Baron? Salmon, or turbot?
+COLLINE: I can't stay. The King is expecting me.
+SCHAUNARD: Then we'll dance! Gavotte!
+MARCELLO: Minuet!
+[All carousing; Rodolfo goes to 56; Marcello goes to 40]
+COLLINE: You dance like a peasant, sir!
+SCHAUNARD: You insult me, sir! Draw! Your blood or mine!
+[Schaunard and Colline fight; Sound: clash]
+[Musetta in black; Musetta enters left to 10; Music stops; All at ease]
+MUSETTA: It's Mimì. She's with me, and she's very ill. She can't climb the stairs.
+RODOLFO: Mimì!
+[Bed at 64; Rodolfo exits left; Schaunard goes to 84; Schaunard goes back; Colline goes to 92; Marcello goes to 36]
+[Wait 1]
+[Mimì in shawl; Light: dusk; Music: mimi; Rodolfo enters left to 46; Mimì enters left to 54]
+MIMÌ: Rodolfo. You'll let me stay with you?
+RODOLFO: Always. Always.
+[Mimì goes back; Mimì goes to 64]
+[Mimì in bed; Mimì faces right]
+MUSETTA (aside): She'd left the Viscount. I found her in the street, hardly able to stand. She said: I'm dying. I want to die near him.
+MIMÌ: I feel better. Let me look round. How nice it is here! Good day, Marcello, Schaunard, Colline. All of you here, smiling at Mimì.
+MIMÌ: I'm so cold. If I had a muff! These hands of mine will never be warm. Marcello, believe me. Musetta's very good.
+[Musetta goes to 24]
+MUSETTA: Take my earrings, and sell them. Bring a doctor, and something to make her strong. I'll fetch her the muff.
+[Marcello and Musetta exit left; Music: coat; Colline comes forward; Colline goes to 80]
+COLLINE: Old coat of mine, listen. I'm staying down here, and you must climb the holy mountain of the pawnshop. You never bent your back to the rich. In your pockets, as in quiet caves, philosophers and poets have been at home. Now the happy days are gone, I say goodbye to you, my faithful friend.
+[Colline in without the coat]
+COLLINE: Schaunard, let's each do one kindness. This is mine. And yours is to leave them alone.
+[Schaunard and Colline exit left; Music: sleeping]
+MIMÌ: Have they gone? I was pretending to be asleep. I wanted to be alone with you. I've so many things to tell you, or only one, but it's as big as the sea. You're my love, and all my life.
+RODOLFO: Ah, my beautiful Mimì!
+MIMÌ: Am I still pretty?
+RODOLFO: As pretty as the dawn.
+MIMÌ: You've got it wrong. You should have said, as pretty as a sunset.
+[Rodolfo in bonnet in hand; Music: love]
+MIMÌ: My bonnet! Do you remember when I came in here, the first time? My candle had gone out. And you'd found the key.
+RODOLFO: I was giving fate a helping hand.
+[Music: hand]
+MIMÌ: It was dark, and you took my hand. What a cold little hand, you said. Let me warm it.
+[Rodolfo in 1st dress; Rodolfo kneeling; Marcello enters left to 26; Musetta in black; Musetta enters left to 14; Schaunard enters left to 36]
+MUSETTA: Here's the muff.
+MIMÌ: How soft it is, and warm! My hands won't be cold now. Was it you, Rodolfo? You spendthrift. Why are you crying? I'm well. Here, my love. With you always. My hands are warm. And now, to sleep.
+[Mimì in last sleep; Music stops; Musetta kneeling; Light: night]
+MUSETTA: Holy Mother, let her get well. I'm not worthy to be forgiven, but Mimì is an angel from heaven.
+SCHAUNARD (aside): Marcello. She's gone.
+[Colline in without the coat; Colline enters left to 6]
+RODOLFO: What did the doctor say? You see, she's quiet. Why do you all come and go like that? Why do you look at me so?
+MARCELLO: Courage.
+[Music: lament; Rodolfo rises; Rodolfo imploring]
+RODOLFO: Mimì! Mimì!
+[Rodolfo kneeling]
+[Wait 7]
+[Curtain]
+` },
+];
 
 export const BLANK = `Title: A New Play
 About: A drama in one act.

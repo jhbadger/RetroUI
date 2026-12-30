@@ -7,8 +7,9 @@ import { KINDS, POSES, POSE_NAMES, THINGS, figure, readLook, writeLook } from ".
 import { FOILS, PAINTS, PAPER, mix } from "../js/apps/toytheatre/ink.js";
 import { EFFECTS, LIGHTS, SOUNDS, TUNES, apply, empty, insertAfter, perform, read, say, stageAt, where, withPaint, withTitle } from "../js/apps/toytheatre/play.js";
 import { BLANK, PLAYS } from "../js/apps/toytheatre/plays.js";
+import { SCORES } from "../js/apps/toytheatre/scores.js";
 import { SCENES, scene, tableauCurtain, theatreFront } from "../js/apps/toytheatre/scenery.js";
-import { parse } from "../js/apps/toytheatre/sounds.js";
+import { parse, parts } from "../js/apps/toytheatre/sounds.js";
 
 let passed = 0, failed = 0;
 const ok = (v, what) => (v ? passed++ : (failed++, console.log("FAIL:", what)));
@@ -36,14 +37,14 @@ for (const p of [...PLAYS, { text: BLANK, id: "blank" }]) {
   let now = 0;
   ok(!play.problems.length, `${p.id}: ${JSON.stringify(play.problems)}`);
   play.cues.forEach((c, i) => {
-    if (c.kind === "speech") ok(st.actors[c.who] && !st.actors[c.who].gone, `${p.id}, line ${c.line}: ${c.who} speaks from the stage`);
+    if (c.kind === "speech" && !/off stage/.test(c.how)) ok(st.actors[c.who] && !st.actors[c.who].gone, `${p.id}, line ${c.line}: ${c.who} speaks from the stage`);
     if (c.kind === "acts") for (const a of c.acts) for (const who of [a.who || []].flat()) if (!["enter", "place", "pose", "dress"].includes(a.do) && who !== "*") ok(st.actors[who] && !st.actors[who].gone, `${p.id}, line ${c.line}: ${who} is there to ${a.do}`);
     now += perform(play, st, c, now) + 0.1;
     // performing it, and turning to the page, come to the same
     const jump = stageAt(play, i + 1), sum = (s) => JSON.stringify([s.scene, s.light, s.music, s.weather, s.curtain, Object.entries(s.actors).filter(([, a]) => !a.gone).map(([k, a]) => [k, a.x, a.y, a.pose, a.dress, !!a.fallen]).sort()]);
     ok(sum(jump) === sum(st), `${p.id}, cue ${i + 1}: the same by turning to the page`);
   });
-  ok(st.curtain && now < 780, `${p.id}: the curtain falls, after ${Math.round(now)} s`);
+  ok(st.curtain && now < 900, `${p.id}: the curtain falls, after ${Math.round(now)} s`);
   for (const a of Object.values(st.actors)) ok(!where(a, now + 9).moving, `${p.id}: all is still`);
   if (p.group) for (const [who, pose, , , dress = ""] of p.group) ok(play.cast.get(who)?.looks[dress] && POSES[pose], `${p.id}: ${who} is on the bill`);
   const again = read(withPaint(withTitle(p.text, "Another"), { Table: { cloth: "foil:gold", top: null }, "scene:mill": { sky: "#aabbcc" } }, false));
@@ -68,6 +69,11 @@ ok(lines("[Ann, Bob and Ann Boleyn exit left]").cues[2].acts.length === 3, "seve
 for (const [s, n] of [["[Zed enters left]", 1], ["[Ann dances]", 1], ["[Ann goes to Bournemouth]", 1], ["[Music: jazz]", 1], ["ZED: Hello", 1], ["Scene: moon", 1], ["[Ann fights]", 1], ["[Ann in armour]", 1], ["Hm.", 1], ["[Ann turns", 1]]) ok(lines(s).problems.length === n && lines(s).problems[0].line === 10, `${s} is pointed out`);
 ok(read("").problems.length > 0 && read("hello\n[x]\n").problems.length > 1, "an empty book is no play");
 
+// ---- the band
+for (const name of Object.keys(SCORES)) {
+  const beats = parts(name)?.parts.map(([p]) => p.beats) || [];
+  ok(beats.length > 1 && beats.every((b) => Math.abs(b - beats[0]) < 0.01), `${name}: the band ends together, ${beats}`);
+}
 const tune = parse("c5q. e d4 r a4e");
 ok(tune.notes.length === 5 && Math.abs(tune.notes.at(-1).f - 440) < 0.01 && tune.beats === 6.5, "notes: " + JSON.stringify(tune));
 console.log(`${passed} checks passed${failed ? `, ${failed} FAILED` : ""}.`);
