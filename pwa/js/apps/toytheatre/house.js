@@ -47,11 +47,12 @@ export class Prints {
     return c;
   }
 }
-const BOX = [-190, -245, 390, 262];
+// The paper a figure is cut from; the sun, the moon and the snickersnee want a taller piece.
+const BOX = [-190, -245, 390, 262], TALL = [-190, -460, 390, 477], boxOf = (look) => (look.prop === "axe" || ["sun", "moon"].includes(look.thing) ? TALL : BOX);
 export function figurePrint(prints, play, who, dress, pose, k) {
   const c = play.cast.get(who), look = c?.looks[dress] || c?.looks[""];
   if (!look) return null;
-  return prints.get(`f:${who}:${dress}:${pose}`, figure(look, pose).items, BOX, k, colorIn(play, paintName(who, dress)), 2.6, 5);
+  return prints.get(`f:${who}:${dress}:${pose}`, figure(look, pose).items, boxOf(look), k, colorIn(play, paintName(who, dress)), 2.6, 5);
 }
 
 // ---- one moment of the play -------------------------------------------------------------------------------
@@ -142,7 +143,7 @@ export function drawHouse(g, prints, play, st, { x, y, k, dpr }, { now = 0, lean
       g.clip();
     }
     const base = foot + dy - w.y * (w.y > 0 ? 380 : 235 * s) - down * (look.thing ? 46 : 9) * s;
-    put(c, BOX, ax, base, s, a.face, turn);
+    put(c, boxOf(look), ax, base, s, a.face, turn);
     g.restore();
     if (marks?.[who]) {
       g.strokeStyle = "#fff6c8";

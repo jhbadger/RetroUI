@@ -20,7 +20,7 @@ import { drawBill, drawSheet, partOf, partsOf, sheetSize, sheetsOf } from "./toy
 import { Orchestra, canSpeak, noise, speak } from "./toytheatre/sounds.js";
 
 // the tunes for a menu, with those of the opera together in one of their own
-const tunes = (item) => [...Object.entries(TUNES).filter(([k]) => !SCORES[k]).map(([k, v]) => item(k, v)), ...["La Bohème", "The King in Yellow"].map((from) => ({ label: "From " + from, menu: Object.entries(TUNES).filter(([k]) => SCORES[k] && (SCORES[k][7]?.from || "La Bohème") === from).map(([k, v]) => item(k, v)) }))];
+const tunes = (item) => [...Object.entries(TUNES).filter(([k]) => !SCORES[k]).map(([k, v]) => item(k, v)), ...["La Bohème", "The King in Yellow", "The Mikado"].map((from) => ({ label: "From " + from, menu: Object.entries(TUNES).filter(([k]) => SCORES[k] && (SCORES[k][7]?.from || "La Bohème") === from).map(([k, v]) => item(k, v)) }))];
 const FOLDER = "/Documents/Toy Theatre";
 const HELP = `“If you love art, folly, or the bright eyes of children, speed to Pollock’s.”
                                     R. L. Stevenson, 1884

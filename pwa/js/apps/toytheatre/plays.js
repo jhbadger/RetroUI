@@ -1611,6 +1611,365 @@ CHILD (aside): Have you found it? It was on the sheet. You've had it in the hous
 [Wait 2]
 [Curtain]
 ` },
+  { id: "mikado", scene: "titipu", group: [["Ko-Ko", "stand", 12], ["Pitti-Sing", "declaim", 34], ["Yum-Yum", "declaim", 52], ["Peep-Bo", "declaim", 70], ["The Mikado", "stand", 90, -1]], text: `Title: The Mikado
+About: Or, The Town of Titipu. Abridged from the opera of 1885: W. S. Gilbert's words, and Arthur Sullivan's own tunes.
+
+Character: Nanki-Poo (his son, disguised as a wandering minstrel) | hair topknot black, trim gamboge, coat kimono blue, collar plain, sash obi gamboge, prop samisen
+Dress: Nanki-Poo, wedding | hair topknot black, trim gamboge, coat kimono blue, collar plain, sash obi gamboge, prop fan
+Character: Ko-Ko (Lord High Executioner of Titipu) | hair topknot black, trim gamboge, coat kimono green, collar gamboge, sash obi crimson, prop axe
+Dress: Ko-Ko, list | hair topknot black, trim gamboge, coat kimono green, collar gamboge, sash obi crimson, prop letter
+Dress: Ko-Ko, fan | hair topknot black, trim gamboge, coat kimono green, collar gamboge, sash obi crimson, prop fan gamboge
+Character: Pooh-Bah (Lord High Everything Else) | hat courtcap black, trim gamboge, hair short black, coat kimono purple, collar plain, sash obi gamboge, prop fan, stout
+Dress: Pooh-Bah, letter | hat courtcap black, trim gamboge, hair short black, coat kimono purple, collar plain, sash obi gamboge, prop letter, stout
+Character: Pish-Tush (a noble lord) | hair topknot black, trim crimson, coat kimono stone, collar plain, sash obi black, prop fan sky
+Dress: Pish-Tush, letter | hair topknot black, trim crimson, coat kimono stone, collar plain, sash obi black, prop letter
+Character: Yum-Yum (ward of Ko-Ko) | hair coils black, plume rose, trim gamboge, coat kimono rose, collar plain, sash obi purple, prop fan, soft
+Dress: Yum-Yum, bride | hair coils black, plume gamboge, trim crimson, coat kimono plain, collar crimson, sash obi crimson, soft
+Character: Pitti-Sing (her sister) | hair coils black, plume crimson, trim plain, coat kimono sky, collar plain, sash obi blue, prop fan gamboge, soft
+Character: Peep-Bo (her other sister) | hair coils black, plume plain, trim crimson, coat kimono gamboge, collar plain, sash obi green, prop fan rose, soft
+Character: Katisha (an elderly lady, in love with Nanki-Poo) | hair coils grey, plume black, trim black, coat kimono crimson, collar black, sash obi black, prop fan black, tall, soft, scowling
+Character: The Mikado (of Japan) | hat courtcap gamboge, trim gamboge, hair short black, beard moustache black, coat kimono vermilion, collar gamboge, sash obi purple, prop fan plain, tall, stout
+Dress: The Mikado, letter | hat courtcap gamboge, trim gamboge, hair short black, beard moustache black, coat kimono vermilion, collar gamboge, sash obi purple, prop letter, tall, stout
+Character: First Noble | hair topknot black, trim gamboge, coat kimono vermilion, collar plain, sash obi black, prop fan
+Character: Second Noble | hair topknot black, beard moustache black, trim plain, coat kimono bottle, collar plain, sash obi gamboge, prop fan crimson
+Character: Guard | hat cone straw, trim gamboge, hair short black, coat kimono sepia, collar plain, sash obi vermilion, prop flag crimson
+Character: Schoolgirl | hair ringlets black, trim crimson, coat kimono green, collar plain, sash obi rose, prop parasol vermilion, small, soft
+Character: Sun | thing sun
+Character: Moon | thing moon
+Character: Looking-glass | thing toilet
+Character: Tom-tit | thing titwillow
+Character: Cauldron | thing cauldron
+
+Scene: fan, Act 1, 1. On many a screen and fan
+[Light: day; Music: gentlemen; First Noble at 26 defying; Second Noble at 74 declaiming; Pish-Tush at 50 declaiming]
+[Second Noble faces left]
+[Wait 3]
+FIRST NOBLE (sings): If you want to know who we are, We are gentlemen of Japan: On many a vase and jar, On many a screen and fan,
+SECOND NOBLE (sings): We figure in lively paint: Our attitude's queer and quaint; You're wrong if you think it ain't, oh!
+[First Noble declaiming; Second Noble defying; Pish-Tush fighting]
+PISH-TUSH (sings): If you think we are worked by strings, Like a Japanese marionette, You don't understand these things: It is simply Court etiquette.
+[Music stops]
+[First Noble at ease; Second Noble at ease; Pish-Tush at ease; Nanki-Poo enters left to 38; First Noble goes to 14]
+NANKI-POO: Gentlemen, I pray you tell me where a gentle maiden dwelleth, named Yum-Yum, the ward of Ko-Ko?
+[Music: minstrel; Nanki-Poo comes forward; Nanki-Poo declaiming]
+NANKI-POO (sings): A wandering minstrel I, A thing of shreds and patches, Of ballads, songs and snatches, And dreamy lullaby!
+[Wait 3; Nanki-Poo at ease; Music stops]
+PISH-TUSH: And what may be your business with Yum-Yum?
+NANKI-POO: A year ago I was a member of the Titipu town band. I saw Yum-Yum. We loved each other at once, but she was betrothed to her guardian Ko-Ko, a cheap tailor. Judge of my delight when I heard that Ko-Ko had been condemned to death for flirting!
+PISH-TUSH: He was reprieved at the last moment, and raised to the exalted rank of Lord High Executioner, under the following remarkable circumstances.
+[Music: decree; Pish-Tush comes forward; Pish-Tush declaiming]
+PISH-TUSH (sings): Our great Mikado, virtuous man, When he to rule our land began, Resolved to try a plan whereby Young men might best be steadied.
+PISH-TUSH (sings): So he decreed, in words succinct, That all who flirted, leered or winked, Unless connubially linked, Should forthwith be beheaded.
+PISH-TUSH (sings): And so we straight let out on bail A convict from the county jail, Whose head was next, on some pretext, Condemned to be mown off,
+PISH-TUSH (sings): And made him Headsman, for we said, Who's next to be decapited Cannot cut off another's head Until he's cut his own off!
+[First Noble declaiming; Second Noble declaiming]
+FIRST NOBLE (sings): And I am right, and you are right, And all is right as right can be!
+[Wait 2; Music stops]
+[Curtain]
+
+Scene: titipu, Act 1, 2. The courtyard of Ko-Ko's palace
+[Light: day; Nanki-Poo at 40; Pooh-Bah enters right to 60]
+NANKI-POO: How good of you, a nobleman, to talk to me, a mere strolling minstrel!
+POOH-BAH: Don't mention it. I am a particularly haughty and exclusive person. I can trace my ancestry back to a protoplasmal primordial atomic globule. I can't help it. I was born sneering.
+POOH-BAH: When all the great officers of State were too proud to serve under an ex-tailor, I accepted all their posts at once, and the salaries. I also retail State secrets, at a very low figure.
+[Nanki-Poo goes to 50; Nanki-Poo imploring]
+NANKI-POO: Any further information about Yum-Yum?
+POOH-BAH (aside): Another insult, and, I think, a light one! (To him.) She comes home from school this very day, to wed the Lord High Executioner. And here he comes.
+[Nanki-Poo at ease; Nanki-Poo exits left; Pooh-Bah goes to 86; Pooh-Bah faces left]
+[Music: executioner; First Noble enters left to 18; Second Noble enters right to 74]
+FIRST NOBLE (sings): Behold the Lord High Executioner! A personage of noble rank and title,
+SECOND NOBLE (sings): A dignified and potent officer, Whose functions are particularly vital!
+[First Noble kneeling; Second Noble kneeling; Ko-Ko enters left to 46]
+FIRST NOBLE (sings): Defer, defer, To the Lord High Executioner!
+[Wait 2; Ko-Ko comes forward]
+[Music: jail; First Noble at ease; Second Noble at ease]
+KO-KO (sings): Taken from the county jail By a set of curious chances; Liberated then on bail, On my own recognizances!
+KO-KO: Gentlemen, I'm much touched. If I should ever be called upon to act professionally, there will be no difficulty.
+[Ko-Ko in list; Ko-Ko declaiming; Music: list]
+KO-KO (sings): As some day it may happen that a victim must be found, I've got a little list, I've got a little list Of society offenders who might well be underground, And who never would be missed, who never would be missed!
+KO-KO (sings): There's the pestilential nuisances who write for autographs, All people who have flabby hands and irritating laughs, They'd none of 'em be missed, they'd none of 'em be missed!
+[Wait 2; Music stops; Ko-Ko at ease; First Noble exits left; Second Noble exits right]
+KO-KO: Pooh-Bah, I want to consult you as to the amount I ought to spend upon my wedding.
+[Pooh-Bah goes to 60]
+POOH-BAH: Certainly. In which of my capacities? As your Private Secretary, I should say, don't stint yourself. As Chancellor of the Exchequer, I am bound to see that due economy is observed.
+KO-KO: Come over here, where the Chancellor can't hear us. Now, as my Solicitor?
+[Ko-Ko goes to 18; Pooh-Bah goes to 30]
+POOH-BAH: Oh, as your Solicitor, I should have no hesitation in saying, Chance it. But as Lord Chief Justice, I am bound to see that the law isn't violated.
+KO-KO: But my bride and her sisters approach.
+[Ko-Ko exits left; Pooh-Bah exits left]
+[Music: train; Schoolgirl enters right to 22]
+SCHOOLGIRL (sings): Comes a train of little ladies From scholastic trammels free, Each a little bit afraid is, Wondering what the world can be!
+[Music: maids; Peep-Bo enters right to 40; Yum-Yum enters right to 54; Pitti-Sing enters right to 68]
+[Yum-Yum faces left; Peep-Bo faces left; Pitti-Sing faces left; Yum-Yum declaiming; Peep-Bo declaiming; Pitti-Sing declaiming]
+YUM-YUM (sings): Three little maids from school are we, Pert as a schoolgirl well can be, Filled to the brim with girlish glee, Three little maids from school!
+[Peep-Bo at ease; Pitti-Sing at ease]
+YUM-YUM (sings): Everything is a source of fun.
+[Yum-Yum at ease; Peep-Bo declaiming]
+PEEP-BO (sings): Nobody's safe, for we care for none!
+[Peep-Bo at ease; Pitti-Sing declaiming]
+PITTI-SING (sings): Life is a joke that's just begun!
+[Yum-Yum carousing; Peep-Bo carousing; Pitti-Sing carousing]
+YUM-YUM (sings): Three little maids who, all unwary, Come from a ladies' seminary, Freed from its genius tutelary, Three little maids from school!
+[Yum-Yum at ease; Peep-Bo at ease; Pitti-Sing at ease]
+YUM-YUM (sings): One little maid is a bride, Yum-Yum.
+PEEP-BO (sings): Two little maids in attendance come.
+PITTI-SING (sings): Three little maids is the total sum. Three little maids from school!
+[Wait 3; Music stops; Schoolgirl exits left]
+[Ko-Ko in fan; Ko-Ko enters left to 22; Pooh-Bah enters right to 86]
+KO-KO: At last, my bride that is to be!
+[Nanki-Poo enters right to 77]
+YUM-YUM: You're not going to kiss me before all these people? Why, that's never you!
+[Yum-Yum goes to 66; Pitti-Sing goes to 56; Yum-Yum faces right]
+YUM-YUM: Oh, I'm so glad! I've got three prizes, and I've come home for good, and I'm not going back any more!
+NANKI-POO: Sir, I have the misfortune to love your ward, Yum-Yum. Oh, I know I deserve your anger!
+KO-KO: Anger! Not a bit, my boy. Why, I love her myself. Very glad to hear my opinion backed by a competent authority. Good-bye.
+PITTI-SING: And what is this? Customer come to try on?
+KO-KO: That is a Tremendous Swell.
+[Ko-Ko exits left; Pooh-Bah exits right; Peep-Bo exits left; Pitti-Sing exits left; Nanki-Poo goes to 60; Yum-Yum goes to 42]
+NANKI-POO: Yum-Yum, at last we are alone! What if it should prove that I am no musician?
+YUM-YUM: There! I was certain of it, directly I heard you play!
+NANKI-POO: And that I am no other than the son of his Majesty the Mikado?
+YUM-YUM: The son of the Mikado! What has your Highness done? And will your Highness promise never to do it again?
+NANKI-POO: I had the misfortune to captivate Katisha, an elderly lady of my father's Court, and she claimed me in marriage. I fled, disguised as a Second Trombone.
+[Nanki-Poo goes to 50]
+YUM-YUM: Your Highness had better not come too near. The laws against flirting are excessively severe.
+NANKI-POO: If it were not for the law, we should be gazing into each other's eyes, like that. With our arms round each other's waists, like that.
+YUM-YUM: As it is, of course, we couldn't do anything of the kind.
+[Yum-Yum exits left; Nanki-Poo exits right]
+[Ko-Ko enters left to 38; Pish-Tush in letter; Pish-Tush enters right to 60; Pooh-Bah enters right to 76]
+PISH-TUSH: I am the bearer of a letter from his Majesty the Mikado.
+[Ko-Ko in list; Pish-Tush in 1st dress]
+KO-KO: The Mikado is struck by the fact that no executions have taken place in Titipu for a year. Unless somebody is beheaded within one month, the city will be reduced to the rank of a village!
+POOH-BAH: It seems unkind to say so, but as you're already under sentence of death, everything seems to point to you.
+KO-KO: To me? I can't execute myself! My reputation is at stake. Pooh-Bah, I appoint you Lord High Substitute.
+POOH-BAH: It would realize my fondest dreams. But no, I must set bounds to my insatiable ambition!
+[Pooh-Bah exits right; Pish-Tush exits right; Nanki-Poo enters right to 58]
+KO-KO: Go away, sir! Am I never to be permitted to soliloquize?
+NANKI-POO: Oh, go on, don't mind me. I can't live without Yum-Yum.
+KO-KO: Can't live? Why, sir, that would be a crime which... which... Oh! Substitute! Be beheaded handsomely, at the hands of the Public Executioner! You'll live for a month like a fighting-cock at my expense. There'll be a procession, and all the girls in tears, and a display of fireworks in the evening. You won't see them, but they'll be there all the same.
+NANKI-POO: Let me marry Yum-Yum to-morrow. She'll be a widow in a month, and you can marry her then.
+KO-KO: That's true, of course. But you won't prejudice her against me, will you? She's been taught to regard me as a wise and good man.
+NANKI-POO: Trust me, she shall never learn the truth from me.
+[Ko-Ko goes to 30; Pooh-Bah enters right to 86; Pish-Tush enters right to 75]
+KO-KO: Congratulate me, gentlemen, I've found a Volunteer!
+[Yum-Yum enters left to 44; Pitti-Sing enters left to 17; Peep-Bo enters left to 28]
+KO-KO: Take her, she's yours!
+[Ko-Ko exits left; Music: cloud; Petals]
+NANKI-POO (sings): The threatened cloud has passed away,
+YUM-YUM (sings): And brightly shines the dawning day;
+NANKI-POO (sings): What though the night may come too soon,
+YUM-YUM (sings): There's yet a month of afternoon!
+[Yum-Yum carousing; Nanki-Poo carousing; Pitti-Sing carousing; Peep-Bo carousing; Pish-Tush carousing]
+PITTI-SING (sings): Then let the throng our joy advance, With laughing song and merry dance!
+[Wait 2; Petals stop; Music stops; Lightning; Light: dusk; Sound: thunder]
+[Yum-Yum at ease; Nanki-Poo at ease; Pitti-Sing at ease; Peep-Bo at ease; Pish-Tush at ease; Pish-Tush exits right; Katisha enters right to 68]
+[Katisha defying; Music: mystery; Yum-Yum goes to 36; Nanki-Poo goes to 46]
+KATISHA: Your revels cease! I claim my perjured lover, Nanki-Poo!
+NANKI-POO (aside to Yum-Yum): 'Tis Katisha! The maid of whom I told you.
+KATISHA: I'll tear the mask from your disguising! No minstrel he, despite bravado! He is the son of your...
+YUM-YUM (aside): Ha! I know!
+[Yum-Yum declaiming; Pitti-Sing declaiming; Peep-Bo declaiming; Sound: horn]
+YUM-YUM: O ni! Bikkuri shakkuri to!
+KATISHA: He is the only son of your...
+PITTI-SING: O ni! Bikkuri shakkuri to! Oya! Oya!
+[Katisha declaiming; Music: hurry]
+KATISHA: Prepare for woe, ye haughty lords! At once I go Mikado-wards! My wrongs with vengeance shall be crowned!
+[Katisha exits right; Lightning; Sound: thunder]
+[Curtain; Music stops]
+[Wait 1]
+
+Scene: kokos, Act 2, 1. Ko-Ko's garden
+[Light: day; Looking-glass at 62; Yum-Yum in bride; Yum-Yum at 50; Pitti-Sing at 32; Peep-Bo at 78; Yum-Yum kneeling]
+[Peep-Bo faces left]
+PITTI-SING: Sit with downcast eye. Let it brim with dew. Try if you can cry; we will do so, too. Modesty well becomes a pretty bride!
+[Pitti-Sing exits left; Peep-Bo exits right; Yum-Yum at ease]
+YUM-YUM: Yes, I am indeed beautiful! Sometimes I sit and wonder, in my artless Japanese way, why it is that I am so much more attractive than anybody else in the whole world. Can this be vanity? No! I am a child of Nature, and take after my mother.
+[Music: sun; Sun enters above to 38; Yum-Yum comes forward; Yum-Yum faces left]
+[Wait 1]
+YUM-YUM (sings): The sun, whose rays Are all ablaze With ever-living glory, Does not deny His majesty; He scorns to tell a story!
+YUM-YUM (sings): He don't exclaim, "I blush for shame, So kindly be indulgent." But, fierce and bold, In fiery gold, He glories all effulgent!
+[Yum-Yum declaiming]
+YUM-YUM (sings): I mean to rule the earth, As he the sky; We really know our worth, The sun and I!
+[Wait 4; Sun flies; Light: dusk; Yum-Yum at ease]
+[Light: night; Moon enters above to 60; Yum-Yum faces right; Stars]
+YUM-YUM (sings): Observe his flame, That placid dame, The moon's Celestial Highness; There's not a trace Upon her face Of diffidence or shyness:
+YUM-YUM (sings): She borrows light That, through the night, Mankind may all acclaim her! And, truth to tell, She lights up well, So I, for one, don't blame her!
+[Yum-Yum declaiming]
+YUM-YUM (sings): Ah, pray make no mistake, We are not shy; We're very wide awake, The moon and I!
+[Wait 5; Moon flies; Light: dawn; Yum-Yum at ease]
+[Music stops; Light: day; Peep-Bo enters right to 76; Pitti-Sing enters left to 34]
+YUM-YUM: I am to be married to-day to the man I love best, and I believe I am the very happiest girl in Japan!
+PEEP-BO: Well, dear, the fact that your husband is to be beheaded in a month is, in its way, a drawback.
+[Yum-Yum kneeling; Nanki-Poo in wedding; Nanki-Poo enters left to 22]
+NANKI-POO: Yum-Yum in tears, and on her wedding morn! What's a month? We'll call each second a minute, each minute an hour, and each day a year. At that rate we've about thirty years of married happiness before us!
+PEEP-BO: And, at that rate, this interview has already lasted four hours!
+[Yum-Yum at ease; Nanki-Poo goes to 42; Pitti-Sing goes to 26; Music: madrigal]
+YUM-YUM (sings): Brightly dawns our wedding day; Joyous hour, we give thee greeting! Whither, whither art thou fleeting? Fickle moment, prithee stay!
+NANKI-POO (sings): Yet until the shadows fall Over one and over all, Sing a merry madrigal, a madrigal! Fal-la, fal-la!
+[Wait 2; Music stops; Pitti-Sing exits left; Peep-Bo exits right]
+[Ko-Ko in 1st dress; Ko-Ko enters right to 78]
+KO-KO: Go on, don't mind me. My poor child! My little bride that was to have been!
+YUM-YUM: Was to have been?
+KO-KO: Yes, you never can be mine! I've just ascertained that, by the Mikado's law, when a married man is beheaded his wife is buried alive. It's a most unpleasant death.
+YUM-YUM: Darling, I don't want to appear selfish, but it makes a difference, doesn't it? It's such a stuffy death!
+[Music: howdedo; Yum-Yum declaiming]
+YUM-YUM (sings): Here's a how-de-do! If I marry you, When your time has come to perish, Then the maiden whom you cherish Must be slaughtered, too! Here's a how-de-do!
+[Yum-Yum at ease; Ko-Ko declaiming]
+KO-KO (sings): Here's a state of things! To her life she clings! Matrimonial devotion Doesn't seem to suit her notion; Burial it brings! Here's a state of things!
+[Wait 1; Music stops; Ko-Ko at ease; Pooh-Bah enters right to 90]
+POOH-BAH: The Mikado and his suite are approaching the city, and will be here in ten minutes.
+KO-KO: And you alive! My good sir, I never even killed a blue-bottle! I'm going to take lessons. I mean to begin with a guinea pig, and work my way through the animal kingdom till I come to a Second Trombone. I can't kill anybody!
+KO-KO: Why should I kill you, when making an affidavit that you've been executed will do just as well? Here are plenty of witnesses: the Lord Chief Justice, the Lord High Admiral, and the First Lord of the Treasury.
+NANKI-POO: But where are they?
+KO-KO: There they are. Now take Yum-Yum and marry Yum-Yum, only go away and never come back again! His Grace the Archbishop of Titipu will marry you at once.
+[Pooh-Bah goes to 66]
+POOH-BAH (aside): Family Pride, how do you like that, my buck?
+[Yum-Yum and Nanki-Poo exit left; Pooh-Bah exits left; Music: miya]
+KO-KO: Close thing that, for here he comes!
+[Ko-Ko exits right]
+[Curtain]
+
+Scene: titipu, Act 2, 2. The Mikado comes to Titipu
+[Light: day; Music: miya]
+[Guard enters left to 88; First Noble enters left to 78; Second Noble enters left to 68]
+FIRST NOBLE (sings): Miya sama, miya sama, On n'm-ma no maye ni Pira-pira suru no wa Nan gia na, Toko tonyare tonyare na?
+[Guard faces left; First Noble faces left; Second Noble faces left; First Noble kneeling; Second Noble kneeling; The Mikado enters left to 48; Katisha enters left to 34]
+THE MIKADO (sings): From every kind of man Obedience I expect; I'm the Emperor of Japan,
+KATISHA (sings): And I'm his daughter-in-law elect!
+[Wait 1; Music: humane; The Mikado comes forward; The Mikado declaiming]
+THE MIKADO (sings): A more humane Mikado never Did in Japan exist, To nobody second, I'm certainly reckoned A true philanthropist.
+THE MIKADO (sings): My object all sublime I shall achieve in time, To let the punishment fit the crime, The punishment fit the crime!
+THE MIKADO (sings): The billiard sharp whom any one catches, His doom's extremely hard; He's made to dwell In a dungeon cell On a spot that's always barred.
+THE MIKADO (sings): And there he plays extravagant matches In fitless finger-stalls, On a cloth untrue, With a twisted cue And elliptical billiard balls!
+[Wait 2; Music stops; The Mikado at ease; First Noble at ease; Second Noble at ease; First Noble exits right; Second Noble exits right]
+[Katisha goes to 22; The Mikado goes to 36; Ko-Ko enters right to 52; Pitti-Sing enters right to 64; Pooh-Bah in letter; Pooh-Bah enters right to 76]
+[The Mikado faces right; Katisha faces right; Ko-Ko kneeling; Pitti-Sing kneeling; Pooh-Bah kneeling]
+KO-KO: Your Majesty, the execution has taken place. The Coroner has just handed me his certificate.
+POOH-BAH: I am the Coroner.
+[Pooh-Bah in 1st dress; The Mikado in letter; The Mikado at ease]
+THE MIKADO: "In the presence of the Lord Chancellor, Lord Mayor, and Groom of the Second Floor Front." Very good house. Describe it.
+[Music: criminal; Ko-Ko at ease; Ko-Ko defying; Pitti-Sing at ease; Pooh-Bah at ease]
+KO-KO (sings): The criminal cried, as he dropped him down, In a state of wild alarm; With a frightful, frantic, fearful frown, I bared my big right arm.
+[Ko-Ko fighting]
+KO-KO (sings): Oh, never shall I Forget the cry, Or the shriek that shrieked he, As I gnashed my teeth, When from its sheath I drew my snickersnee!
+[Ko-Ko at ease; Pooh-Bah declaiming]
+POOH-BAH (sings): Now though you'd have said that head was dead (For its owner dead was he), It stood on its neck, with a smile well-bred, And bowed three times to me!
+[Wait 2; Music stops; Pooh-Bah at ease]
+THE MIKADO: All this is very interesting. But a year ago my son bolted from our Imperial Court.
+KATISHA: He fled from me! From me, who have a left shoulder-blade that is a miracle of loveliness! It is on view Tuesdays and Fridays.
+THE MIKADO: He is now masquerading in this town, disguised as a Second Trombone. He goes by the name of...
+KATISHA: Nanki-Poo.
+KO-KO: In point of fact, he's gone abroad!
+THE MIKADO: Gone abroad! His address?
+KO-KO: Knightsbridge!
+[Katisha goes to 27; Katisha declaiming]
+KATISHA: Ha! See here, his name! Nanki-Poo, beheaded this morning! Oh, where shall I find another?
+[Ko-Ko kneeling; Pitti-Sing kneeling; Pooh-Bah kneeling]
+THE MIKADO: My poor fellow, in your anxiety to carry out my wishes you have beheaded the heir to the throne of Japan!
+KO-KO: I beg to offer an unqualified apology.
+THE MIKADO: Come, come, don't distress yourself. I forget the punishment for compassing the death of the Heir Apparent. Something lingering, with boiling oil in it, I fancy. Come, come, don't fret, I'm not a bit angry.
+PITTI-SING: I knew nothing about it.
+POOH-BAH: I wasn't there.
+THE MIKADO: That's the pathetic part of it. There's not a word in the Act about a mistake, or not being there. I'll have it altered next session. Now, about your execution. Will after luncheon suit you?
+POOH-BAH: I don't want any lunch.
+THE MIKADO: It's an unjust world, and virtue is triumphant only in theatrical performances.
+[The Mikado and Katisha exit left; Guard exits left; Ko-Ko at ease; Pitti-Sing at ease; Pooh-Bah at ease]
+KO-KO: Well, a nice mess you've got us into, with your nodding head!
+POOH-BAH: Merely corroborative detail, intended to give artistic verisimilitude to an otherwise bald and unconvincing narrative.
+PITTI-SING: Corroborative fiddlestick!
+[Nanki-Poo in wedding; Yum-Yum in 1st dress; Nanki-Poo enters left to 36; Yum-Yum enters left to 25]
+KO-KO: Nanki-Poo, you're reprieved!
+NANKI-POO: I'm a dead man, and I'm off for my honeymoon.
+KO-KO: Nonsense! Your father is here, and with Katisha!
+NANKI-POO: There's one chance for you. If you could persuade Katisha to marry you, I could come to life.
+KO-KO: I marry Katisha! Have you seen her? She's something appalling!
+NANKI-POO: When Katisha is married, existence will be as welcome as the flowers in spring.
+[Music: spring; Petals; Nanki-Poo carousing]
+NANKI-POO (sings): The flowers that bloom in the spring, Tra la, Breathe promise of merry sunshine; We welcome the hope that they bring, Tra la, Of a summer of roses and wine.
+[Nanki-Poo at ease; Ko-Ko declaiming]
+KO-KO (sings): The flowers that bloom in the spring, Tra la, Have nothing to do with the case. I've got to take under my wing, Tra la, A most unattractive old thing, Tra la, With a caricature of a face. Oh, bother the flowers that bloom in the spring!
+[Yum-Yum carousing; Nanki-Poo carousing; Pitti-Sing carousing; Pooh-Bah carousing; Ko-Ko carousing]
+[Wait 4]
+[Curtain; Music stops; Petals stop]
+
+Scene: riverside, Act 2, 3. On a tree by a river
+[Light: night; Music: alone; Katisha enters right to 62]
+[Katisha faces left; Katisha comes forward]
+KATISHA: Alone, and yet alive! Oh, sepulchre! My soul is still my body's prisoner!
+[Katisha imploring]
+KATISHA (sings): Hearts do not break! They sting and ache For old love's sake, But do not die, Though with each breath They long for death, As witnesseth The living I!
+[Wait 1; Music stops; Katisha at ease; Ko-Ko in fan; Ko-Ko enters left to 36 creeping]
+KO-KO: Katisha!
+KATISHA: The miscreant who robbed me of my love! But vengeance pursues. They are heating the cauldron!
+[Ko-Ko goes to 46; Ko-Ko kneeling]
+KO-KO: Katisha, behold a suppliant at your feet! Mercy!
+KATISHA: Mercy? He would have loved me in time. I am an acquired taste. It takes years to train a man to love me. Oh, where shall I find another?
+KO-KO: Here! Here!
+KATISHA: What!
+KO-KO: Katisha, for years I have loved you with a white-hot passion that is slowly but surely consuming my very vitals! Darling!
+KATISHA: Go to! No one ever yet died of a broken heart!
+KO-KO: You know not what you say. Listen!
+[Ko-Ko at ease; Tom-tit enters above to 22; Music: titwillow]
+[Wait 1]
+KO-KO (sings): On a tree by a river a little tom-tit Sang "Willow, titwillow, titwillow!" And I said to him, "Dicky-bird, why do you sit Singing Willow, titwillow, titwillow?"
+KO-KO (sings): "Is it weakness of intellect, birdie?" I cried, "Or a rather tough worm in your little inside?" With a shake of his poor little head, he replied, "Oh, willow, titwillow, titwillow!"
+[Ko-Ko declaiming]
+KO-KO (sings): He sobbed and he sighed, and a gurgle he gave, Then he plunged himself into the billowy wave, And an echo arose from the suicide's grave, "Oh, willow, titwillow, titwillow!"
+[Tom-tit sinks; Sound: splash; Ko-Ko at ease]
+[Wait 2; Music stops]
+KATISHA: Did he really die of love?
+KO-KO: He really did.
+KATISHA: Poor little chap! And if I refuse you, will you go and do the same?
+KO-KO: At once.
+KATISHA: No, no, you mustn't! Anything but that! Oh, I'm a silly little goose!
+[Katisha goes to 57]
+KO-KO (aside): You are!
+KATISHA: And you won't hate me because I'm just a little teeny weeny wee bit bloodthirsty, will you?
+KO-KO: Hate you? Oh, Katisha! Is there not beauty even in bloodthirstiness?
+[Music: blast; Katisha declaiming]
+KATISHA (sings): There is beauty in the bellow of the blast, There is grandeur in the growling of the gale, There is eloquent outpouring When the lion is a-roaring, And the tiger is a-lashing of his tail!
+[Katisha at ease; Ko-Ko declaiming]
+KO-KO (sings): Yes, I like to see a tiger From the Congo or the Niger, And especially when lashing of his tail!
+[Katisha carousing; Ko-Ko carousing]
+KATISHA (sings): If that is so, Sing derry down derry! It's evident, very, Our tastes are one. Away we'll go, And merrily marry, Nor tardily tarry Till day is done!
+[Wait 2; Ko-Ko and Katisha exit left]
+[Curtain; Music stops]
+
+Scene: titipu, Act 2, 4. After luncheon
+[Light: day; Cauldron at 88; Guard at 80; Pooh-Bah at 68; Pitti-Sing at 56; Pooh-Bah kneeling; Pitti-Sing kneeling; The Mikado enters left to 36; Pish-Tush enters left to 14]
+[Guard faces left; Pooh-Bah faces left; Pitti-Sing faces left]
+THE MIKADO: Now then, we've had a capital lunch. Have all the painful preparations been made?
+PISH-TUSH: Your Majesty, all is prepared.
+[Ko-Ko in fan; Katisha enters left to 25; Ko-Ko enters left to 14; Pish-Tush exits left]
+KATISHA: Mercy for Ko-Ko! Mercy for Pitti-Sing! Mercy even for Pooh-Bah! I have just married this miserable object.
+THE MIKADO: Oh! You've not been long about it!
+POOH-BAH: I am the Registrar.
+THE MIKADO: I see. But my difficulty is that, as you have slain the Heir Apparent...
+[Nanki-Poo in wedding; Yum-Yum in bride; Nanki-Poo enters right to 46; Yum-Yum enters right to 54; Pitti-Sing goes to 63; Pooh-Bah goes to 72; Music: triumph]
+NANKI-POO: The Heir Apparent is not slain.
+THE MIKADO: Bless my heart, my son!
+YUM-YUM: And your daughter-in-law elected!
+KATISHA: Traitor, you have deceived me!
+[Music stops; Pitti-Sing at ease; Pooh-Bah at ease; Ko-Ko comes forward]
+KO-KO: Your Majesty, it's like this. When your Majesty says, "Let a thing be done," it's as good as done, practically, it is done, because your Majesty's will is law. Your Majesty says, "Kill a gentleman." Consequently, that gentleman is as good as dead, and if he is dead, why not say so?
+THE MIKADO: I see. Nothing could possibly be more satisfactory!
+[Music: married; Pitti-Sing declaiming]
+PITTI-SING (sings): For he's gone and married Yum-Yum, Your anger pray bury, For all will be merry, I think you had better succumb, And join our expressions of glee!
+[Pitti-Sing at ease; Ko-Ko declaiming]
+KO-KO (sings): On this subject I pray you be dumb; Your notions, though many, Are not worth a penny, The word for your guidance is Mum; You've a very good bargain in me!
+[Wait 1]
+
+Scene: fan, The end. On many a screen and fan
+[Light: day; Music: cloud; Ko-Ko in fan; Ko-Ko at 15; Katisha at 25; Pooh-Bah at 35; Pitti-Sing at 44; Nanki-Poo in wedding; Nanki-Poo at 52; Yum-Yum in bride; Yum-Yum at 60; Peep-Bo at 70; The Mikado at 82]
+[Petals; Yum-Yum faces left; Peep-Bo faces left; The Mikado faces left]
+YUM-YUM (sings): The threatened cloud has passed away, And brightly shines the dawning day;
+NANKI-POO (sings): What though the night may come too soon, We've years and years of afternoon!
+[Ko-Ko carousing; Katisha carousing; Pooh-Bah carousing; Pitti-Sing carousing; Nanki-Poo carousing; Yum-Yum carousing; Peep-Bo carousing; The Mikado carousing]
+THE MIKADO (sings): Then let the throng our joy advance, With laughing song and merry dance, With joyous shout and ringing cheer, Inaugurate our new career!
+[Red fire]
+[Wait 7]
+[Curtain; Sound: applause]
+` },
 ];
 
 export const BLANK = `Title: A New Play

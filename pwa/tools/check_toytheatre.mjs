@@ -44,7 +44,7 @@ for (const p of [...PLAYS, { text: BLANK, id: "blank" }]) {
     const jump = stageAt(play, i + 1), sum = (s) => JSON.stringify([s.scene, s.light, s.music, s.weather, s.curtain, Object.entries(s.actors).filter(([, a]) => !a.gone).map(([k, a]) => [k, a.x, a.y, a.pose, a.dress, !!a.fallen]).sort()]);
     ok(sum(jump) === sum(st), `${p.id}, cue ${i + 1}: the same by turning to the page`);
   });
-  ok(st.curtain && now < 1200, `${p.id}: the curtain falls, after ${Math.round(now)} s`);
+  ok(st.curtain && now < 1500, `${p.id}: the curtain falls, after ${Math.round(now)} s`);
   for (const a of Object.values(st.actors)) ok(!where(a, now + 9).moving, `${p.id}: all is still`);
   if (p.group) for (const [who, pose, , , dress = ""] of p.group) ok(play.cast.get(who)?.looks[dress] && POSES[pose], `${p.id}: ${who} is on the bill`);
   const again = read(withPaint(withTitle(p.text, "Another"), { Table: { cloth: "foil:gold", top: null }, "scene:mill": { sky: "#aabbcc" } }, false));

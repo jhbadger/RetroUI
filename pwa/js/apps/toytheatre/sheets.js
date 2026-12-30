@@ -31,7 +31,7 @@ function layout(s, tall = false) {
     const d = figure(s.look), b = d.items.reduce((a, it) => { const q = bounds(it.d); return [Math.min(a[0], q[0]), Math.min(a[1], q[1]), Math.max(a[2], q[2]), Math.max(a[3], q[3])]; }, [1e9, 1e9, -1e9, -1e9]), k = Math.min(5, 860 / (b[2] - b[0]), 500 / (b[3] - b[1]));
     parts.push({ items: d.items, x: 500 - ((b[0] + b[2]) / 2) * k, y: 600 - b[3] * k, k });
   } else {
-    const long = s.look.prop === "lance" || s.look.size > 1.3, k = long ? 0.86 : 1.12, wide = tall ? 270 : 242;
+    const long = ["lance", "axe"].includes(s.look.prop) || s.look.size > 1.3, k = long ? 0.86 : 1.12, wide = tall ? 270 : 242;
     if (tall) w = 560;
     POSE_NAMES.slice(0, tall ? 4 : 8).forEach((p, i) => parts.push({ items: figure(s.look, p).items, x: 118 + (i % (tall ? 2 : 4)) * wide - (p === "defy" || p === "fight" ? (long ? 34 : 12) : 0), y: 326 + Math.floor(i / (tall ? 2 : 4)) * 288, k }));
   }

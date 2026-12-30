@@ -258,8 +258,72 @@ function plane(D, x, y, k, seed = 1) {
   }
 }
 
+// Titipu, which is no nearer to Japan than the tea-caddy it came off.
+function fuji(D, x, y, w, h) {
+  D.shape("mountain", curve([[x - w, y, 1], [x - w * 0.46, y - h * 0.36], [x - w * 0.13, y - h, 1], [x + w * 0.13, y - h, 1], [x + w * 0.46, y - h * 0.36], [x + w, y, 1]]), "blue", { shade: "r", deep: w * 0.16, tone: 6 });
+  D.shape("peak", poly([[x - w * 0.13, y - h], [x + w * 0.13, y - h], [x + w * 0.275, y - h * 0.62], [x + w * 0.19, y - h * 0.7], [x + w * 0.12, y - h * 0.55], [x + w * 0.03, y - h * 0.69], [x - w * 0.05, y - h * 0.52], [x - w * 0.13, y - h * 0.7], [x - w * 0.19, y - h * 0.58], [x - w * 0.27, y - h * 0.62]]), null, { shade: "none" });
+}
+function tiledRoof(D, x0, x1, y, h, rise = 16) { // turned up at the corners
+  const m = (x0 + x1) / 2, w = (x1 - x0) / 2;
+  D.shape("tiles", curve([[x0 - 14, y - rise, 1], [x0 + w * 0.2, y - h * 0.34], [x0 + w * 0.36, y - h, 1], [x1 - w * 0.36, y - h, 1], [x1 - w * 0.2, y - h * 0.34], [x1 + 14, y - rise, 1], [x1 - w * 0.3, y], [m, y + 3], [x0 + w * 0.3, y]]), "bottle", { shade: "b", deep: h * 0.2 });
+  for (const v of lin(-0.88, 0.88, Math.round(w / 15))) D.line(curve([[m + v * w * 0.64, y - h + 2], [m + v * w * 0.8, y - h * 0.38], [m + v * w, y - Math.abs(v) ** 5 * rise * 0.8]], false), 0.9);
+  D.shape("ridge", box(x0 + w * 0.34, y - h - 7, w * 1.32, 9), "bottle", { shade: "none" }).shape("finials", oval(x0 + w * 0.34, y - h - 5, 8), "gamboge", { shade: "none" }).shape("finials", oval(x1 - w * 0.34, y - h - 5, 8), "gamboge", { shade: "none" });
+}
+function paperScreen(D, x, y, w, h, lit = null) {
+  D.shape("screens", box(x, y, w, h), lit, { shade: "none" });
+  for (const a of lin(x, x + w, 4).slice(1, -1)) D.line(poly([[a, y], [a, y + h]], false), 1.2);
+  for (const b of lin(y, y + h, 6).slice(1, -1)) D.line(poly([[x, b], [x + w, b]], false), 1.2);
+  D.shape("frames", box(x, y + h * 0.8, w, h * 0.2), "umber", { shade: "none", w: 1.2 });
+}
+function paperLantern(D, x, y, k, color = "vermilion") {
+  D.line(poly([[x, y - 30 * k], [x, y - 17 * k]], false), 1.4);
+  D.shape("lanterns", oval(x, y, 15 * k, 17 * k), color, { shade: "r", deep: 5 * k });
+  for (const b of [-9, -3, 3, 9]) D.line(curve([[x - 14 * k * Math.sqrt(1 - (b / 17) ** 2), y + b * k], [x, y + (b + 2) * k], [x + 14 * k * Math.sqrt(1 - (b / 17) ** 2), y + b * k]], false), 0.8);
+  for (const b of [-18, 14]) D.shape("caps", box(x - 7 * k, y + b * k, 14 * k, 4 * k), "black", { shade: "none", w: 1 });
+  D.shape("tassels", poly([[x - 2 * k, y + 18 * k], [x + 2 * k, y + 18 * k], [x + 4 * k, y + 32 * k], [x - 4 * k, y + 32 * k]]), "gamboge", { shade: "none", w: 0.9 });
+}
+function stoneLantern(D, x, y, k) {
+  const q = (list) => list.map(([a, b, c]) => [x + a * k, y + b * k, c]);
+  D.shape("lamp", poly(q([[-20, 0], [20, 0], [15, -10], [-15, -10]])), "stone", { shade: "r", deep: 6 * k }).shape("lamp", box(x - 7 * k, y - 52 * k, 14 * k, 42 * k), "stone", { shade: "r", deep: 4 * k });
+  D.shape("lamp", poly(q([[-18, -62], [18, -62], [10, -51], [-10, -51]])), "stone", { shade: "none" }).shape("lamp", box(x - 12 * k, y - 84 * k, 24 * k, 22 * k), "stone", { shade: "none" }).shape("glow", box(x - 6 * k, y - 80 * k, 12 * k, 14 * k), "gamboge", { shade: "none", w: 1.1 });
+  D.shape("lamp", curve(q([[-30, -84, 1], [-16, -92], [-5, -104, 1], [5, -104, 1], [16, -92], [30, -84, 1], [0, -80]])), "stone", { shade: "r", deep: 7 * k }).shape("lamp", curve(q([[-5, -104, 1], [-6, -110], [0, -118, 1], [6, -110], [5, -104, 1]])), "stone", { shade: "none" });
+}
+function willow(D, x, y, k, seed, lean = 1) {
+  const r = chance(seed), q = (a, b) => [x + a * k * lean, y + b * k];
+  D.shape("trunks", curve([[...q(-20, 0), 1], q(-10, -60), q(-16, -130), q(4, -200), [...q(48, -262), 1], [...q(56, -254), 1], q(20, -190), q(8, -126), q(12, -60), [...q(24, 0), 1]]), "umber", { shade: "l", deep: 8 * k });
+  D.shape("trunks", curve([[...q(-2, -170), 1], q(-30, -220), [...q(-66, -246), 1], [...q(-60, -254), 1], q(-20, -232), [...q(12, -192), 1]]), "umber", { shade: "none" });
+  for (const [a, b, w] of [[-64, -248, 44], [44, -262, 58], [-8, -276, 50]]) D.shape("leaves", puffs(...q(a, b), w * k, w * 0.5 * k, 9, r, 0.12), "green", { shade: "b", deep: 7 * k });
+  for (let i = 0; i < 17; i++) {
+    const a = -106 + i * 13.4, top = -240 - 20 * Math.sin((i / 16) * 3.1), n = 86 + r() * 92, p = [q(a, top), q(a + 5, top + n * 0.5), q(a - 3, top + n)];
+    D.line(curve(p, false), 1);
+    for (let j = 1; j < 8; j++) { const [u, v] = q(a + (j % 2 ? 6 : -6), top + (n * j) / 8); D.shape("leaves", oval(u, v, 3 * k, 6.4 * k), "green", { shade: "none", w: 0.7 }); }
+  }
+}
+
 // ---- wings and borders -----------------------------------------------------------------------------
 const wings = {
+  lacquer(D) { // a red pillar, a paper screen and a paper lantern
+    D.shape("walls", box(-10, 50, 74, 80), "straw", { shade: "none" });
+    paperScreen(D, -10, 120, 74, 400);
+    D.shape("sills", box(-10, 516, 90, 44), "umber", { shade: "b", deep: 8 });
+    D.shape("pillars", box(64, 60, 32, 470), "vermilion", { shade: "r", deep: 11 }).shape("bases", box(56, 520, 48, 40), "stone", { shade: "r", deep: 10 }).shape("bands", box(61, 150, 38, 12), "gamboge", { shade: "none" }).shape("bands", box(61, 490, 38, 12), "gamboge", { shade: "none" });
+    D.shape("beams", box(-10, 74, 156, 22), "vermilion", { shade: "b", deep: 6 }).shape("beams", poly([[52, 50], [108, 50], [98, 74], [62, 74]]), "vermilion", { shade: "none" });
+    D.shape("tiles", curve([[-10, -10, 1], [84, -10, 1], [130, 24], [178, 34, 1], [140, 52], [-10, 54, 1]]), "bottle", { shade: "b", deep: 12 });
+    for (const x of [10, 38, 66, 94, 122]) D.line(curve([[x - 6, -8], [x, 26], [x + 8, 51]], false), 0.9);
+    paperLantern(D, 132, 158, 1.5);
+  },
+  bamboo(D) {
+    const r = chance(19);
+    for (const [x, w, top] of [[8, 13, -10], [40, 16, -10], [70, 12, 60], [94, 10, 150]]) {
+      D.shape("canes", box(x - w / 2, top, w, 560 - top), "green", { shade: "r", deep: 4, tone: 4 });
+      for (let y = 540 - r() * 40; y > top; y -= 66 + r() * 14) D.shape("joints", box(x - w / 2 - 2, y, w + 4, 5), "bottle", { shade: "none", w: 1 });
+    }
+    for (let i = 0; i < 40; i++) {
+      const x = 6 + r() * 100, y = 20 + r() * 420, a = (r() - 0.35) * 1.8, n = 24 + r() * 16, e = [x + Math.sin(a) * n, y + Math.cos(a) * n];
+      D.shape("leaves", curve([[x, y, 1], [(x + e[0]) / 2 + 5, (y + e[1]) / 2 - 2], [...e, 1], [(x + e[0]) / 2 - 5, (y + e[1]) / 2 + 2]]), "bottle", { shade: "none", w: 1 });
+    }
+    stoneLantern(D, 122, 560, 1.15);
+  },
   marble(D) { // an end of the terrace: a pillar, and an urn that nobody waters
     D.shape("shafts", box(-10, 40, 78, 480), null, { shade: "r", deep: 22 });
     for (const x of [8, 26, 44]) D.line(poly([[x, 48], [x, 512]], false), 1);
@@ -424,6 +488,20 @@ const wings = {
   },
 };
 const borders = {
+  eaves(D) {
+    D.shape("tiles", curve([[-10, 0, 1], [1010, 0, 1], [1010, 30, 1], [850, 45], [500, 50], [150, 45], [-10, 30, 1]]), "bottle", { shade: "b", deep: 10 });
+    for (const x of lin(10, 990, 34)) D.line(poly([[x, 0], [x, 42]], false), 0.9);
+    for (const [i, x] of lin(120, 880, 6).entries()) paperLantern(D, x, 72, 0.86, i % 2 ? "gamboge" : "vermilion");
+  },
+  willows(D) {
+    const r = chance(61);
+    for (const x of lin(0, 1000, 10)) D.shape("leaves", puffs(x, 4 + r() * 8, 66, 30, 9, r, 0.12), "green", { shade: "b", deep: 9 });
+    for (const x of lin(6, 994, 52)) {
+      const n = 38 + r() * 46;
+      D.line(curve([[x, 14], [x + 3, 14 + n * 0.5], [x - 2, 14 + n]], false), 1);
+      for (let j = 2; j < 8; j++) D.shape("leaves", oval(x + (j % 2 ? 5 : -5), 14 + (n * j) / 8, 2.6, 6), "green", { shade: "none", w: 0.7 });
+    }
+  },
   swags(D) {
     D.shape("hangings", curve([[-10, 0, 1], [1010, 0, 1], [1010, 34, 1], ...lin(1010, -10, 9).slice(1).flatMap((x) => [[x + 64, 86], [x, 34, 1]])]), "purple", { shade: "b", deep: 14 });
     for (const x of lin(117, 882, 7)) D.shape("tassels", curve([[x - 6, 26, 1], [x + 6, 26, 1], [x + 9, 60, 1], [x, 66], [x - 9, 60, 1]]), "grey", { shade: "none" });
@@ -1330,6 +1408,103 @@ export const SCENES = {
     for (const v of [440, 460, 486]) D.line(poly([[0, v], [1000, v]], false), 0.9);
     for (const x of lin(-300, 1300, 15)) D.line(poly([[500 + (x - 500) * 0.75, 428], [x, 508]], false), 0.9);
   }, { indoors: true }],
+  fan: ["A Screen and a Fan", "lacquer", "eaves", (D) => {
+    // "On many a vase and jar, on many a screen and fan, we figure in lively paint"
+    D.shape("walls", box(0, 0, 1000, 420), "gamboge", { shade: "none", tone: 10 });
+    const r = chance(85);
+    for (let j = 0; j < 7; j++) for (let i = 0; i < 17; i++) { const x = i * 62 + (j % 2) * 31, y = 40 + j * 56; for (const k of [26, 18, 10]) D.line(curve([[x - k, y], [x, y - k], [x + k, y]], false), 0.6); }
+    const c = [500, 470], P = (a, n) => [c[0] + Math.sin(a) * n * 1.12, c[1] - Math.cos(a) * n], A = 1.2, arc = (n, m = 25) => lin(-A, A, m).map((a) => P(a, n));
+    D.shape("leaf", poly([...arc(400), ...arc(120).reverse()]), "sky", { shade: "none", w: 2.4 });
+    D.shape("fansun", oval(620, 176, 42), "vermilion", { shade: "none" });
+    fuji(D, 480, 318, 200, 176);
+    for (const [y, k] of [[296, 26], [322, 32]]) for (const x of lin(250 - (y - 296), 750 + (y - 296), 10)) D.shape("waves", curve([[x - k * 1.2, y + 22, 1], [x - k * 0.8, y], [x, y - k * 0.6], [x + k * 0.7, y - k * 0.1], [x + k * 0.5, y + k * 0.4, 1], [x + k * 0.1, y + k * 0.1], [x + k * 0.2, y + k * 0.7], [x + k * 1.2, y + 22, 1]]), "blue", { shade: "none", w: 1.2 });
+    D.shape("fanfoot", poly([...arc(178), ...arc(118).reverse()]), "gamboge", { shade: "none", w: 1.4 });
+    for (const [x, y, k] of [[268, 214, 34], [330, 168, 26], [748, 232, 30]]) cherry(D, x, y, k, r);
+    D.shape("edge", poly([...arc(404), ...arc(392).reverse()]), "crimson", { shade: "none", w: 1.4 });
+    for (const a of lin(-A, A, 15)) D.line(poly([P(a, 118), P(a, 398)], false), 0.8);
+    for (const a of lin(-A, A, 15)) D.shape("sticks", band([P(a, 120), P(a, 8)], [5, 2]), "umber", { shade: "none", w: 1.1 });
+    D.shape("floor", box(-5, 420, 1010, 90), "crimson", { shade: "none" });
+    for (const y of [436, 462, 492]) D.line(poly([[0, y], [1000, y]], false), 0.9);
+    for (const x of lin(-300, 1300, 13)) D.line(poly([[500 + (x - 500) * 0.72, 420], [x, 508]], false), 0.9);
+    for (const x of [70, 930]) { // the jars
+      D.shape("jars", curve([[x - 16, 258, 1], [x + 16, 258, 1], [x + 14, 282], [x + 46, 322], [x + 42, 372], [x + 22, 428, 1], [x - 22, 428, 1], [x - 42, 372], [x - 46, 322], [x - 14, 282]]), null, { shade: "r", deep: 14 });
+      D.shape("jarbands", band([[x - 45, 316], [x, 324], [x + 45, 316]], [4, 4, 4]), "blue", { shade: "none", w: 1 }).shape("jarbands", band([[x - 32, 396], [x, 403], [x + 32, 396]], [4, 4, 4]), "blue", { shade: "none", w: 1 }).shape("jarbands", box(x - 19, 252, 38, 9), "blue", { shade: "none" });
+      D.line(curve([[x - 26, 380], [x - 10, 356], [x + 4, 352], [x + 22, 338]], false), 1.6);
+      for (const [a, b] of [[-14, 354], [2, 346], [18, 334], [8, 368]]) for (let j = 0; j < 5; j++) D.shape("jarflowers", oval(x + a + Math.cos(j * 1.257) * 5, b + Math.sin(j * 1.257) * 5, 3.6), "blue", { shade: "none", w: 0.8 });
+    }
+  }, { indoors: true }],
+  titipu: ["The Courtyard at Titipu", "lacquer", "eaves", (D) => {
+    sky(D, "sky");
+    clouds(D, [[180, 104, 84], [822, 92, 90]], null, 21);
+    fuji(D, 500, 326, 220, 92);
+    const r = chance(14);
+    D.shape("town", box(-10, 318, 1020, 100), "green", { shade: "none" });
+    for (const [x, k] of [[300, 26], [372, 20], [444, 24], [566, 22], [640, 26], [706, 20]]) cherry(D, x, 330, k * 0.8, r);
+    for (const x of [436, 562]) { D.shape("houses", box(x - 24, 300, 48, 30), null, { shade: "none", w: 1.1 }); tiledRoof(D, x - 32, x + 32, 302, 20, 5); }
+    // the gate, open
+    for (const x of [382, 618]) D.shape("gate", box(x - 13, 170, 26, 254), "vermilion", { shade: "r", deep: 9 }).shape("gatefeet", box(x - 19, 408, 38, 18), "stone", { shade: "r", deep: 6 });
+    D.shape("gate", box(330, 196, 340, 17), "vermilion", { shade: "b", deep: 4 });
+    D.shape("lane", poly([[486, 340], [514, 340], [560, 414], [440, 414]]), "straw", { shade: "none" });
+    D.shape("plaque", box(456, 176, 88, 50), "gamboge", { shade: "none", w: 2 });
+    lettering(D, "TITIPU", 500, 208, 13);
+    tiledRoof(D, 318, 682, 178, 58, 24);
+    // his house, on both sides of it
+    for (const [a, b] of [[-20, 316], [684, 1020]]) {
+      D.shape("walls", box(a, 222, b - a, 188), "straw", { shade: "none" });
+      for (const x of lin(a + 34, b - 96, 3)) paperScreen(D, x, 250, 66, 142);
+      for (const x of lin(a + 20, b - 14, 4)) D.shape("pillars", box(x - 7, 222, 14, 190), "vermilion", { shade: "r", deep: 5 });
+      D.shape("veranda", box(a - 4, 392, b - a + 8, 20), "umber", { shade: "b", deep: 6 });
+      tiledRoof(D, a - 10, b + 14, 236, 76, 22);
+    }
+    D.shape("paving", box(-5, 412, 1010, 98), "stone", { shade: "none" });
+    for (const y of [430, 454, 484]) D.line(poly([[0, y], [1000, y]], false), 0.9);
+    for (const x of lin(-300, 1300, 15)) D.line(poly([[500 + (x - 500) * 0.72, 412], [x, 508]], false), 0.9);
+  }],
+  kokos: ["Ko-Ko's Garden", "bamboo", "blossoms", (D) => {
+    sky(D, "sky");
+    clouds(D, [[250, 116, 78], [640, 88, 70]], null, 16);
+    fuji(D, 780, 316, 250, 164);
+    hills(D, 330, [[120, 34], [330, 20], [560, 40], [820, 16]], "hills", "green", 6);
+    const r = chance(31);
+    // a tea-house
+    D.shape("house", box(84, 214, 190, 128), "straw", { shade: "none" });
+    for (const x of [100, 188]) paperScreen(D, x, 226, 72, 108, x > 150 ? "gamboge" : null);
+    for (const x of [84, 178, 268]) D.shape("posts", box(x - 5, 212, 10, 134), "vermilion", { shade: "r", deep: 3 });
+    D.shape("veranda", box(68, 336, 222, 12), "umber", { shade: "none" });
+    tiledRoof(D, 62, 296, 218, 66, 20);
+    D.shape("lawn", curve([[-10, 510, 1], [-10, 346, 1], [300, 340], [700, 352], [1010, 342, 1], [1010, 510, 1]]), "green", { shade: "none" });
+    D.shape("pond", curve([[330, 392], [470, 362], [690, 360], [860, 380], [880, 404], [760, 424], [520, 428], [370, 418]]), "blue", { shade: "none", w: 1.8 });
+    for (const [x, y] of [[420, 396], [560, 380], [700, 406], [800, 392], [500, 412]]) D.line(curve([[x - 16, y], [x, y - 3], [x + 16, y]], false), 0.9, { ink: "#f7f0dd" });
+    for (const [x, y, k] of [[448, 408, 13], [474, 414, 10], [790, 408, 12]]) D.shape("lilies", oval(x, y, k * 1.6, k * 0.5), "green", { shade: "none", w: 1 }).shape("lilyflowers", puffs(x + 2, y - 5, 7, 5, 5, r, 0.2), "rose", { shade: "none", w: 0.9 });
+    // the bridge
+    D.shape("bridge", curve([[488, 420, 1], [560, 362], [630, 346], [700, 362], [774, 420, 1], [742, 420, 1], [690, 382], [630, 368], [570, 382], [520, 420, 1]]), "vermilion", { shade: "b", deep: 8 });
+    for (const v of lin(-1, 1, 7)) D.line(poly([[631 + v * 128, 352 + v * v * 52], [631 + v * 128, 318 + v * v * 52]], false), 3.4);
+    D.shape("bridge", band(lin(-1.06, 1.06, 9).map((v) => [631 + v * 128, 316 + v * v * 52]), lin(4, 4, 9)), "vermilion", { shade: "none" });
+    stoneLantern(D, 338, 424, 0.86);
+    // cherry trees, in flower
+    D.shape("trunks", curve([[892, 440, 1], [902, 380], [886, 320], [918, 250, 1], [930, 254, 1], [912, 322], [930, 380], [942, 440, 1]]), "sepia", { shade: "r", deep: 9 });
+    for (const [x, y, k] of [[918, 220, 62], [856, 250, 44], [974, 252, 48]]) cherry(D, x, y, k, r);
+    D.shape("trunks", curve([[24, 446, 1], [32, 380], [20, 300], [36, 240, 1], [46, 240, 1], [44, 306], [54, 380], [66, 446, 1]]), "sepia", { shade: "l", deep: 9 });
+    for (const [x, y, k] of [[34, 208, 60], [84, 226, 38]]) cherry(D, x, y, k, r);
+    for (let i = 0; i < 34; i++) D.shape("fallen", oval(r() * 990, 440 + r() * 62, 4, 2), "rose", { shade: "none", w: 0.7 });
+    for (const [x, y, k] of [[300, 474, 1], [430, 490, 1.2], [580, 468, 0.9], [720, 488, 1.2]]) D.shape("stones", oval(x, y, 38 * k, 8 * k), "stone", { shade: "b", deep: 3 });
+  }],
+  riverside: ["A Tree by a River", "bamboo", "willows", (D) => {
+    sky(D, "purple");
+    const r = chance(47);
+    D.shape("moon", oval(690, 132, 50), null, { shade: "l", deep: 10 });
+    for (let i = 0; i < 26; i++) D.shape("stars", oval(r() * 990, 20 + r() * 200, 1.8), null, { shade: "none", w: 0.7 });
+    D.shape("mist", curve([[560, 168, 1], [640, 156], [720, 164], [820, 158, 1], [760, 176], [660, 174]]), "stone", { shade: "none", w: 1 });
+    fuji(D, 380, 322, 230, 150);
+    hills(D, 326, [[150, 26], [380, 12], [650, 34], [880, 20]], "hills", "bottle", 5);
+    D.shape("river", curve([[-10, 330, 1], [1010, 330, 1], [1010, 424, 1], [700, 432], [300, 424], [-10, 430, 1]]), "blue", { shade: "none" });
+    for (let i = 0; i < 8; i++) D.shape("reflection", oval(690 + Math.sin(i * 2.1) * 8, 340 + i * 10, 30 - i * 2 + (i % 2) * 8, 2.4), null, { shade: "none", w: 0.6 });
+    for (let i = 0; i < 30; i++) { const x = r() * 960, y = 338 + r() * 82; D.line(curve([[x, y], [x + 14, y - 3], [x + 30, y]], false), 0.9, { ink: "#f7f0dd" }); }
+    D.shape("bank", curve([[-10, 510, 1], [-10, 420, 1], [220, 416], [480, 434], [760, 424], [1010, 418, 1], [1010, 510, 1]]), "green", { shade: "none" });
+    willow(D, 178, 452, 1.36, 8);
+    for (const x of [404, 424, 446, 846, 868, 890, 910]) { const h = 60 + r() * 50; D.line(curve([[x, 440], [x + 3, 440 - h * 0.6], [x + 8, 440 - h]], false), 1.8).shape("reeds", oval(x + 8, 436 - h, 3.6, 12), "umber", { shade: "none", w: 1 }); }
+    for (let i = 0; i < 24; i++) { const x = r() * 980, y = 452 + r() * 46; D.line(poly([[x, y], [x - 3, y - 9]], false), 1).line(poly([[x + 3, y], [x + 5, y - 10]], false), 1); }
+  }],
 };
 // The terrace, which is the same one in both cities.
 function terrace(D, r, old = false) {
