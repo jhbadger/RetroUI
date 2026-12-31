@@ -11,7 +11,7 @@ const ZOOMS = [1, 1.25, 1.5, 2, 2.5, 3, 4, 6];
 // Items that hold a whole run: which one?  `last` is the name of the one read last.
 async function choosePart(info, owner, nouns, last) {
   let picked = info.parts.find((p) => p.name === last) || null;
-  const list = List(info.parts.map((p) => ({ ...p, text: p.title })), { onselect: (p) => (picked = p), onopen: () => ok() });
+  const list = List(info.parts.map((p) => p.title), { onselect: (_, i) => (picked = info.parts[i]), onopen: () => ok() });
   list.classList.add("mag-parts");
   const body = h("div.col", Label(`“${info.title}” holds ${info.parts.length} ${nouns[1]}.  Which one?`, { className: "message" }), list);
   if (picked) setTimeout(() => list.select(info.parts.indexOf(picked)), 50); // (once it can scroll there)
@@ -31,6 +31,7 @@ export async function openReader(app, spec, item, seen, was) {
   const leave = h("button.mag-leave", { ariaLabel: "Leave the full screen", title: "Leave the full screen", onclick: () => document.exitFullscreen() }, "✕");
   stage.append(sheet, message);
   const smallScroller = Scroller(small, { unit: 80 }), room = h("div.mag-stage-room", stage, leave);
+  smallScroller.classList.add("mag-all");
   smallScroller.hidden = true;
   const count = Label("", { className: "label mag-count" }), slider = Slider({ min: 0, max: 1, value: 0, page: 10, onchange: (v) => {
     tell(v);
@@ -45,7 +46,7 @@ export async function openReader(app, spec, item, seen, was) {
   textBtn.hidden = true;
   const mi = (label, command, accel, rest) => ({ label, command, accel, disabled: !pages.length, ...rest });
   const nameNow = () => (part && info.parts.length > 1 ? core.partName(item.title, part.title) : item.partTitle ? core.partName(item.title, item.partTitle) : item.title);
-  const win = app.window({ title: nameNow(), width: 720, height: 600, minWidth: 240, minHeight: 240, menus: [
+  const win = app.window({ title: nameNow(), width: spec.direction ? 830 : 720, height: 600, minWidth: 240, minHeight: 240, menus: [
     ["File", () => [mi("Get the PDF", pdf, null, { disabled: !info }), mi("Read as Text", asText, null, { disabled: !textOf() }), { label: "Show Its Web Page", command: web }, "-", { label: "Close", command: () => win.close(), accel: "Cmd+W" }]],
     ["Go", () => [mi("Next Page", () => step(1)), mi("Previous Page", () => step(-1)), mi("First Page", () => go(0)), mi("Last Page", () => go(pages.length - 1)), "-", mi("Go to Page…", ask, "Cmd+G"),
       ...(info?.parts.length > 1 ? ["-", mi(`Next ${Item}`, () => toPart(beside(1)), null, { disabled: !beside(1) }), mi(`Previous ${Item}`, () => toPart(beside(-1)), null, { disabled: !beside(-1) }), mi(`Another ${Item}…`, another)] : [])]],

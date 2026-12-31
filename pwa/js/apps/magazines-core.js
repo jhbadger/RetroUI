@@ -10,9 +10,10 @@
 //   adult         a query for what is left out unless want.adult is true, or ""
 //   never         a query for what is always left out, or ""
 //   first         the earliest year that makes sense
-//   titleYears    true if a year in the title will do for an item without a date
+//   titleYears    true if a year in the title will do as well as a date
 //   isShelf(c)    whether a collection is a mere shelf, and not the series an item belongs to
 //   tidy(title)   the title as it is to be shown (optional)
+//   tidyPart(name)  the same for the parts of an item (optional)
 //   rightToLeft(info)  whether an item is read from right to left, where the Archive does not
 //                 say so (optional)
 export const SITE = "https://archive.org/";
@@ -90,7 +91,7 @@ export function question(want, stock = MAGAZINES) {
     if (want.from || want.to) {
       const dated = `date:[${want.from || first}-01-01 TO ${want.to || 2100}-12-31]`, years = [];
       if (stock.titleYears && want.from && want.to && want.to - want.from < 12) for (let y = +want.from; y <= +want.to; y++) years.push(y);
-      parts.push(years.length ? `(${dated} OR (title:(${years.join(" OR ")}) AND NOT date:[* TO *]))` : dated);
+      parts.push(years.length ? `(${dated} OR title:(${years.join(" OR ")}))` : dated);
     }
     // slips of the pen, such as the year 1066, would come first
     else if (/^date/.test(want.sort || "")) parts.push(`NOT date:[* TO ${first - 1}-12-31]`, `NOT date:[${new Date().getFullYear() + 1}-02-01 TO *]`);
@@ -178,6 +179,10 @@ export function describe(meta, stock = MAGAZINES) {
   // files in several folders: the folder says which run they are of
   const folder = (p) => p.name.split("/").slice(0, -1).at(-1) || "", folders = new Set(parts.map(folder));
   for (const p of parts) if (folders.size > 1 && folder(p)) p.title = `${folder(p).replace(/_/g, " ").trim()} / ${p.title}`;
+  if (stock.tidyPart) {
+    const names = parts.map((p) => stock.tidyPart(p.title)); // (two that would be called the same keep their own names)
+    parts.forEach((p, i) => names.filter((n) => n === names[i]).length === 1 && (p.title = names[i]));
+  }
   return { id: m.identifier, title: tidyTitle(m.title, stock), date: dateText(m.date || m.year), publisher: one(m.publisher) || one(m.creator), language: many(m.language).join(", "), description: many(m.description).join("\n\n"),
     subjects: many(m.subject).flatMap((s) => s.split(";")).map((s) => s.trim()).filter(Boolean), collections: many(m.collection), count: parseInt(m.imagecount) || 0, servers: [...new Set([meta.server, ...(meta.workable_servers || []), meta.d1, meta.d2].filter(Boolean))], dir: meta.dir, parts, dark: !!meta.is_dark || !m.identifier, locked: one(m["access-restricted-item"]) === "true" };
 }

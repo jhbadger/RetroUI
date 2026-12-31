@@ -31,7 +31,7 @@ export async function rack(app, spec) {
 
   // ---- the parts of the window
   const kinds = [...stock.categories, ...OWN], all = stock.categories[0];
-  const shelf = List(kinds.map((k) => ({ ...k, text: "\u2003".repeat(k.level || 0) + k.name })), { onselect: (k) => category(k.id) });
+  const shelf = List(kinds.map((k) => ({ ...k, text: "\u2003".repeat(k.level || 0) + k.name })), { onselect: (k) => category(k.id), render: (k) => (kinds[kinds.findIndex((x) => x.id === k.id) + 1]?.level > (k.level || 0) ? h("b", k.text) : k.text) });
   const shelfCombo = Combo(kinds.map((k) => "\u2003".repeat(k.level || 0) + k.name), 0, (i) => category(kinds[i].id));
   const words = Field("", { className: "field grow1", type: "search", placeholder: hint, ariaLabel: `Search the ${nouns[1]}`, onkeydown: onEnter(() => go({ words: words.value })) });
   const decade = Combo(DECADES.map((d) => d[0]), 0, (i) => {
@@ -92,7 +92,7 @@ export async function rack(app, spec) {
   }
   function category(id) {
     app.set({ category: id });
-    go({ category: id, magazine: null });
+    go({ category: id, magazine: null, words: words.value });
   }
   function toMagazine(id, title = "") {
     if (!id) return;
@@ -178,10 +178,10 @@ export async function rack(app, spec) {
   }
   function showOwn() {
     loading = false;
-    const w = want.words.trim().toLowerCase(), all = list(want.category).filter((x) => !w || `${x.title} ${x.partTitle || ""}`.toLowerCase().includes(w));
+    const plain = (s) => s.toLowerCase().normalize("NFKD").replace(/\p{M}/gu, ""), w = plain(core.plain(want.words)).replace(/"/g, "").split(" ").filter(Boolean), all = list(want.category).filter((x) => w.every((s) => plain(`${x.title} ${x.partTitle || ""}`).includes(s)));
     covers.show(all);
     found = all.length;
-    if (!all.length) blank(w ? "Nothing was found." : want.category === "recent" ? "Nothing has been read yet." : "No favourites yet.", w ? "" : want.category === "recent" ? `${Items} you open are kept here.` : `Choose ${/^[aeiou]/.test(nouns[0]) ? "an" : "a"} ${nouns[0]} and press ☆ Favourite.`);
+    if (!all.length) blank(w.length ? "Nothing was found." : want.category === "recent" ? "Nothing has been read yet." : "No favourites yet.", w.length ? "" : want.category === "recent" ? `${Items} you open are kept here.` : `Choose ${/^[aeiou]/.test(nouns[0]) ? "an" : "a"} ${nouns[0]} and press ☆ Favourite.`);
     count();
   }
   async function surprise() {

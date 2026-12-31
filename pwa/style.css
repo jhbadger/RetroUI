@@ -488,7 +488,7 @@ canvas.fr-dab { width: 24px; height: 24px; }
 .mag-cover { height: 138px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 4px; } .mag-cover img { max-width: 100%; max-height: 100%; min-width: 0; box-shadow: 1px 2px 4px #0006; }
 .mag-blank { width: 92px; height: 126px; padding: 8px 5px; overflow: hidden; overflow-wrap: anywhere; background: #fffdf2; color: #000; border: 1px solid #000; }
 .mag-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; } .mag-date { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mag-small { grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); } .mag-small .mag-cover { height: 118px; }
+.mag-all { flex: 1; } .mag-small { grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); } .mag-small .mag-cover { height: 118px; }
 .mag-stage-room { position: relative; flex: 1; min-height: 0; display: flex; background: #45454a; } .mag-stage-room[hidden], .mag-grid[hidden] { display: none; }
 .mag-stage { position: relative; flex: 1; min-width: 0; display: flex; overflow: hidden; touch-action: none; } .mag-stage.closer { overflow: auto; touch-action: pan-x pan-y; cursor: grab; }
 .mag-sheet { display: flex; margin: auto; padding: 8px; flex: none; } .mag-page { position: relative; flex: none; background: #f4f1e8; box-shadow: 0 2px 8px #0008; } .mag-page > img { display: block; width: 100%; height: 100%; }
@@ -497,7 +497,7 @@ canvas.fr-dab { width: 24px; height: 24px; }
 .mag-again { all: unset; position: absolute; inset: 0; display: grid; place-content: center; text-align: center; white-space: pre-line; color: #555; cursor: pointer; }
 .mag-leave { all: unset; display: none; position: absolute; top: 8px; right: 8px; width: 36px; height: 36px; text-align: center; line-height: 36px; border-radius: 18px; background: #0008; color: #fff; cursor: pointer; } .mag-stage-room:fullscreen > .mag-leave { display: block; }
 .mag-foot { padding: 5px 24px 5px 6px; flex: none; } .mag-foot > .slider { flex: 1; min-width: 60px; } .mag-count { min-width: 92px; text-align: right; }
-.mag-parts { flex: none; width: min(460px, 80vw); height: min(320px, 50vh); }
+.mag-parts { flex: none; width: min(640px, 80vw); height: min(320px, 50vh); }
 @container win (max-width: 700px) { .mag-main { grid-template-columns: 150px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; } .mag-side { grid-column: 1 / -1; flex-flow: row wrap; } .mag-side > .scroller { flex: 1 1 100%; height: 84px; } .mag-picture { display: none; } }
 @container win (max-width: 520px) { .mag-main { grid-template-columns: minmax(0, 1fr); } .mag-main > .list-box { display: none; } .mag-narrow { display: block; } .mag-narrow ~ .field { order: -2; flex: 1 1 60%; } .mag-narrow ~ .field + .button { order: -1; } .mag-grid { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); } }
 

@@ -94,6 +94,13 @@ it, visitors keep the old files.  (`serve.py` does this by itself.)
   An issue opens where you left it, and there is a list of favourites.  It needs a network, but
   not `serve.py`.  Magazines marked as being for adults are left out unless you ask, in its
   Options menu.  Those the Archive only lends out are left out too.
+* The Comic Shop has no Python twin.  It is Magazine Rack's window with other shelves: the
+  Internet Archive's comics, manga, graphic novels, light novels and novelizations, by category,
+  language, decade and year, or by words.  The Archive has not sorted these, so the smaller
+  categories go by the subjects people wrote, and much is only in the large ones.  A year in the
+  title does for a date, since most have none.  Manga opens from right to left (R turns it round),
+  an item with many volumes goes on from one to the next, and a novel given as an EPUB can be read
+  as text in the Reader.  What is marked as being for adults is left out unless you ask.
 * Radio Theatre has no Python twin.  It plays the old radio dramas and comedies that the Internet
   Archive keeps.  Its shelf of 270 series is sorted by kind, and narrowed by decade, year and
   country; Whole Archive searches everything else there.  A series opens as a list of its
@@ -210,6 +217,7 @@ Only run ones you trust.
     js/apps/                          the programs; from-python.js is the translator
     js/apps/rack*.js                  the window for browsing the Internet Archive, and the one for reading, that
                                         Magazine Rack and programs like it share
+    js/apps/comics*.js                the Comic Shop: its help, and what is on its shelves (comics-core.js)
     js/apps/magazines*.js             Magazine Rack: what is on its shelves, and what is asked of the Internet
                                         Archive (magazines-core.js, which knows nothing of the browser)
     js/apps/radio*.js                 Radio Theatre: its window, its player, what it asks the Internet Archive and
@@ -285,7 +293,7 @@ Only run ones you trust.
                                       port_smalltalk.py, check_smalltalk.mjs, smalltalk/,
                                       oberon.mjs, check_patterns.mjs, check_gbemu.mjs,
                                       check_addressbook.mjs, check_tracker.mjs, check_slides.mjs,
-                                      check_changeling.mjs, check_toytheatre.mjs, check_magazines.mjs, make_radio.mjs, check_radio.mjs, check_adventure.mjs and its stories/
+                                      check_changeling.mjs, check_toytheatre.mjs, check_magazines.mjs, check_comics.mjs, make_radio.mjs, check_radio.mjs, check_adventure.mjs and its stories/
     voice/                            Kalokairi's recordings, if you make them; not in git
     neogenera/                        NeoGenera's system, once it is made; not in git
 
@@ -320,6 +328,7 @@ exports cards.
 
 `node pwa/tools/check_magazines.mjs` checks what Magazine Rack asks the Internet Archive and how it
 reads the answers, in a second; with `--live` it also asks the Archive what each category holds.
+`node pwa/tools/check_comics.mjs` does the same for the Comic Shop.
 
 `node pwa/tools/check_radio.mjs` does the same for Radio Theatre, and checks its shelf.  To put a
 series on the shelf, add a line to the list in `tools/make_radio.mjs` and run it with `--keep`: it
