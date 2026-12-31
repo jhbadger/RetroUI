@@ -111,6 +111,9 @@ export function searchAddress(want, page = 1, stock = MAGAZINES) {
 export const one = (v) => String((Array.isArray(v) ? v[0] : v) ?? "").replace(/\s+/g, " ").trim();
 export const many = (v) => (Array.isArray(v) ? v : v === undefined || v === null ? [] : [v]).map(String);
 export const coverOf = (id) => SITE + "services/img/" + encodeURIComponent(id);
+// It gives a picture of a temple for an item without one of its own.  All that tells it from a
+// cover is its size.
+export const isTemple = (im) => im.naturalWidth === 320 && im.naturalHeight === 220;
 export const pageOf = (id) => SITE + "details/" + encodeURIComponent(id);
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -160,7 +163,10 @@ const SHELVES = /^(magazine_rack|magazine_packs|.*(misc|inbox).*|.+magazines|.+_
 export const isShelf = (c) => SHELVES.test(c);
 export const magazinesOf = (collections, stock = MAGAZINES) => collections.filter((c) => !stock.isShelf(c));
 
-export const MAGAZINES = { categories: CATEGORIES, base: "", adult: ADULT, never: "", first: 1650, titleYears: false, isShelf }; // (there were no magazines before 1650)
+// What can be read here: pages made into pictures, or a PDF to be drawn.  (There are also items that
+// are only a ZIP file, say, and those would be a cover that can't be opened.)
+export const READABLE = "format:(processed OR pdf)";
+export const MAGAZINES = { categories: CATEGORIES, base: READABLE, adult: ADULT, never: "", first: 1650, titleYears: false, isShelf }; // (there were no magazines before 1650)
 
 const PICTURES = /_(jp2|tif|jpg)\.(zip|tar)$/i;
 // What the Archive says of one item.  `parts` are the issues in it: most have one, but some
@@ -174,6 +180,12 @@ export function describe(meta, stock = MAGAZINES) {
     // (an EPUB somebody sent in is the book itself; the Archive's own are guessed from the pictures)
     const text = files.find((x) => x.name === name + ".epub" && x.source === "original");
     parts.push({ name, title: name.split("/").at(-1).replace(/_/g, " ").trim(), pdf: pdf?.name || null, size: +pdf?.size || 0, text: text?.name || null });
+  }
+  // PDFs that the Archive has not made pictures of: the reader draws their pages itself
+  for (const f of files) if (/\.pdf$/i.test(f.name) && f.source === "original" && String(f.private) !== "true") {
+    const name = f.name.replace(/\.pdf$/i, "");
+    if (parts.some((p) => p.name === name || p.pdf === f.name)) continue;
+    parts.push({ name, title: name.split("/").at(-1).replace(/_/g, " ").replace(/\s+/g, " ").trim(), pdf: f.name, size: +f.size || 0, text: files.find((x) => x.name === name + ".epub" && x.source === "original")?.name || null, drawn: true });
   }
   parts.sort((a, b) => a.name.localeCompare(b.name, "en", { numeric: true, sensitivity: "base" }));
   // files in several folders: the folder says which run they are of
@@ -195,6 +207,7 @@ export function pagesFrom(answer) {
   const o = answer?.data?.brOptions, all = (o?.data || []).flat();
   return { pages: all.filter((p) => p.uri).map((p) => ({ w: +p.width || 1000, h: +p.height || 1400, uri: p.uri })), rtl: o?.pageProgression === "rl" };
 }
+export class NoPictures extends Trouble {}
 export async function pages(info, part = info.parts[0], signal) {
   let wrong = null;
   // everything is kept on two servers, and now and then one is resting
@@ -208,7 +221,7 @@ export async function pages(info, part = info.parts[0], signal) {
     if (e.status === 400 || e.status === 404) break; // (it has no pictures of the pages)
     wrong ??= e;
   }
-  throw wrong || new Trouble("The Internet Archive has no pictures of these pages.  Its web page may have a file to download.");
+  throw wrong || new NoPictures("The Internet Archive has no pictures of these pages.  Its web page may have a file to download.");
 }
 // The address of a page that is to be `width` real pixels wide: the server halves the
 // picture as often as it is told to.
@@ -230,6 +243,7 @@ export function spreads(pages, two, shift = false) {
 }
 
 // The address of a file that lets itself be fetched by other web pages.
+// (It sends the whole of it, and not a part when asked for one.)
 export const fileOf = (id, name) => `${SITE}cors/${encodeURIComponent(id)}/${name.split("/").map(encodeURIComponent).join("/")}`;
 
 // What to call one part of an item on its own: "v01" says too little.
@@ -237,6 +251,35 @@ export function partName(title, part) {
   const word = (s) => s.toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}]+/gu, "");
   const first = title.split(/\s+/).find((w) => word(w).length > 3) || title;
   return word(part).includes(word(first)) ? part : `${title}: ${part}`;
+}
+
+// "19 MB", or "" for what is too small to matter.
+export const megabytes = (n) => (n >= 1e6 ? `${Math.round(n / 1e6).toLocaleString()} MB` : "");
+// Fetch a whole file, telling told(so far, of) as it comes.
+export async function fetchFile(id, name, size, told, signal) {
+  const lost = () => new Trouble("The Internet Archive did not send the book.  Try again in a little while.");
+  try {
+    const r = await fetch(fileOf(id, name), { signal });
+    if (!r.ok) throw lost();
+    const got = [], of = +r.headers.get("content-length") || size;
+    let n = 0;
+    for (const reader = r.body.getReader(); ;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      got.push(value);
+      told((n += value.length), of);
+    }
+    const all = new Uint8Array(n);
+    n = 0;
+    for (const x of got) {
+      all.set(x, n);
+      n += x.length;
+    }
+    return all;
+  } catch (e) {
+    if (signal?.aborted) throw signal.reason;
+    throw e instanceof Trouble ? e : lost();
+  }
 }
 
 // A list that is remembered: the newest first, each once.

@@ -41,6 +41,8 @@ A book opens at the page where you left it, so the rules can wait while you play
 
 Some items at the Archive are a whole box or a whole line of books in one: choose the book from the list that comes up.
 
+Of some books the Archive has only a PDF, and no picture of the cover.  Such a PDF is fetched whole and its pages are drawn here, so it takes longer to open, each time.  In a list of books its size stands beside it.
+
 The books stay at the Internet Archive, and belong to whoever published them.  Nothing you read is kept on this disk except where you were.`;
 
 export default (app) => rack(app, {

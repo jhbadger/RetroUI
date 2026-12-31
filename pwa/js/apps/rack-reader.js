@@ -3,15 +3,17 @@
 import { Button, Label, List, Scroller, Separator, Slider, clamp, h, spring } from "../ui.js";
 import { alert, askString, confirm, dialog } from "../dialogs.js";
 import { launch } from "../app.js";
+import { pdfBook } from "../pdf.js";
 import * as fs from "../fs.js";
 import * as core from "./magazines-core.js";
 
+const LARGE = 60e6; // bytes that are not fetched without asking
 const ZOOMS = [1, 1.25, 1.5, 2, 2.5, 3, 4, 6];
 
 // Items that hold a whole run: which one?  `last` is the name of the one read last.
 async function choosePart(info, owner, nouns, last) {
   let picked = info.parts.find((p) => p.name === last) || null;
-  const list = List(info.parts.map((p) => p.title), { onselect: (_, i) => (picked = info.parts[i]), onopen: () => ok() });
+  const list = List(info.parts.map((p) => p.title + (p.drawn && core.megabytes(p.size) ? `  (${core.megabytes(p.size)})` : "")), { onselect: (_, i) => (picked = info.parts[i]), onopen: () => ok() });
   list.classList.add("mag-parts");
   const body = h("div.col", Label(`“${info.title}” holds ${info.parts.length} ${nouns[1]}.  Which one?`, { className: "message" }), list);
   if (picked) setTimeout(() => list.select(info.parts.indexOf(picked)), 50); // (once it can scroll there)
@@ -25,7 +27,7 @@ async function choosePart(info, owner, nouns, last) {
 // without a part the one read last.
 export async function openReader(app, spec, item, seen, was) {
   const { stock, item: nouns } = spec, Item = nouns[0][0].toUpperCase() + nouns[0].slice(1);
-  let shift = false, info = null, part = null, pages = [], rtl = false, groups = [], at = 0, two = app.get("two", "auto"), zoom = 1, showing = false, going = new AbortController(), noted = 0, turn = 0;
+  let shift = false, info = null, part = null, pages = [], rtl = false, groups = [], at = 0, two = app.get("two", "auto"), zoom = 1, showing = false, going = new AbortController(), noted = 0, turn = 0, book = null, seeing = null, pdfGoing = null;
   const b = (text, fn, tip) => Button(text, fn, { minWidth: 32, tip });
   const stage = h("div.mag-stage", { tabIndex: 0 }), sheet = h("div.mag-sheet"), message = h("div.mag-message", "Fetching the pages…"), small = h("div.mag-grid.mag-small", { hidden: true });
   const leave = h("button.mag-leave", { ariaLabel: "Leave the full screen", title: "Leave the full screen", onclick: () => document.exitFullscreen() }, "✕");
@@ -71,7 +73,7 @@ export async function openReader(app, spec, item, seen, was) {
   // One page as an element of the right size, with its picture on the way.  `old` is the one
   // there now, whose picture stays until a sharper one has come.
   function paper(i, w, ht, old) {
-    const el = old || h("div.mag-page"), src = core.picture(pages[i], w * (window.devicePixelRatio || 1));
+    const el = old || h("div.mag-page"), dots = w * (window.devicePixelRatio || 1), src = pages[i].draw ? `${i}@${Math.ceil(dots / 100)}` : core.picture(pages[i], dots);
     Object.assign(el.style, { width: w + "px", height: ht + "px" });
     el.page = i;
     if (el.src === src) return el;
@@ -93,7 +95,8 @@ export async function openReader(app, spec, item, seen, was) {
         draw();
       } }, "This page did not come.\nTry again"));
     };
-    im.src = src;
+    if (pages[i].draw) pages[i].draw(dots).then((made) => (im.src = made), () => im.onerror());
+    else im.src = src;
     return el;
   }
   function fit(g) {
@@ -116,9 +119,13 @@ export async function openReader(app, spec, item, seen, was) {
     if (slider.value !== at) slider.value = at;
     // the next pages are fetched early, the ones before after them
     if (zoom === 1) for (const n of [group() + 1, group() - 1]) for (const i of groups[n] || []) {
-      const f = fit(groups[n]), im = new Image();
+      const f = fit(groups[n]), im = new Image(), dots = ((pages[i].w * f.tall * f.k) / pages[i].h) * (window.devicePixelRatio || 1);
+      if (pages[i].draw) {
+        pages[i].draw(dots, false).catch(() => {});
+        continue;
+      }
       im.referrerPolicy = "no-referrer";
-      im.src = core.picture(pages[i], ((pages[i].w * f.tall * f.k) / pages[i].h) * (window.devicePixelRatio || 1));
+      im.src = core.picture(pages[i], dots);
     }
   }
   function setZoom(z, x = space()[0] / 2, y = space()[1] / 2) {
@@ -180,6 +187,7 @@ export async function openReader(app, spec, item, seen, was) {
     [pages, groups, at, zoom, shift] = [[], [], 0, 1, false];
     sheet.replaceChildren();
     small.replaceChildren();
+    shut();
     fetchIt();
   }
   async function another() {
@@ -218,7 +226,17 @@ export async function openReader(app, spec, item, seen, was) {
       return draw();
     }
     if (!small.children.length) small.append(...pages.map((p, i) => h("div.mag-item", { onclick: () => go(i) },
-      h("div.mag-cover", h("img", { alt: "", loading: "lazy", decoding: "async", referrerPolicy: "no-referrer", src: core.picture(p, 110 * (window.devicePixelRatio || 1)) })), h("div.mag-date", String(i + 1)))));
+      h("div.mag-cover", h("img", { alt: "", loading: "lazy", decoding: "async", referrerPolicy: "no-referrer", ...(!p.draw && { src: core.picture(p, 110 * (window.devicePixelRatio || 1)) }) })), h("div.mag-date", String(i + 1)))));
+    if (book && !seeing) {
+      // (pages of a PDF are drawn when they come into view)
+      seeing = new IntersectionObserver((all) => all.forEach((x) => {
+        if (!x.isIntersecting) return;
+        seeing.unobserve(x.target);
+        const im = x.target.querySelector("img");
+        pages[[...small.children].indexOf(x.target)]?.draw(110 * (window.devicePixelRatio || 1)).then((src) => (im.src = src), () => {});
+      }), { root: small, rootMargin: "100px" });
+      for (const c of small.children) seeing.observe(c);
+    }
     [...small.children].forEach((c, i) => c.classList.toggle("on", !!groups[group()]?.includes(i)));
     small.children[at]?.scrollIntoView({ block: "center" });
   }
@@ -354,6 +372,12 @@ export async function openReader(app, spec, item, seen, was) {
     }
   }
 
+  function shut() {
+    pdfGoing?.abort();
+    seeing?.disconnect();
+    book?.close();
+    book = seeing = null;
+  }
   const sizes = new ResizeObserver(() => draw());
   sizes.observe(stage);
   win.ondestroy = () => {
@@ -361,11 +385,38 @@ export async function openReader(app, spec, item, seen, was) {
     turn++;
     clearTimeout(slid);
     sizes.disconnect();
+    shut();
     going.abort();
     if (document.fullscreenElement === room) document.exitFullscreen().catch(() => {});
   };
 
   // ---- fetching it
+  // The pages as the Archive's pictures, or else drawn here from the PDF.
+  async function getPages(now) {
+    const p = part || info.parts[0];
+    if (!p?.drawn) try {
+      return await core.pages(info, p, going.signal);
+    } catch (e) {
+      if (!(e instanceof core.NoPictures) || !p?.pdf) throw e;
+    }
+    const mb = core.megabytes(p.size);
+    if (p.size > LARGE) await new Promise((yes) => message.replaceChildren(h("div", `The Internet Archive has only a PDF of this one, of ${mb}, and all of it has to be fetched.`), h("div.row", Button("Fetch It", yes), Button("Web Page", web))));
+    if (win.closed || now !== turn) return null;
+    const say = (t) => !win.closed && now === turn && (message.textContent = t);
+    say(`Fetching the PDF${mb && `, ${mb}`}…`);
+    pdfGoing = new AbortController();
+    const data = await core.fetchFile(info.id, p.pdf, p.size, (n, of) => say(`Fetching the PDF${mb && `, ${mb}`}…  ${of ? Math.min(100, Math.floor((n / of) * 100)) + "%" : core.megabytes(n)}`), pdfGoing.signal);
+    say("Opening the PDF…");
+    const made = await pdfBook(data).catch((e) => {
+      throw new core.Trouble(`${e.message}  Its web page may have other files.`);
+    });
+    if (win.closed || now !== turn) {
+      made.close();
+      return null;
+    }
+    book = made;
+    return { pages: made.pages, rtl: false };
+  }
   async function fetchIt() {
     const now = ++turn;
     message.hidden = false;
@@ -382,8 +433,8 @@ export async function openReader(app, spec, item, seen, was) {
       }
       win.title = nameNow();
       textBtn.hidden = !textOf();
-      const got = await core.pages(info, part || undefined, going.signal);
-      if (win.closed || now !== turn) return;
+      const got = await getPages(now);
+      if (!got || win.closed || now !== turn) return;
       pages = got.pages;
       guess = got.rtl || !!stock.rightToLeft?.(info);
       rtl = app.get("turned", {})[item.id] ?? guess;

@@ -46,6 +46,7 @@ export async function rack(app, spec) {
   const cover = (it) => {
     const im = h("img", { alt: "", loading: "lazy", decoding: "async", referrerPolicy: "no-referrer", src: core.coverOf(it.id), draggable: false });
     im.onerror = () => im.replaceWith(h("div.mag-blank", it.title));
+    im.onload = () => core.isTemple(im) && im.onerror();
     return [im, nameOf(it), it.date];
   };
   const covers = Covers({ name: capital(titles ? series[1] : nouns[1]), cover, onpick: (it) => pick(it), onopen: (it) => open(it), onend: () => more && !loading && load(true) });
@@ -224,7 +225,7 @@ export async function rack(app, spec) {
     buttons();
     if (!x) return;
     const im = h("img", { alt: "", referrerPolicy: "no-referrer", src: core.coverOf(x.id) });
-    im.onload = () => now === looking && picture.replaceChildren(im);
+    im.onload = () => now === looking && !core.isTemple(im) && picture.replaceChildren(im);
     stopLook = new AbortController();
     try {
       const d = await core.details(x.id, stopLook.signal, stock);

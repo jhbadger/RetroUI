@@ -35,6 +35,8 @@ An issue opens at the page where you left it.  Recently Read, at the bottom of t
 
 Some items at the Archive are a whole run of a magazine in one: choose the issue from the list that comes up.
 
+Of some issues the Archive has only a PDF, and no picture of the cover.  Such a PDF is fetched whole and its pages are drawn here, so it takes longer to open.
+
 The magazines stay at the Internet Archive, and belong to whoever published them.  Nothing you read is kept on this disk except where you were.`;
 
 export default (app) => rack(app, {

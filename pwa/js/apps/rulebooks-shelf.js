@@ -5,6 +5,8 @@
 // The Archive takes no question longer than 2046 letters, and what somebody types, the language
 // and the years go in it too: a category and what is left out must stay well under that
 // (tools/check_rulebooks.mjs looks).
+import { READABLE } from "./magazines-core.js";
+
 export const LONGEST = 2046;
 const words = (list) => `(${list.split("|").map((s) => (/[^\p{L}\p{N}]/u.test(s) ? `"${s}"` : s)).join(" OR ")})`;
 const title = (list) => `title:${words(list)}`;
@@ -24,8 +26,8 @@ const DND = "dungeons dragons|dungeons and dragons|d d 5e|d d 3 5";
 const PLAY = [
   ["dnd", "Dungeons & Dragons", all(title(DND + "|forgotten realms|ravenloft|dark sun|spelljammer|planescape|greyhawk|mystara"), subject(DND + "|dnd|tsr"), games("d d|ad d|tsr|monster manual|player's handbook|faerun|dragonlance|eberron|birthright"))],
   ["pathfinder", "Pathfinder & d20", all(title("pathfinder adventure path|pathfinder module|pathfinder core|starfinder core|dungeon crawl classics"), games("pathfinder|starfinder|d20|osr|osric|labyrinth lord|swords wizardry|castles crusades|old school essentials|shadowdark"))],
-  ["fantasy", "Other Fantasy", all("collection:drakar_och_demoner", title("runequest|rolemaster|merp|middle earth role playing|warhammer fantasy roleplay|harnmaster|das schwarze auge|earthdawn|7th sea|numenera"), games("rune quest|glorantha|tunnels trolls|middle earth|harn|stormbringer|pendragon|ars magica|talislanta|palladium|exalted|five rings|one ring|dungeon world|dark eye|midgard|tormenta|chivalry sorcery|conan|jorune|dragonbane|symbaroum|burning wheel|dragonquest"))],
-  ["space", "Science Fiction", all(title("shadowrun|cyberpunk 2020|star frontiers|heavy gear|dark heresy|west end games"), games("traveller|star wars|star trek|gamma world|metamorphosis alpha|paranoia|cyberpunk|eclipse phase|fading suns|rifts|robotech|alternity|space opera|stars without number|mutant|twilight 2000|morrow project|fallout|alien|lancer|dune|doctor who|2300 ad|torg|mekton|transhuman space|babylon 5|judge dredd|rogue trader|deathwatch"))],
+  ["fantasy", "Other Fantasy", all("collection:drakar_och_demoner", title("runequest|rolemaster|merp|middle earth role playing|warhammer fantasy roleplay|harnmaster|das schwarze auge|earthdawn|7th sea|numenera"), games("rune quest|glorantha|tunnels trolls|middle earth|harn|stormbringer|pendragon|ars magica|talislanta|palladium|exalted|five rings|one ring|dungeon world|dark eye|midgard|tormenta|conan|jorune|dragonbane|symbaroum|burning wheel|dragonquest"))],
+  ["space", "Science Fiction", all(title("shadowrun|cyberpunk 2020|star frontiers|heavy gear|dark heresy|west end games"), games("traveller|star wars|star trek|gamma world|metamorphosis alpha|paranoia|cyberpunk|eclipse phase|fading suns|rifts|robotech|alternity|stars without number|mutant|twilight 2000|morrow project|fallout|alien|lancer|dune|doctor who|2300 ad|torg|mekton|transhuman space|babylon 5|judge dredd|rogue trader|deathwatch"))],
   ["horror", "Horror", all(title("call of cthulhu rpg|vampire the masquerade|werewolf the apocalypse|mage the ascension|world of darkness|delta green|trail of cthulhu|deadlands"), subject("call of cthulhu|world of darkness"), games("cthulhu|vampire|werewolf|mage|wraith|changeling|hunter|chill|kult|beyond the supernatural|nephilim|in nomine|unknown armies|ordem paranormal|ghostbusters|vaesen|mothership|mörk borg|horror"))],
   ["universal", "GURPS & Any World", all(title("gurps|savage worlds"), subject("gurps|savage worlds"), games("hero system|basic roleplaying|fate core|fate accelerated|fudge|cortex|genesys|d6 system|cypher system|besm|big eyes small mouth|microlite|risus|fate system"))],
   ["other", "Heroes & Westerns", all(title("mutants masterminds|marvel multiverse|marvel super heroes rpg"), games("marvel|dc heroes|mutants and masterminds|villains and vigilantes|heroes unlimited|ninja turtles|superhero|superheroes|super heroes|aberrant|james bond|top secret|spycraft|boot hill|gangbusters|indiana jones|feng shui|toon|bunnies burrows|wild west|aces eights|pirates|flashing blades|fiasco|castle falkenstein|space 1889|victorian"))],
@@ -69,6 +71,6 @@ export const tidy = (name) => {
   return s || name;
 };
 
-export const RULEBOOKS = { categories: CATEGORIES, base: "", adult: ADULT, never: NEVER, first: 1780, titleYears: true, isShelf: (c) => !SERIES.has(c), tidy };
+export const RULEBOOKS = { categories: CATEGORIES, base: READABLE, adult: ADULT, never: NEVER, first: 1780, titleYears: true, isShelf: (c) => !SERIES.has(c), tidy };
 const TONGUES = ["Any language", "English", "French", "Swedish", "Spanish", "Portuguese", "German", "Japanese", "Italian", "Russian", "Hungarian", "Polish", "Dutch"], MORE = [["Swedish", "swe OR Swedish OR sv"], ["Hungarian", "hun OR Hungarian OR hu"]];
 export const languages = (known) => TONGUES.map((t) => [...known, ...MORE].find((l) => l[0] === t)).filter(Boolean);

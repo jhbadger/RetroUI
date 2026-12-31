@@ -101,6 +101,9 @@ it, visitors keep the old files.  (`serve.py` does this by itself.)
   title does for a date, since most have none.  Manga opens from right to left (R turns it round),
   an item with many volumes goes on from one to the next, and a novel given as an EPUB can be read
   as text in the Reader.  What is marked as being for adults is left out unless you ask.
+  Of some items at the Archive there is only a PDF, without pictures of its pages or its cover.  In
+  all the programs with this window such a PDF is fetched whole and drawn by PDF.js, and items with
+  nothing to read in them are left out.
 * Rulebook Shelf has no Python twin.  It is Magazine Rack's window with the Internet Archive's
   role-playing games, wargames and their supplements in it, by kind of game.  The Archive has
   hardly sorted these, so its categories are lists of games to look for (`js/apps/rulebooks-shelf.js`).

@@ -28,6 +28,66 @@ function empty(canvas) {
   return marks < 12;
 }
 
+// A whole PDF as pages like those of rack-reader.js: { pages: [{ w, h, draw(width, soon) }], close }.
+// draw gives the address of a picture, at least `width` pixels wide if that isn't too much to ask;
+// what is not wanted soon waits until the rest is done.  They are drawn one at a time.
+const WIDTHS = [160, 320, 640, 960, 1280, 1800, 2600, 3600], MOST = 14e6; // (dots in a canvas: tablets have a limit)
+export async function pdfBook(bytes) {
+  const task = (await pdfjs()).getDocument({ data: bytes, isEvalSupported: false }), kept = new Map(), queue = [];
+  let doc, busy = false, closed = false;
+  const pages = [];
+  try {
+    doc = await task.promise;
+    for (let n = 1; n <= doc.numPages; n += 20) pages.push(...await Promise.all(Array.from({ length: Math.min(20, doc.numPages - n + 1) }, async (_, i) => {
+      const v = (await doc.getPage(n + i)).getViewport({ scale: 1 });
+      return { w: v.width, h: v.height, draw: (width, soon = true) => picture(n + i, v.width, v.height, width, soon) };
+    })));
+  } catch (e) {
+    task.destroy();
+    throw e.name === "PasswordException" ? new Error("It is locked with a password.") : new Error("This PDF can't be read.");
+  }
+  function picture(n, w, h, width, soon) {
+    const wide = Math.min(WIDTHS.find((x) => x >= width * 0.9) || WIDTHS.at(-1), Math.floor(Math.sqrt((MOST * w) / h))), key = `${n}@${wide}`;
+    let it = kept.get(key);
+    if (it) {
+      kept.delete(key); // (to be the newest again)
+      if (soon && !it.soon && queue.includes(it)) queue.push(...queue.splice(queue.indexOf(it), 1));
+    } else {
+      it = { n, size: wide * Math.max(1, h / w), soon };
+      it.promise = new Promise((yes, no) => Object.assign(it, { yes, no }));
+      it.promise.catch(() => kept.delete(key));
+      soon ? queue.push(it) : queue.unshift(it);
+    }
+    kept.set(key, it);
+    for (const [k, old] of kept) {
+      if (kept.size <= 30) break;
+      if (!old.url) continue;
+      URL.revokeObjectURL(old.url);
+      kept.delete(k);
+    }
+    work();
+    return it.promise;
+  }
+  async function work() {
+    if (busy) return;
+    busy = true;
+    for (let it; !closed && (it = queue.pop()); ) try {
+      const canvas = await draw(doc, it.n, it.size), blob = await new Promise((r) => canvas.toBlob(r, "image/jpeg", 0.9));
+      canvas.width = canvas.height = 0; // (gives its memory back at once)
+      if (!blob) throw new Error("There is too little memory for this page.");
+      it.yes(it.url = URL.createObjectURL(blob));
+    } catch (e) {
+      it.no(e);
+    }
+    busy = false;
+  }
+  return { pages, close() {
+    closed = true;
+    for (const it of kept.values()) it.url && URL.revokeObjectURL(it.url);
+    task.destroy();
+  } };
+}
+
 // One page as a picture: page `n`, or with no `n` one picked at random, passing
 // over blank pages and the page `not`.  Gives {canvas, page, pages}.
 export async function pdfPage(bytes, { n = null, not = null, size = 2000 } = {}) {
