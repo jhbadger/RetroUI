@@ -1,11 +1,25 @@
-// Magazine Rack's dealings with the Internet Archive: what to ask it, and what to make of
-// its answers.  This knows nothing of the browser but `fetch`, so tools/check_magazines.mjs
-// can run it.
+// Dealings with the Internet Archive's scanned pages: what to ask it, and what to make of its
+// answers.  Magazine Rack and the programs like it (rack.js) share this.  It knows nothing of
+// the browser but `fetch`, so tools/check_magazines.mjs can run it.
+//
+// What a program has on its shelves is its *stock*, an object with
+//   categories    [{ id, name, collections: [...] | query: "...", titles, level }]:  collections of
+//                 the Archive's, or any query of its search;  titles: true for a category of
+//                 whole series instead of single items;  level: 1 to stand under the one before
+//   base          a query everything has to meet, or ""
+//   adult         a query for what is left out unless want.adult is true, or ""
+//   never         a query for what is always left out, or ""
+//   first         the earliest year that makes sense
+//   titleYears    true if a year in the title will do for an item without a date
+//   isShelf(c)    whether a collection is a mere shelf, and not the series an item belongs to
+//   tidy(title)   the title as it is to be shown (optional)
+//   rightToLeft(info)  whether an item is read from right to left, where the Archive does not
+//                 say so (optional)
 export const SITE = "https://archive.org/";
 export const PAGE = 60; // covers asked for at a time
 
-const any = (words) => `(${words.map((s) => (/[^\w-]/.test(s) ? `"${s}"` : s)).join(" OR ")})`;
-const about = (...subjects) => `subject:${any(subjects)}`;
+export const any = (words) => `(${words.map((s) => (/[^\w-]/.test(s) ? `"${s}"` : s)).join(" OR ")})`;
+export const about = (...subjects) => `subject:${any(subjects)}`;
 // The categories are shelves of the Archive's own: collections that hold magazines, which are
 // collections in their turn.  An issue is in all those above it.
 const shelf = (id, name, ...collections) => ({ id, name, collections });
@@ -41,9 +55,8 @@ export const CATEGORIES = [
   shelf("transport", "Cars, Planes & Trains", "transportationmagazines"),
   shelf("young", "For the Young", "kidmagazines"),
 ];
-const LEWD = ["porn", "pornography", "pornographic", "erotica", "erotic", "nude", "nudes", "nudity", "xxx", "hentai", "playboy", "penthouse", "hustler", "barely legal", "undressed", "sex"];
+export const LEWD = ["porn", "pornography", "pornographic", "erotica", "erotic", "nude", "nudes", "nudity", "xxx", "hentai", "playboy", "penthouse", "hustler", "barely legal", "undressed", "sex"];
 const ADULT = `(${about(...LEWD, "adult magazine", "adult magazines", "men's magazine", "men's magazines", "lad mag")} OR title:${any(LEWD)} OR collection:(adultgamemagazines OR adultgamemagazinesmisc) OR identifier:(adultgamemagazines OR adultgamemagazinesmisc))`;
-const FIRST = 1650; // before this there were no magazines
 export const LANGUAGES = [["Any language", ""], ["English", "eng OR English OR en"], ["French", "fre OR fra OR French OR fr"], ["German", "ger OR deu OR German OR de"], ["Spanish", "spa OR Spanish OR es"], ["Italian", "ita OR Italian OR it"], ["Portuguese", "por OR Portuguese OR pt"], ["Dutch", "dut OR nld OR Dutch OR nl"], ["Polish", "pol OR Polish OR pl"], ["Russian", "rus OR Russian OR ru"], ["Japanese", "jpn OR Japanese OR ja"], ["Greek", "gre OR ell OR Greek OR el"]];
 export const SORTS = [["Most Read", "downloads desc"], ["Oldest First", "date asc"], ["Newest First", "date desc"], ["By Title", "titleSorter asc"], ["Lately Added", "addeddate desc"]];
 
@@ -64,22 +77,31 @@ export function plain(words) {
 //   from, to   years, or null;  magazine  the collection its issues are in
 //   titles     look for magazines instead of issues
 //   adult      true to have those for adults too
-export function question(want) {
-  const kind = CATEGORIES.find((c) => c.id === want.category) || CATEGORIES[0], words = plain(want.words || "");
-  const parts = [`mediatype:${want.titles ? "collection" : "texts"}`, `collection:${want.magazine || any(kind.collections)}`];
-  if (!want.titles) parts.push("NOT access-restricted-item:true");
+export function question(want, stock = MAGAZINES) {
+  const kind = stock.categories.find((c) => c.id === want.category) || stock.categories[0], words = plain(want.words || ""), first = stock.first;
+  const titles = titlesIn(want, stock), whole = want.magazine || kind.collections;
+  const parts = [`mediatype:${titles ? "collection" : "texts"}`, want.magazine ? `collection:${want.magazine}` : whole ? `collection:${any(whole)}` : `(${kind.query})`];
+  if (!titles) parts.push("NOT access-restricted-item:true");
+  if (!titles && stock.base) parts.push(`(${stock.base})`);
+  if (stock.never) parts.push(`NOT (${stock.never})`);
   if (words) parts.push(`(title:(${words})^10 OR (${words}))`);
-  if (!want.adult) parts.push(`NOT ${ADULT}`);
-  if (!want.titles) {
-    if (want.from || want.to) parts.push(`date:[${want.from || FIRST}-01-01 TO ${want.to || 2100}-12-31]`);
+  if (!want.adult && stock.adult) parts.push(`NOT ${stock.adult}`);
+  if (!titles) {
+    if (want.from || want.to) {
+      const dated = `date:[${want.from || first}-01-01 TO ${want.to || 2100}-12-31]`, years = [];
+      if (stock.titleYears && want.from && want.to && want.to - want.from < 12) for (let y = +want.from; y <= +want.to; y++) years.push(y);
+      parts.push(years.length ? `(${dated} OR (title:(${years.join(" OR ")}) AND NOT date:[* TO *]))` : dated);
+    }
     // slips of the pen, such as the year 1066, would come first
-    else if (/^date/.test(want.sort || "")) parts.push(`NOT date:[* TO ${FIRST - 1}-12-31]`, `NOT date:[${new Date().getFullYear() + 1}-02-01 TO *]`);
+    else if (/^date/.test(want.sort || "")) parts.push(`NOT date:[* TO ${first - 1}-12-31]`, `NOT date:[${new Date().getFullYear() + 1}-02-01 TO *]`);
   }
-  if (!want.titles && want.language) parts.push(`language:(${want.language})`);
+  if (!titles && want.language) parts.push(`language:(${want.language})`);
   return parts.join(" AND ");
 }
-export function searchAddress(want, page = 1) {
-  const p = new URLSearchParams([["q", question(want)], ...["identifier", "title", "date", "year", "creator", "collection", "downloads"].map((f) => ["fl[]", f]), ["rows", PAGE], ["page", page], ["output", "json"]]);
+// Whether it is whole series that are asked for: by the switch, or by the category.
+export const titlesIn = (want, stock = MAGAZINES) => !want.magazine && !!(want.titles || stock.categories.find((c) => c.id === want.category)?.titles);
+export function searchAddress(want, page = 1, stock = MAGAZINES) {
+  const p = new URLSearchParams([["q", question(want, stock)], ...["identifier", "title", "date", "year", "creator", "collection", "downloads"].map((f) => ["fl[]", f]), ["rows", PAGE], ["page", page], ["output", "json"]]);
   // no order asked for, and words to look for: the best match first
   const sort = want.sort || (want.words?.trim() ? "" : want.magazine ? "date asc" : "downloads desc");
   if (sort) p.append("sort[]", sort);
@@ -99,7 +121,9 @@ export function dateText(date) {
   if (!m || m === "00" || !MONTHS[m - 1] || (m === "01" && (d ?? "01") === "01")) return y;
   return (d && d !== "01" && d !== "00" ? +d + " " : "") + `${MONTHS[m - 1]} ${y}`;
 }
-const issue = (d, titles) => ({ id: d.identifier, title: one(d.title) || d.identifier, date: titles ? "" : dateText(d.date || d.year), by: one(d.creator), collections: many(d.collection), magazine: !!titles });
+const issue = (d, titles, stock) => ({ id: d.identifier, title: tidyTitle(d.title, stock) || d.identifier, date: titles ? "" : dateText(d.date || d.year), by: one(d.creator), collections: many(d.collection), magazine: !!titles });
+
+const tidyTitle = (title, stock) => (stock.tidy ? stock.tidy(one(title)) : one(title));
 
 export class Trouble extends Error {
   constructor(text, status = 0) {
@@ -123,34 +147,42 @@ export async function ask(address, signal) {
   throw new Trouble(r.status === 429 ? "The Internet Archive asks for a little patience.  Try again in a minute." : `The Internet Archive answered with an error (${r.status}).`, r.status);
 }
 
-export async function search(want, page = 1, signal) {
-  const got = await ask(searchAddress(want, page), signal);
+export async function search(want, page = 1, signal, stock = MAGAZINES) {
+  const got = await ask(searchAddress(want, page, stock), signal), titles = titlesIn(want, stock);
   if (!got.response) throw new Trouble("The Internet Archive could not make sense of that search.");
   const { docs = [], numFound = 0 } = got.response;
-  return { items: docs.map((d) => issue(d, want.titles)), found: numFound, more: page * PAGE < Math.min(numFound, 10000) && docs.length > 0 };
+  return { items: docs.map((d) => issue(d, titles, stock)), found: numFound, more: page * PAGE < Math.min(numFound, 10000) && docs.length > 0 };
 }
 
 // Collections that hold many magazines, and so are not "this magazine".
 const SHELVES = /^(magazine_rack|magazine_packs|.*(misc|inbox).*|.+magazines|.+_mags|pulpmagazinearchive|additional_collections|opensource|texts|folkscanomy.*|community|fav-.*|journals|periodicals|americana|internetarchivebooks|inlibrary|printdisabled|.*-unsorted)$/;
-export const magazinesOf = (collections) => collections.filter((c) => !SHELVES.test(c));
+export const isShelf = (c) => SHELVES.test(c);
+export const magazinesOf = (collections, stock = MAGAZINES) => collections.filter((c) => !stock.isShelf(c));
+
+export const MAGAZINES = { categories: CATEGORIES, base: "", adult: ADULT, never: "", first: 1650, titleYears: false, isShelf }; // (there were no magazines before 1650)
 
 const PICTURES = /_(jp2|tif|jpg)\.(zip|tar)$/i;
 // What the Archive says of one item.  `parts` are the issues in it: most have one, but some
 // people put a whole run into a single item.
-export function describe(meta) {
+export function describe(meta, stock = MAGAZINES) {
   const m = meta.metadata || {}, files = meta.files || [], parts = [], packs = files.filter((f) => PICTURES.test(f.name) && !/_(orig|raw)_/i.test(f.name));
   for (const f of packs) {
     const name = f.name.replace(PICTURES, "");
     if (parts.some((p) => p.name === name)) continue;
     const pdf = files.find((x) => x.name === name + ".pdf") || files.find((x) => x.name === name + "_text.pdf");
-    parts.push({ name, title: name.split("/").at(-1).replace(/_/g, " ").trim(), pdf: pdf?.name || null, size: +pdf?.size || 0 });
+    // (an EPUB somebody sent in is the book itself; the Archive's own are guessed from the pictures)
+    const text = files.find((x) => x.name === name + ".epub" && x.source === "original");
+    parts.push({ name, title: name.split("/").at(-1).replace(/_/g, " ").trim(), pdf: pdf?.name || null, size: +pdf?.size || 0, text: text?.name || null });
   }
   parts.sort((a, b) => a.name.localeCompare(b.name, "en", { numeric: true, sensitivity: "base" }));
-  return { id: m.identifier, title: one(m.title), date: dateText(m.date || m.year), publisher: one(m.publisher) || one(m.creator), language: many(m.language).join(", "), description: many(m.description).join("\n\n"),
+  // files in several folders: the folder says which run they are of
+  const folder = (p) => p.name.split("/").slice(0, -1).at(-1) || "", folders = new Set(parts.map(folder));
+  for (const p of parts) if (folders.size > 1 && folder(p)) p.title = `${folder(p).replace(/_/g, " ").trim()} / ${p.title}`;
+  return { id: m.identifier, title: tidyTitle(m.title, stock), date: dateText(m.date || m.year), publisher: one(m.publisher) || one(m.creator), language: many(m.language).join(", "), description: many(m.description).join("\n\n"),
     subjects: many(m.subject).flatMap((s) => s.split(";")).map((s) => s.trim()).filter(Boolean), collections: many(m.collection), count: parseInt(m.imagecount) || 0, servers: [...new Set([meta.server, ...(meta.workable_servers || []), meta.d1, meta.d2].filter(Boolean))], dir: meta.dir, parts, dark: !!meta.is_dark || !m.identifier, locked: one(m["access-restricted-item"]) === "true" };
 }
-export async function details(id, signal) {
-  return describe(await ask(SITE + "metadata/" + encodeURIComponent(id), signal));
+export async function details(id, signal, stock = MAGAZINES) {
+  return describe(await ask(SITE + "metadata/" + encodeURIComponent(id), signal), stock);
 }
 
 // The pages of one issue: [{ w, h, uri }], and whether it is read from right to left.
@@ -182,14 +214,24 @@ export function picture(page, width) {
 }
 
 // Which pages lie open together.  The cover is alone, and so is a page that is a picture of
-// two already.
-export function spreads(pages, two) {
+// two already.  `shift` pairs them the other way, for scans with a page too many or too few.
+export function spreads(pages, two, shift = false) {
   const out = [], wide = (p) => p.w > p.h * 1.15;
   for (let i = 0; i < pages.length; i++) {
-    if (two && i > 0 && i + 1 < pages.length && !wide(pages[i]) && !wide(pages[i + 1])) out.push([i, ++i]);
+    if (two && (shift || i > 0) && i + 1 < pages.length && !wide(pages[i]) && !wide(pages[i + 1])) out.push([i, ++i]);
     else out.push([i]);
   }
   return out;
+}
+
+// The address of a file that lets itself be fetched by other web pages.
+export const fileOf = (id, name) => `${SITE}cors/${encodeURIComponent(id)}/${name.split("/").map(encodeURIComponent).join("/")}`;
+
+// What to call one part of an item on its own: "v01" says too little.
+export function partName(title, part) {
+  const word = (s) => s.toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}]+/gu, "");
+  const first = title.split(/\s+/).find((w) => word(w).length > 3) || title;
+  return word(part).includes(word(first)) ? part : `${title}: ${part}`;
 }
 
 // A list that is remembered: the newest first, each once.

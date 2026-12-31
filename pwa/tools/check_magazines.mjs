@@ -29,7 +29,7 @@ eq(["1984-06-01T00:00:00Z", "1984-01-01T00:00:00Z", "1984", "1913-12-20", "1985-
 eq(magazinesOf(["byte-magazine", "computermagazines", "magazine_rack", "fav-somebody", "magazine_packs", "pulpmagazine_inbox"]), ["byte-magazine"], "which magazine it is");
 const file = (name, size) => ({ name, size });
 const run = describe({ server: "ia1", workable_servers: ["ia2", "ia1"], dir: "/1/items/run", metadata: { identifier: "run", title: "A Run", subject: "a; b;", language: ["eng", "fre"] }, files: [file("No_10_jp2.zip"), file("No_2_jp2.zip"), file("No_2.pdf", "10"), file("No_2_text.pdf", "12"), file("No_2_daisy.zip"), file("more/No_3_jp2.tar")] });
-eq(run.parts.map((p) => [p.name, p.title, p.pdf]), [["more/No_3", "No 3", null], ["No_2", "No 2", "No_2.pdf"], ["No_10", "No 10", null]], "issues in one item");
+eq(run.parts.map((p) => [p.name, p.title, p.pdf]), [["more/No_3", "more / No 3", null], ["No_2", "No 2", "No_2.pdf"], ["No_10", "No 10", null]], "issues in one item");
 eq([run.servers, run.subjects, run.language, run.dark, describe({}).dark, describe({}).parts], [["ia1", "ia2"], ["a", "b"], "eng, fre", false, true, []], "an item");
 const pg = (width, height, uri = "https://ia1/x?f=1") => ({ width, height, uri });
 const got = pagesFrom({ data: { brOptions: { pageProgression: "rl", data: [[pg(800, 1000)], [pg("810", "1000"), pg(800, 1000)]] } } });

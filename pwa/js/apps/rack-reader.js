@@ -1,25 +1,31 @@
-// Magazine Rack's window for reading: the pages of one issue, one or two at a time.
+// The window for reading of Magazine Rack and the programs like it (rack.js): the pages of one
+// item, one or two at a time.
 import { Button, Label, List, Scroller, Separator, Slider, clamp, h, spring } from "../ui.js";
-import { alert, askString, dialog } from "../dialogs.js";
+import { alert, askString, confirm, dialog } from "../dialogs.js";
+import { launch } from "../app.js";
+import * as fs from "../fs.js";
 import * as core from "./magazines-core.js";
 
 const ZOOMS = [1, 1.25, 1.5, 2, 2.5, 3, 4, 6];
 
-// Items that hold a whole run of a magazine: which one?
-async function choosePart(info, owner) {
-  let picked = null;
+// Items that hold a whole run: which one?  `last` is the name of the one read last.
+async function choosePart(info, owner, nouns, last) {
+  let picked = info.parts.find((p) => p.name === last) || null;
   const list = List(info.parts.map((p) => ({ ...p, text: p.title })), { onselect: (p) => (picked = p), onopen: () => ok() });
   list.classList.add("mag-parts");
-  const body = h("div.col", Label(`“${info.title}” holds ${info.parts.length} issues.  Which one?`, { className: "message" }), list);
+  const body = h("div.col", Label(`“${info.title}” holds ${info.parts.length} ${nouns[1]}.  Which one?`, { className: "message" }), list);
+  if (picked) setTimeout(() => list.select(info.parts.indexOf(picked)), 50); // (once it can scroll there)
   const ok = () => body.closest(".window")?.querySelector(".buttons .button:last-child")?.invoke();
   const got = await dialog(body, { buttons: ["Cancel", "Read"], focus: list.list, owner, check: (b) => b !== "Read" || !!picked });
   return got === "Read" ? picked : null;
 }
 
-// item: { id, title, date, part, partTitle }.  seen(item) is told where the reader is, to be
-// remembered; was(id, part) says where they were.
-export async function openReader(app, item, seen, was) {
-  let info = null, part = null, pages = [], rtl = false, groups = [], at = 0, two = app.get("two", "auto"), zoom = 1, showing = false, going = new AbortController(), noted = 0, turn = 0;
+// spec: the program's, as in rack.js.  item: { id, title, date, part, partTitle }.  seen(item) is
+// told where the reader is, to be remembered; was(id, part) gives what was, with its page, and
+// without a part the one read last.
+export async function openReader(app, spec, item, seen, was) {
+  const { stock, item: nouns } = spec, Item = nouns[0][0].toUpperCase() + nouns[0].slice(1);
+  let shift = false, info = null, part = null, pages = [], rtl = false, groups = [], at = 0, two = app.get("two", "auto"), zoom = 1, showing = false, going = new AbortController(), noted = 0, turn = 0;
   const b = (text, fn, tip) => Button(text, fn, { minWidth: 32, tip });
   const stage = h("div.mag-stage", { tabIndex: 0 }), sheet = h("div.mag-sheet"), message = h("div.mag-message", "Fetching the pages…"), small = h("div.mag-grid.mag-small", { hidden: true });
   const leave = h("button.mag-leave", { ariaLabel: "Leave the full screen", title: "Leave the full screen", onclick: () => document.exitFullscreen() }, "✕");
@@ -31,15 +37,23 @@ export async function openReader(app, item, seen, was) {
     clearTimeout(slid);
     slid = setTimeout(() => go(v), 180);
   } });
-  let slid = 0;
+  let slid = 0, guess = false;
   const twoBtn = b("Two Pages", () => setTwo(isTwo() ? "one" : "two"), "One page or two (T)"), allBtn = b("All Pages", () => all(!showing), "Every page, small (P)");
+  const turnBtn = b("Right to Left", () => setRtl(!rtl), "Which way the pages go (R)");
+  turnBtn.hidden = !spec.direction;
+  const textBtn = b("As Text", () => asText(), "The book's own words, in the Reader");
+  textBtn.hidden = true;
   const mi = (label, command, accel, rest) => ({ label, command, accel, disabled: !pages.length, ...rest });
-  const name = item.partTitle || item.title;
-  const win = app.window({ title: name, width: 720, height: 600, minWidth: 240, minHeight: 240, menus: [
-    ["File", () => [mi("Get the PDF", pdf, null, { disabled: !info }), { label: "Show Its Web Page", command: web }, "-", { label: "Close", command: () => win.close(), accel: "Cmd+W" }]],
-    ["Go", () => [mi("Next Page", () => step(1)), mi("Previous Page", () => step(-1)), mi("First Page", () => go(0)), mi("Last Page", () => go(pages.length - 1)), "-", mi("Go to Page…", ask, "Cmd+G")]],
-    ["View", () => [mi("Closer", () => closer(1), "Cmd+="), mi("Farther", () => closer(-1), "Cmd+-"), mi("Whole Page", () => setZoom(1), "Cmd+0"), mi("Fit the Width", width, "Cmd+1"), "-", ...[["auto", "One Page or Two, by the Window"], ["one", "One Page"], ["two", "Two Pages"]].map(([k, label]) => ({ label, check: two === k, command: () => setTwo(k) })), "-", mi("All Pages", () => all(!showing), null, { check: showing }), mi("Full Screen", full, "Cmd+Shift+F")]],
-  ] }, h("div.row.mag-bar", b("◀", () => side(-1), "Turn back"), b("▶", () => side(1), "Turn on"), b("−", () => closer(-1), "Farther"), b("+", () => closer(1), "Closer"), b("Fit", () => setZoom(1), "The whole page"), twoBtn, allBtn, spring(), b("Full Screen", full, "The whole screen (F)")),
+  const nameNow = () => (part && info.parts.length > 1 ? core.partName(item.title, part.title) : item.partTitle ? core.partName(item.title, item.partTitle) : item.title);
+  const win = app.window({ title: nameNow(), width: 720, height: 600, minWidth: 240, minHeight: 240, menus: [
+    ["File", () => [mi("Get the PDF", pdf, null, { disabled: !info }), mi("Read as Text", asText, null, { disabled: !textOf() }), { label: "Show Its Web Page", command: web }, "-", { label: "Close", command: () => win.close(), accel: "Cmd+W" }]],
+    ["Go", () => [mi("Next Page", () => step(1)), mi("Previous Page", () => step(-1)), mi("First Page", () => go(0)), mi("Last Page", () => go(pages.length - 1)), "-", mi("Go to Page…", ask, "Cmd+G"),
+      ...(info?.parts.length > 1 ? ["-", mi(`Next ${Item}`, () => toPart(beside(1)), null, { disabled: !beside(1) }), mi(`Previous ${Item}`, () => toPart(beside(-1)), null, { disabled: !beside(-1) }), mi(`Another ${Item}…`, another)] : [])]],
+    ["View", () => [mi("Closer", () => closer(1), "Cmd+="), mi("Farther", () => closer(-1), "Cmd+-"), mi("Whole Page", () => setZoom(1), "Cmd+0"), mi("Fit the Width", width, "Cmd+1"), "-", ...[["auto", "One Page or Two, by the Window"], ["one", "One Page"], ["two", "Two Pages"]].map(([k, label]) => ({ label, check: two === k, command: () => setTwo(k) })), mi("Pair the Pages the Other Way", () => {
+      shift = !shift;
+      draw();
+    }, null, { check: shift, disabled: !pages.length || !isTwo() }), mi("Right to Left", () => setRtl(!rtl), null, { check: rtl }), "-", mi("All Pages", () => all(!showing), null, { check: showing }), mi("Full Screen", full, "Cmd+Shift+F")]],
+  ] }, h("div.row.mag-bar", b("◀", () => side(-1), "Turn back"), b("▶", () => side(1), "Turn on"), b("−", () => closer(-1), "Farther"), b("+", () => closer(1), "Closer"), b("Fit", () => setZoom(1), "The whole page"), twoBtn, turnBtn, allBtn, textBtn, spring(), b("Full Screen", full, "The whole screen (F)")),
     Separator(), room, smallScroller, h("div.row.mag-foot", slider, count));
   win.focusEl = stage;
   stage.focus();
@@ -89,13 +103,14 @@ export async function openReader(app, item, seen, was) {
   }
   function draw() {
     if (!pages.length || !stage.clientWidth || win.closed) return;
-    groups = core.spreads(pages, isTwo());
+    groups = core.spreads(pages, isTwo(), shift);
     const g = groups[group()], { k, tall } = fit(g), old = [...sheet.children].filter((e) => e.page !== undefined);
     const order = rtl ? [...g].reverse() : g, ht = Math.max(1, Math.floor(tall * k * zoom));
     const els = order.map((i) => paper(i, Math.floor((pages[i].w * ht) / pages[i].h), ht, old.find((e) => e.page === i)));
     if (els.length !== sheet.children.length || els.some((e, i) => sheet.children[i] !== e)) sheet.replaceChildren(...els);
     stage.classList.toggle("closer", zoom > 1);
     twoBtn.selected = isTwo();
+    turnBtn.selected = rtl;
     tell(at);
     if (slider.value !== at) slider.value = at;
     // the next pages are fetched early, the ones before after them
@@ -107,7 +122,8 @@ export async function openReader(app, item, seen, was) {
   }
   function setZoom(z, x = space()[0] / 2, y = space()[1] / 2) {
     if (!pages.length) return;
-    z = clamp(z, 1, 8);
+    const f = fit(groups[group()]);
+    z = clamp(z, 1, Math.max(8, space()[0] / (f.wide * f.k))); // (a strip a yard long wants more)
     const r = sheet.getBoundingClientRect(), s = stage.getBoundingClientRect(), fx = (x + s.left - r.left) / r.width, fy = (y + s.top - r.top) / r.height;
     zoom = z;
     draw();
@@ -142,6 +158,40 @@ export async function openReader(app, item, seen, was) {
   function step(d, bottom) {
     const g = groups[group() + d];
     if (g) go(g[0], bottom);
+    else if (d > 0 && beside(1)) onward();
+  }
+  // The one before or after this, in an item that holds several.
+  const beside = (d) => (part ? info.parts[info.parts.indexOf(part) + d] : undefined);
+  let asking = false;
+  async function onward() {
+    if (asking) return;
+    asking = true;
+    const next = beside(1), yes = await confirm(`That was the end.  Go on to “${next.title}”?`, { yes: "Go On", icon: "note", owner: win });
+    asking = false;
+    if (yes && !win.closed) toPart(next);
+    else stage.focus();
+  }
+  function toPart(p) {
+    if (!p || p === part) return;
+    if (noted) remember();
+    if (showing) all(false);
+    part = p;
+    [pages, groups, at, zoom, shift] = [[], [], 0, 1, false];
+    sheet.replaceChildren();
+    small.replaceChildren();
+    fetchIt();
+  }
+  async function another() {
+    const p = await choosePart(info, win, nouns, part?.name);
+    if (!win.closed) toPart(p);
+  }
+  function setRtl(v) {
+    if (!pages.length) return;
+    rtl = v;
+    // only what goes against the first guess has to be remembered
+    const { [item.id]: _, ...rest } = app.get("turned", {});
+    app.set({ turned: v === guess ? rest : { ...rest, [item.id]: v } });
+    draw();
   }
   const side = (d) => step(rtl ? -d : d); // the page on the right is the one before, in a manga
   const note = () => {
@@ -258,7 +308,7 @@ export async function openReader(app, item, seen, was) {
   win.onkey = (e, typing) => {
     if (typing || e.metaKey || e.ctrlKey || e.altKey || !pages.length) return;
     const pan = (x, y) => stage.scrollBy({ left: x * 80, top: y * 80 });
-    const fn = { ArrowRight: () => (zoom > 1 ? pan(1, 0) : side(1)), ArrowLeft: () => (zoom > 1 ? pan(-1, 0) : side(-1)), ArrowDown: () => (zoom > 1 ? pan(0, 1) : step(1)), ArrowUp: () => (zoom > 1 ? pan(0, -1) : step(-1)), " ": () => down(e.shiftKey ? -1 : 1), PageDown: () => step(1), PageUp: () => step(-1), Backspace: () => step(-1), Home: () => go(0), End: () => go(pages.length - 1), "+": () => closer(1), "=": () => closer(1), "-": () => closer(-1), 0: () => setZoom(1), t: () => setTwo(isTwo() ? "one" : "two"), p: () => all(!showing), f: full, Escape: () => showing && all(false) }[e.key.length === 1 ? e.key.toLowerCase() : e.key];
+    const fn = { ArrowRight: () => (zoom > 1 ? pan(1, 0) : side(1)), ArrowLeft: () => (zoom > 1 ? pan(-1, 0) : side(-1)), ArrowDown: () => (zoom > 1 ? pan(0, 1) : step(1)), ArrowUp: () => (zoom > 1 ? pan(0, -1) : step(-1)), " ": () => down(e.shiftKey ? -1 : 1), PageDown: () => step(1), PageUp: () => step(-1), Backspace: () => step(-1), Home: () => go(0), End: () => go(pages.length - 1), "+": () => closer(1), "=": () => closer(1), "-": () => closer(-1), 0: () => setZoom(1), t: () => setTwo(isTwo() ? "one" : "two"), p: () => all(!showing), r: () => setRtl(!rtl), f: full, Escape: () => showing && all(false) }[e.key.length === 1 ? e.key.toLowerCase() : e.key];
     if (!fn) return;
     if (e.target.closest?.(".slider") && e.key.startsWith("Arrow")) return;
     e.preventDefault();
@@ -271,6 +321,36 @@ export async function openReader(app, item, seen, was) {
     const p = part || info.parts[0];
     if (!p?.pdf) return alert("The Internet Archive has no PDF of this one.  Its web page may have other files.", { owner: win });
     window.open(`${core.SITE}download/${encodeURIComponent(item.id)}/${p.pdf.split("/").map(encodeURIComponent).join("/")}`, "_blank", "noopener");
+  }
+
+  // Some were sent in as an EPUB: the text itself, which the Reader sets in any size.
+  const textOf = () => (part || info?.parts[0])?.text;
+  async function asText() {
+    const name = textOf();
+    if (!name || textBtn.disabled) return;
+    const dir = "/Documents/Books", path = `${dir}/${nameNow().replace(/[/\\:*?"<>|\u0000-\u001f]+/g, " ").replace(/\s+/g, " ").replace(/^[. ]+/, "").slice(0, 90).trim() || item.id}.epub`;
+    textBtn.disabled = true;
+    textBtn.text = "Fetching…";
+    try {
+      if (!fs.exists(path)) {
+        let data;
+        try {
+          const r = await fetch(core.fileOf(item.id, name), { signal: going.signal });
+          if (r.ok) data = new Uint8Array(await r.arrayBuffer());
+        } catch {
+          if (win.closed) return;
+        }
+        if (data?.[0] !== 0x50 || data[1] !== 0x4b) throw new core.Trouble("The Internet Archive did not send the text.  Try again in a little while.");
+        if (!fs.exists(dir)) await fs.mkdir(dir);
+        await fs.write(path, data);
+      }
+      launch("reader", path);
+    } catch (e) {
+      if (!win.closed) alert(e.message, { owner: win, icon: "stop" });
+    } finally {
+      textBtn.disabled = false;
+      textBtn.text = "As Text";
+    }
   }
 
   const sizes = new ResizeObserver(() => draw());
@@ -290,23 +370,26 @@ export async function openReader(app, item, seen, was) {
     message.hidden = false;
     message.replaceChildren("Fetching the pages…");
     try {
-      info ??= await core.details(item.id, going.signal);
+      info ??= await core.details(item.id, going.signal, stock);
       if (win.closed || now !== turn) return;
       if (info.dark) throw new core.Trouble("This one is no longer at the Internet Archive.");
       if (info.locked) throw new core.Trouble("The Internet Archive only lends this one out, on its own web page.");
       if (info.parts.length > 1 && !part) {
-        part = info.parts.find((p) => p.name === item.part) || (await choosePart(info, win));
+        part = info.parts.find((p) => p.name === item.part) || (await choosePart(info, win, nouns, was(item.id)?.part));
         if (win.closed) return;
         if (!part) return win.close();
-        win.title = part.title;
       }
+      win.title = nameNow();
+      textBtn.hidden = !textOf();
       const got = await core.pages(info, part || undefined, going.signal);
       if (win.closed || now !== turn) return;
-      ({ pages, rtl } = got);
+      pages = got.pages;
+      guess = got.rtl || !!stock.rightToLeft?.(info);
+      rtl = app.get("turned", {})[item.id] ?? guess;
       message.hidden = true;
       slider.max = Math.max(1, pages.length - 1);
-      groups = core.spreads(pages, isTwo());
-      go(was(item.id, part?.name));
+      groups = core.spreads(pages, isTwo(), shift);
+      go(was(item.id, part?.name)?.page || 0);
     } catch (e) {
       if (win.closed || now !== turn) return;
       message.replaceChildren(h("div", e.message), h("div.row", Button("Try Again", fetchIt), Button("Web Page", web)));

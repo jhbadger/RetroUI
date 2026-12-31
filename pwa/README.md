@@ -208,7 +208,9 @@ Only run ones you trust.
     js/app.js, js/shell.js            starting programs; the desktop and its bar
     js/script.js                      runs user scripts, with stepping and breakpoints
     js/apps/                          the programs; from-python.js is the translator
-    js/apps/magazines*.js             Magazine Rack: its window, the reader, and what it asks the Internet
+    js/apps/rack*.js                  the window for browsing the Internet Archive, and the one for reading, that
+                                        Magazine Rack and programs like it share
+    js/apps/magazines*.js             Magazine Rack: what is on its shelves, and what is asked of the Internet
                                         Archive (magazines-core.js, which knows nothing of the browser)
     js/apps/radio*.js                 Radio Theatre: its window, its player, what it asks the Internet Archive and
                                         how it reads the files' names (radio-core.js), and the shelf of series
