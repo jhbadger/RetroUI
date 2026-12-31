@@ -1970,6 +1970,383 @@ THE MIKADO (sings): Then let the throng our joy advance, With laughing song and 
 [Wait 7]
 [Curtain; Sound: applause]
 ` },
+  { id: "aida", scene: "thebes", group: [["Ramfis", "stand", 10], ["Amonasro", "declaim", 28], ["Aida", "declaim", 47], ["Radamès", "stand", 66, -1], ["Amneris", "stand", 88, -1]], text: `Title: Aida
+About: Or, The Captive of Memphis. Abridged from the opera of 1871: Antonio Ghislanzoni's story, in new English words, and Giuseppe Verdi's own tunes.
+
+Character: Aida (an Ethiopian slave, who is really a princess) | hair wig black, coat linen vermilion, legs sheath vermilion, collar broad gamboge, trim gold, sash none blue, skin #7d4c30
+Dress: Aida, veil | hat hood sky, hair wig black, coat linen vermilion, legs sheath vermilion, collar broad gamboge, trim gold, sash none blue, cape cape sky, skin #7d4c30
+Dress: Aida, tomb | hair wig black, coat linen plain, legs sheath plain, collar broad sky, trim silver, sash none sky, skin #7d4c30
+Character: Radamès (captain of the guard) | hair wig black, coat bare, legs shenti plain, collar broad blue, trim gold, sash none crimson, skin #b97a4c
+Dress: Radamès, armed | hat bluecrown blue, plume crimson, coat bare, legs shenti plain, collar broad blue, trim gold, sash none crimson, prop khopesh, skin #b97a4c
+Dress: Radamès, victor | hat wreath green, hair wig black, coat bare, legs shenti plain, collar broad crimson, trim gold, sash none crimson, cape cape crimson, skin #b97a4c
+Dress: Radamès, cloak | hair wig black, coat bare, legs shenti plain, collar broad blue, trim gold, sash none crimson, cape cape sepia, skin #b97a4c
+Character: Amneris (the King's daughter) | hat vulture gold, plume sky, hair wig black, coat linen plain, legs sheath plain, collar broad blue, trim gold, sash none crimson, skin #b97a4c
+Dress: Amneris, morning | hat diadem gold, plume rose, hair wig black, coat linen rose, legs sheath rose, collar broad green, trim gold, sash none sky, skin #b97a4c
+Dress: Amneris, crown | hat diadem gold, plume rose, hair wig black, coat linen rose, legs sheath rose, collar broad green, trim gold, sash none sky, prop goblet, skin #b97a4c
+Dress: Amneris, wreath | hat vulture gold, plume sky, hair wig black, coat linen plain, legs sheath plain, collar broad blue, trim gold, sash none crimson, prop palm, skin #b97a4c
+Dress: Amneris, veil | hat vulture gold, plume black, hair wig black, coat linen purple, legs sheath purple, collar broad black, trim gold, sash none black, cape cape black, skin #b97a4c
+Character: Ramfis (the High Priest) | hair shaven, coat linen plain, legs gown plain, collar broad blue, trim gold, sash belt gamboge, cape leopard gamboge, prop staff, tall, skin #a9683d
+Dress: Ramfis, sword | hair shaven, coat linen plain, legs gown plain, collar broad blue, trim gold, sash belt gamboge, cape leopard gamboge, prop khopesh, tall, skin #a9683d
+Character: The King (of Egypt, father of Amneris) | hat doublecrown crimson, beard long black, coat robe plain, collar broad crimson, trim gold, sash sash blue, prop crook gamboge, stout, skin #b97a4c
+Character: Amonasro (King of Ethiopia, father of Aida) | hair short black, beard full black, coat bare, legs shenti crimson, collar broad green, trim gold, sash none gamboge, cape cape umber, prop chains, tall, skin #6f4229
+Dress: Amonasro, free | hair short black, beard full black, coat bare, legs shenti crimson, collar broad green, trim gold, sash none gamboge, cape cape umber, tall, skin #6f4229
+Dress: Amonasro, dagger | hair short black, beard full black, coat bare, legs shenti crimson, collar broad green, trim gold, sash none gamboge, cape cape umber, prop khopesh grey, tall, skin #6f4229
+Character: High Priestess | hat diadem gold, plume sky, hair wig black, coat linen sky, legs sheath sky, collar broad gamboge, trim gold, sash none blue, prop sistrum, skin #a9683d
+Character: First Priest | hair shaven, coat linen plain, legs gown plain, collar broad green, trim gamboge, sash belt sky, skin #b97a4c
+Character: Second Priest | hair shaven, coat linen sky, legs gown sky, collar broad gamboge, trim gamboge, sash belt plain, skin #8f5835
+Character: Messenger | hair wig black, coat bare, legs shenti umber, collar none, trim umber, sash none sepia, prop staff, skin #a9683d
+Character: Trumpeter | hair wig black, coat bare, legs shenti plain, collar broad vermilion, trim crimson, sash none gamboge, prop trumpet gamboge, skin #b97a4c
+Character: Second Trumpeter | hair wig black, coat bare, legs shenti plain, collar broad sky, trim blue, sash none gamboge, prop trumpet gamboge, skin #8f5835
+Character: Fan-bearer | hair shaven, coat bare, legs shenti sky, collar broad green, trim gold, sash none crimson, prop plumes, skin #a9683d
+Character: Dancer | hat diadem gamboge, plume crimson, hair wig black, coat linen green, legs sheath green, collar broad crimson, trim gold, sash none gamboge, prop palm, skin #8f5835
+Character: Second Dancer | hat diadem gamboge, plume sky, hair wig black, coat linen gamboge, legs sheath gamboge, collar broad blue, trim gold, sash none vermilion, prop fan plain, skin #b97a4c
+Character: Little Dancer | hair topknot black, coat bare, legs shenti vermilion, collar broad gamboge, trim gold, sash none blue, prop fan sky, small, soft, skin #b97a4c
+Character: Other Little Dancer | hair topknot black, coat bare, legs shenti blue, collar broad gamboge, trim gold, sash none vermilion, prop palm, small, soft, skin #7d4c30
+Character: Prisoner | hair short black, coat bare, legs shenti green, collar none, trim umber, sash none sepia, prop chains, skin #7d4c30
+Character: Throne | thing dais
+Character: Tripod | thing altar
+Character: God | thing ptah
+Character: Elephant | thing elephant
+Character: Chariot | thing chariot
+Character: Boat | thing barque
+Character: Slab | thing stone
+Character: Figure in Black | thing mourner
+
+Scene: memphis, Act 1, 1. The hall of the King's palace at Memphis
+[Light: dawn; Music: prelude; Ramfis at 62; Radamès at 40]
+[Ramfis faces left]
+[Wait 6; Light: day; Music stops]
+RAMFIS: Yes, the rumour runs that the Ethiopian dares to defy us again, and threatens the valley of the Nile. A messenger will soon bring the truth of it.
+RADAMÈS: And holy Isis? Have you asked her who shall lead us?
+RAMFIS: She has named the man. (Looking hard at him.) He is young, and he is brave. I go to tell the King.
+[Ramfis exits right; Radamès comes forward]
+RADAMÈS: If it were I! If my dream came true: an army, a victory, all Memphis shouting! And then, Aida, to come back to you with laurels on my head, and say, It was for you I fought.
+[Music: celeste; Radamès declaiming]
+RADAMÈS (sings): Heavenly Aida, vision enchanted, Garland of flowers woven with light, Queen of the kingdom love has you granted, You are my morning, you are my night.
+RADAMÈS (sings): Would I could give you skies you were born to, The soft sweet breezes blowing back home; Set you a crown, all glory to scorn, too, And next to the sun, a throne of your own!
+[Wait 3; Music stops]
+[Music: amneris; Amneris enters right to 66; Radamès at ease]
+AMNERIS: What a light there is in your face, Radamès! I could envy the woman who had kindled it.
+RADAMÈS: I had a proud dream, Princess. The goddess has chosen our captain, and I dreamed that it was I.
+AMNERIS: And no gentler dream than that? Is there nothing in Memphis that you long for? (Aside.) Woe to him, if he loves another! Woe to her!
+[Music: prelude; Aida enters left to 18]
+RADAMÈS (seeing her): Aida!
+AMNERIS (aside): How he changed! And how he looked at her! Can it be my slave who is my rival?
+[Amneris goes to 34; Radamès goes to 56]
+AMNERIS: Come here, my dear. You are no slave to me, but a sister. You are weeping. Tell me why.
+[Aida imploring]
+AIDA: I hear the cry of war, lady. I fear for my poor country; for myself; for you.
+AMNERIS: And is that all of it? (Aside.) Tremble, slave! I shall read your heart.
+RADAMÈS (aside): There is thunder in her eye. If she should guess our secret!
+[Sound: horn; Music stops; Aida at ease; Aida goes to 17; Radamès goes to 32; Amneris goes to 77; Throne enters right to 64]
+[The King enters right to 60; Ramfis enters right to 85; Amneris faces left; Ramfis faces left; The King faces left]
+THE KING: Great matters call you here, you faithful of Egypt. A messenger has come from the borders of Ethiopia. Let him speak.
+[Messenger enters left to 46; Messenger kneeling]
+MESSENGER: The sacred soil of Egypt is invaded! Our fields are burned. The barbarians march on Thebes itself; and a warrior leads them, fierce and never beaten: Amonasro!
+[Aida declaiming]
+AIDA (aside): My father!
+MESSENGER: Thebes has taken up arms. From her hundred gates she pours out war and death.
+[Messenger at ease; Messenger exits left; The King declaiming]
+THE KING: Then war and death be our cry too! Holy Isis has named the captain of our host. Radamès!
+[Music: sunil; Radamès kneeling]
+RADAMÈS: The gods be thanked! My prayer is answered.
+AMNERIS: He is the captain!
+AIDA (aside): I tremble.
+THE KING (sings): Up! to the sacred river's shore, You sons of Egypt, stand once more! From every heart let one cry sound: Death to the foe on holy ground!
+[Radamès at ease; Amneris goes to 50; Amneris in wreath; Amneris declaiming]
+RAMFIS (sings): Glory to those who hold the fate Of warriors in their hands, and wait!
+AMNERIS: Take from my hand, my captain, the standard that shall lead you. Come back a conqueror!
+[Radamès declaiming; Aida declaiming; Ramfis declaiming]
+THE KING (sings): Come back a conqueror!
+[Wait 3; Music stops]
+[Radamès exits left; The King exits right; Ramfis exits right; Amneris exits left; Throne exits right; Light: dusk]
+[Aida goes to 46; Aida comes forward; Music: seeagain]
+AIDA: Come back a conqueror! And did my own lips say it? A conqueror of my father, who comes to break my chains; of my brothers! And I shall see him ride in triumph, red with their blood, and my father behind him, a King, in fetters!
+[Aida imploring]
+AIDA: Gods, unsay it! Give a daughter back to her father, and scatter our oppressors. Oh, what have I said? And my love? Can I pray for the death of Radamès? I may not weep for the one, nor pray for the other.
+[Music: numi; Aida kneeling]
+AIDA (sings): You gods, have pity on my pain! There is no hope for such as I. O fatal love, O love in vain, Break this poor heart, and let me die!
+[Wait 4; Music stops]
+[Curtain]
+
+Scene: vulcan, Act 1, 2. Inside the temple of Vulcan at Memphis
+[Light: candle; Music: ftha; God at 50; Tripod at 72; Ramfis at 60 declaiming; First Priest at 18 imploring; Second Priest at 84 imploring]
+[God goes behind; Second Priest faces left; Ramfis faces left; High Priestess enters left to 36 declaiming]
+[Wait 2]
+HIGH PRIESTESS (sings): Almighty, almighty Ptah, that wakes In all things breath, and life, and light, We call on you!
+RAMFIS (sings): You who from nothing made the waves, the earth, the sky, We call on you!
+[Wait 3; Music: temple; High Priestess exits left; Dancer enters left to 30; Second Dancer enters right to 70]
+[Second Dancer goes to 40 declaiming; Dancer goes to 60 declaiming]
+[Wait 1; Dancer goes to 28 imploring; Second Dancer goes to 72 imploring]
+[Wait 1; Dancer goes to 48 carousing; Second Dancer goes to 60 carousing; Red fire]
+[Wait 1; Dancer goes to 34 declaiming; Second Dancer goes to 78 declaiming]
+[Wait 2; Dancer exits left; Second Dancer exits right; Music stops]
+[Radamès enters left to 38; Ramfis goes to 62]
+RAMFIS: Beloved of the gods, to you is trusted the fate of Egypt. Let the holy sword, tempered by the god himself, become in your hand the terror of the enemy.
+[Ramfis in sword; Ramfis declaiming; Radamès kneeling]
+[Wait 2; Ramfis in 1st dress; Radamès in armed; Sound: clash; Ramfis imploring]
+[Music: ftha]
+RAMFIS (sings): God of the land that gave us birth, Guard with your hand this holy earth!
+[Radamès at ease; Radamès declaiming]
+RADAMÈS (sings): God, that decides how wars are won, Keep and protect the soil we stand on!
+[First Priest declaiming; Second Priest declaiming; High Priestess enters left to 26 declaiming; Red fire]
+HIGH PRIESTESS (sings): Almighty, almighty Ptah!
+[Wait 4; Music stops]
+[Curtain]
+
+Scene: amneris, Act 2, 1. The rooms of Amneris
+[Light: day; Music: maidens; Amneris in morning; Amneris at 56; Fan-bearer at 78; Dancer at 28 imploring]
+[Fan-bearer faces left]
+[Amneris faces left]
+DANCER (sings): Come, bind with flowers your flowing hair, While songs of glory fill the air: He comes, the sun of all the strong; And love shall crown him with a song.
+AMNERIS (sings): Ah, come, my love, come, set me drinking joy! Come back, and make my heart your own!
+[Dancer goes to 20; Music: moors; Little Dancer enters left to 34 carousing; Other Little Dancer enters right to 70 carousing]
+[Little Dancer goes to 66 creeping; Other Little Dancer goes to 38 creeping]
+[Little Dancer declaiming; Other Little Dancer fighting; Wait 1]
+[Little Dancer goes to 30 carousing; Other Little Dancer goes to 66 carousing]
+[Wait 1; Little Dancer exits left; Other Little Dancer exits right; Music stops]
+AMNERIS: Hush! Aida is coming. She is a daughter of the conquered, and her grief is sacred to me. Leave us.
+[Dancer exits left; Fan-bearer exits right; Music: prelude; Aida in 1st dress; Aida enters left to 28]
+AMNERIS (aside): When I see her, the doubt wakes again. Now to tear out the secret.
+AMNERIS: Poor Aida! The fortune of war was cruel to your people. But live with me, and you shall be happy. Time will heal you; and more than time, a god, whose name is Love.
+AIDA (aside): Love! O joy, O torment!
+[Amneris goes to 44; Amneris imploring]
+AMNERIS: You are pale. Trust me. Was there one among the warriors who fought your country, who woke some tender feeling? The brave leader himself, you know, was killed on the field.
+[Aida declaiming; Music stops]
+AIDA: What do you say! Oh, unhappy me! I shall weep for ever.
+AMNERIS: The gods have avenged you.
+AIDA: The gods were always against me!
+[Amneris declaiming; Sound: thunder]
+AMNERIS: Then tremble! I have read your heart. You love him! Look me in the face. I lied to you. Radamès lives!
+[Aida kneeling]
+AIDA: He lives! O gods, I thank you!
+AMNERIS: And still you would deceive me? You love him. So do I. Do you hear? I am your rival; I, the daughter of the Pharaohs!
+[Aida at ease]
+AIDA: My rival! Well, so be it. And I too am . . . (She stops.) Ah, what was I saying? Pity! Forgive me!
+[Music: amneris; Aida kneeling]
+AIDA (sings): Have pity on the love I bear! You have your power, you have your throne; You have a world that calls you fair: I have this love, and this alone.
+AMNERIS: Slave, I hold your fate in my hand. There is a triumph being made ready. You shall be there with me, in the dust, and I on the throne beside the King!
+[Music: sunil; Aida imploring; Amneris goes to 20]
+AMNERIS (sings): Come, follow me, and you shall learn What comes to slaves who dare to burn!
+[Amneris exits left; Aida goes to 50; Music: numi; Aida kneeling]
+AIDA (sings): You gods, have pity on my pain! There is no hope for such as I.
+[Wait 3; Music stops]
+[Curtain]
+
+Scene: thebes, Act 2, 2. Before the gate of Thebes. The triumph
+[Light: day; Music: gloria; Amneris in 1st dress; Throne at 78; The King at 73; Amneris at 82; Aida at 86; Ramfis at 60; Fan-bearer enters right to 67]
+[Throne faces left; The King faces left; Amneris faces left; Aida faces left; Ramfis faces left; Aida goes behind; Fan-bearer goes behind; Fan-bearer faces left]
+THE KING (sings): Glory to Egypt and to her Who guards the holy land! To him who rules the river's shore Lift every voice and hand!
+[Dancer enters left to 44 declaiming; Second Dancer enters left to 30 declaiming]
+[Dancer goes to 40 declaiming]
+DANCER (sings): The lotus with the laurel twine Upon the victor's hair, And throw a cloud of flowers down To hide the steel they bear!
+RAMFIS (sings): To those above, who judge the war, Lift up your eyes and pray, And give the gods of Egypt thanks Upon the happy day.
+[Petals; Dancer exits right; Second Dancer exits left; Music stops]
+[Trumpeter enters left to 40; Second Trumpeter enters left to 24]
+[Trumpeter declaiming; Second Trumpeter declaiming; Music: trumpets]
+[Wait 7; Trumpeter goes to 56 declaiming; Second Trumpeter goes to 42 declaiming]
+[Wait 3]
+[Trumpeter exits right; Second Trumpeter exits right; Elephant enters left to 26]
+[Elephant comes forward; Wait 2; Elephant goes to 44]
+[Wait 2]
+[Elephant exits right; Messenger enters left to 24; Little Dancer enters left to 12 carousing]
+[Messenger exits right; Little Dancer exits right]
+[Wait 1; Music: ballet; Dancer enters left to 34 carousing; Second Dancer enters left to 20 carousing; Little Dancer enters left to 48 carousing]
+[Dancer goes to 52 declaiming; Second Dancer goes to 36 imploring; Little Dancer goes to 20 creeping]
+[Wait 1; Dancer goes to 24 imploring; Second Dancer goes to 52 declaiming; Little Dancer goes to 38 carousing]
+[Wait 1; Dancer goes to 44 carousing; Second Dancer goes to 14 declaiming; Little Dancer goes to 28 declaiming]
+[Wait 1; Dancer exits left; Second Dancer exits left; Little Dancer exits left]
+[Music: trumpets; Chariot enters left to 28; Radamès in victor; Wait 3]
+[Radamès enters left to 48 declaiming]
+[Chariot exits left; Petals stop; Music stops]
+THE KING: Saviour of your country, I salute you. My daughter shall crown you with her own hand.
+[Radamès goes to 42; Radamès kneeling; Amneris goes to 54; Amneris declaiming]
+AMNERIS: Take the crown of victory. (Aside.) Now let us see if a slave dares to take him from me!
+THE KING: Ask what you will. Nothing shall be refused you on such a day; I swear it by my crown and by the gods.
+[Radamès at ease; Radamès faces left]
+RADAMÈS: First let the prisoners be brought before you.
+[Music: judges; Amneris at ease; Amneris goes to 82; Prisoner enters left to 19; Amonasro enters left to 32; Radamès goes to 54]
+[Music stops; Aida goes to 44; Aida comes forward; Aida declaiming]
+AIDA: What do I see! He! My father!
+AMNERIS: Her father!
+AMONASRO (low, to her): Do not betray me.
+[Amonasro declaiming; Aida imploring; Aida faces left]
+THE KING: Come near. So you are . . .
+AMONASRO: Her father. I too have fought. We were beaten, and I looked for death, and did not find it. This dress I wear will tell you that I stood by my king. He lies dead of a hundred wounds. If to love one's country is a crime, we are all guilty, and ready to die.
+[Music: plea; Amonasro imploring; Prisoner kneeling]
+AMONASRO (sings): But you, my King, so great, so strong, Be merciful to men laid low. Today the stroke of fate is ours: Tomorrow it may fall on you.
+[Ramfis declaiming]
+RAMFIS: Kill them, O King! Close your heart to their lying voices. The gods have doomed them.
+[Aida goes to 40; Aida kneeling; Aida faces right]
+AIDA: Mercy, my King!
+RADAMÈS (aside): Every tear is a new flame of love in me.
+[Radamès declaiming; Music stops]
+RADAMÈS: O King, you swore to grant my wish. I ask it now. For these Ethiopians, life and liberty!
+AMNERIS (aside): For all of them!
+RAMFIS: They are enemies, and they are brave. They will run to arms again. At least keep here, as a pledge of peace, Aida's father.
+THE KING: That is wisely said. The rest are free. And now, Radamès, your country owes you everything. The hand of Amneris is your reward. One day you shall reign with her over Egypt!
+[Amneris goes to 65; Amneris declaiming]
+AMNERIS (aside): Let the slave come now, and steal him from me, if she dares!
+[Music: gloria; The King declaiming; Ramfis declaiming; Petals; Aida at ease]
+THE KING (sings): Glory to Egypt and to her Who guards the holy land!
+AIDA (sings): What hope is left to me on earth? For him a crown, a throne; For me the wide forgetful dark, And love to weep alone!
+RADAMÈS (sings): The thunder of an angry sky Has broken on my head! Not all the thrones of Egypt weigh Against Aida's tread.
+[Amonasro in 1st dress; Amonasro declaiming]
+AMONASRO (low, to Aida): Take heart. The hour of our revenge is near.
+[Prisoner declaiming; Radamès at ease; Red fire; Wait 5; Music stops]
+[Curtain]
+
+Scene: nile, Act 3. The banks of the Nile
+[Light: night; Stars; Music: skies; Boat enters left to 40]
+[Ramfis enters left to 58; Amneris in veil; Amneris enters left to 44; Boat exits left]
+RAMFIS: Come to the temple of Isis, on the eve of your wedding, and ask the favour of the goddess.
+AMNERIS: Yes. I shall pray that Radamès may give me all his heart, as mine was sworn to him for ever.
+[Amneris exits right; Ramfis exits right; Aida in veil; Aida enters left to 40]
+[Aida comes forward]
+AIDA: Radamès will come here. What will he say to me? If it is a last goodbye, then the deep whirlpools of the Nile shall be my grave, and give me peace, perhaps, and forgetfulness. My own country, I shall never see you again!
+[Aida declaiming]
+AIDA (sings): O skies of blue, O soft and native air, Where all my mornings opened calm and clear; O hills of green, O river-banks so fair, My country, I shall see you never, never here!
+[Wait 3; Amonasro in free; Amonasro enters right to 64; Music stops]
+AIDA: Heavens! My father!
+AMONASRO: Nothing escapes me, Aida. You love Radamès; he loves you; and you wait for him here. And your rival is a daughter of the Pharaohs!
+AIDA: And I am in her power. I, the daughter of Amonasro!
+AMONASRO: In her power? No. You can beat her if you will; and country, and throne, and love, all shall be yours.
+[Music: forests; Amonasro declaiming]
+AMONASRO (sings): Once more you'll see our forests sweet with balm, Our valleys cool, our temples all of gold!
+AIDA (sings): Once more I'd see our forests sweet with balm, Our valleys cool, our temples all of gold!
+AMONASRO: Then listen. Our people are in arms again. Everything is ready. I want only one thing more: to know what road the enemy will take.
+AIDA: Who could ever find that out?
+AMONASRO: You could. Radamès is coming. He loves you. He leads the Egyptians. Do you understand?
+[Aida imploring; Music stops]
+AIDA: Horror! No, no! Never!
+[Amonasro defying; Music: judges; Light: dark; Lightning]
+AMONASRO: Up, then, you hosts of Egypt! Burn our cities! Rivers of blood run through the streets; the dead rise up, and point at you, and cry, By your hand your country dies!
+AIDA: Pity, father!
+[Aida kneeling; Sound: thunder]
+AMONASRO: I see among them one ghost, all bones, that lifts its arms to curse you. It is your mother! Go! You are no child of mine. You are the slave of the Pharaohs!
+[Music: seeagain; Aida imploring]
+AIDA: I am not their slave! Do not curse me. I will be worthy of my country. O my country, how much you cost me!
+[Light: night; Amonasro at ease]
+AMONASRO: Courage. He is coming. I shall be there, among the palms, and I shall hear it all.
+[Amonasro exits right; Music stops; Aida goes to 56; Aida faces left]
+[Music: seeagain; Radamès in cloak; Radamès enters left to 34 declaiming]
+RADAMÈS (sings): I see you again, my sweet Aida!
+AIDA: Stop! Go from me. What do you hope for? The altars of another love are waiting for you.
+RADAMÈS: Never! Listen. Your people are in arms, and I shall lead ours. When I come back the second time a conqueror, I shall throw myself at the King's feet, and ask no prize but you.
+AIDA: And you do not fear Amneris? Her vengeance would fall like a thunderbolt, on me, on my father, on us all. There is only one way. If you love me, fly with me.
+[Music: virgin; Aida goes to 48; Aida declaiming]
+AIDA (sings): There, where the virgin forests rise, Sweet with the scent of flowers, In a new country, under new skies, The world shall all be ours.
+[Radamès at ease]
+RADAMÈS: To leave my country, and the altars of our gods? The soil where I first gathered glory, and the sky where we first loved?
+AIDA: Then you do not love me. Go. Amneris is waiting at the altar.
+[Radamès declaiming; Music: sunil]
+RADAMÈS: No! Never! Yes, we will fly together, away from these walls. The desert shall be our wedding bed, and the stars shall shine on us more brightly there.
+[Radamès goes to 38; Aida goes to 50; Wait 1; Music stops]
+AIDA: But tell me: by what road shall we slip past the army?
+RADAMÈS: By the one our men have chosen to fall on the enemy. It will be empty until tomorrow.
+AIDA: And that road is?
+RADAMÈS: The gorge of Napata.
+[Amonasro enters right to 72 declaiming; Sound: clash]
+AMONASRO: The gorge of Napata! My men will be there.
+RADAMÈS: Who is that? Who hears us?
+AMONASRO: The father of Aida, and the King of the Ethiopians!
+[Radamès defying; Lightning]
+RADAMÈS: You! Amonasro! The King! No, it is not true. It is a dream. I am dishonoured! For you I have betrayed my country!
+[Aida imploring]
+AMONASRO: You are not to blame. It was fate. Come: beyond the Nile the brave men of my heart are waiting, and there your love shall have its throne.
+[Amneris enters right to 80 declaiming; Ramfis enters right to 87 declaiming; Red fire]
+AMNERIS: Traitor!
+AIDA: My rival!
+[Amonasro in dagger; Amonasro faces right; Amonasro fighting]
+AMONASRO: You come to ruin my work! Then die!
+[Radamès goes to 70; Radamès faces left; Radamès defying]
+RADAMÈS: Stop, madman!
+RAMFIS: Guards, here!
+[Amonasro goes to 34; Radamès declaiming]
+RADAMÈS: Quick! Fly!
+AMONASRO: Come, my daughter!
+[Amonasro exits left; Aida exits left; Sound: horn]
+RAMFIS: After them!
+[Radamès faces right; Radamès kneeling]
+RADAMÈS: Holy priest, I remain with you.
+[Music: judges; Wait 4; Music stops]
+[Curtain]
+
+Scene: judgment, Act 4, 1. Before the hall of judgment
+[Light: candle; Music: amneris; Amneris in 1st dress; Amneris at 60]
+AMNERIS: My rival has escaped me, and Radamès waits for the priests to sentence him. He is no traitor. And yet he told the secret of the war, and would have fled with her. Traitors, all of them! To death! Oh, what am I saying? I love him still. If he could only love me!
+[Music stops; Radamès in 1st dress; Radamès enters right to 78]
+[Amneris faces right]
+[Music: plea; Amneris imploring]
+AMNERIS (sings): The priests have met to judge your crime, And dark the doom they bring; But clear yourself, and there is time: I'll kneel before the King.
+RADAMÈS (sings): The gods are witness, and they know My thought was free from blame. What have I left to live for now? My joy is gone, my name.
+AMNERIS: Live, for my sake! I would give up my country, my throne, my life, for you.
+RADAMÈS: For her I gave up my country and my honour. And you have killed her!
+AMNERIS: No. She lives. Her father fell in the flight; but she was lost to sight, and nobody has found her.
+[Radamès declaiming]
+RADAMÈS: Then the gods bring her safe to her own walls, and may she never know that I die for her.
+AMNERIS: Swear that you will never see her again, and I will save you.
+RADAMÈS: I cannot.
+AMNERIS: Once more: give her up!
+RADAMÈS: It is useless. Death is the greatest good, if I die for her.
+[Amneris defying; Music stops]
+AMNERIS: Who will save you, wretch, from the love that you have turned to fury? Heaven will avenge my tears!
+[Radamès at ease; Radamès goes to 20; Radamès exits left]
+[Amneris goes to 66; Amneris at ease; Music: judges]
+[Ramfis enters right to 44; First Priest enters right to 60; Second Priest enters right to 78]
+AMNERIS: Here they come, the white-robed ministers of death. Do not let me see them! And it was I who gave him into their hands.
+[Ramfis exits left; First Priest exits left; Second Priest exits left; Light: dark]
+[Amneris goes to 48; Amneris kneeling; Amneris faces left]
+RAMFIS (off stage, from below): Radamès! You gave away the secrets of your country. Defend yourself!
+RAMFIS (off stage, from below): He is silent. Traitor!
+[Sound: bell]
+AMNERIS (sings): O gods, have pity! He is without guilt! Save him, you gods!
+RAMFIS (off stage, from below): Radamès! You deserted the camp the day before the battle. Defend yourself! He is silent. Traitor!
+[Sound: bell]
+RAMFIS (off stage, from below): Radamès! You broke your faith to your country, to the King, and to your honour. Defend yourself! He is silent. Traitor!
+[Sound: bell; Amneris imploring]
+RAMFIS (off stage, from below): Radamès, your fate is decided. Under the altar of the god whom you offended, a tomb shall be opened for you, alive.
+[Amneris declaiming; Sound: thunder; Light: candle]
+AMNERIS: Alive, in the tomb! And they call themselves ministers of heaven!
+[Ramfis enters left to 40; First Priest enters left to 22]
+[Amneris defying; Music: plea]
+AMNERIS (sings): Priest, he you kill, you know it well, I loved him, loved him true. The curse of a heart torn in two, with his blood, Shall fall on you, on you!
+RAMFIS: He is a traitor. He dies.
+[Ramfis exits right; First Priest exits right; Amneris goes to 60; Amneris faces right; Amneris declaiming]
+AMNERIS: Impious men! My curse on you! The vengeance of heaven will find you!
+[Lightning; Wait 3; Music stops]
+[Curtain]
+
+Scene: tomb, Act 4, 2. The temple above, and the vault below
+[Light: candle; Radamès at 42; Music: ftha; Slab enters above to 50]
+[Sound: thunder; Wait 2; Music stops]
+RADAMÈS: The fatal stone is closed over me. This is my tomb. I shall not see the light again. I shall not see Aida. Where are you? May you at least live happy, and never know what became of me.
+[Aida in tomb; Aida enters left to 20]
+RADAMÈS: What was that? A sigh! A ghost! No, it is a human shape. Heavens! Aida!
+[Radamès declaiming; Radamès faces left; Music: prelude]
+AIDA: It is I. My heart foretold your sentence. I crept into this tomb while it was open; and here, far from every human eye, I came to die in your arms.
+[Radamès goes to 38; Radamès faces left; Aida declaiming; Music: seeagain]
+RADAMÈS (sings): To die, so pure and lovely! To die for love of me! No, you shall not! I loved you; you are too fair for this.
+[Music: angel; Aida imploring]
+AIDA (sings): See, the bright angel comes at last, On wings of radiance, through the gloom; He bears us up, all sorrow past, To joys eternal, from the tomb.
+[Wait 2; Music: ftha; Light: day; Red fire; Figure in Black enters above to 50]
+[Figure in Black comes forward]
+HIGH PRIESTESS (off stage, sings): Almighty, almighty Ptah!
+AIDA: What is that sad singing?
+RADAMÈS: The rejoicing of the priests. It is our hymn of death.
+[Radamès goes to 62; Radamès faces right; Radamès fighting; Wait 1]
+RADAMÈS: Can my strong arms not move you, fatal stone? It is in vain. All is over for us on this earth.
+[Radamès at ease; Radamès goes to 48; Radamès faces left; Aida goes to 36; Light: candle; Music: earth]
+AIDA (sings): O earth, farewell; farewell, O vale of tears, Dream of delight that sorrow fades away!
+RADAMÈS (sings): Heaven opens to us: our two wandering souls Fly to the light of the eternal day!
+[Aida kneeling; Radamès kneeling]
+RADAMÈS (sings): O earth, farewell; farewell, O vale of tears!
+[Aida falls; Radamès goes to 46; Light: night; Radamès faces left; Wait 2]
+FIGURE IN BLACK (above): Peace, I pray you. Peace, I implore. Isis be kind, and open heaven to you.
+HIGH PRIESTESS (off stage, sings): Almighty, almighty Ptah!
+[Stars; Wait 6; Music stops]
+[Curtain]
+` },
 ];
 
 export const BLANK = `Title: A New Play

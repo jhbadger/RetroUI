@@ -48,7 +48,7 @@ export class Prints {
   }
 }
 // The paper a figure is cut from; the sun, the moon and the snickersnee want a taller piece.
-const BOX = [-190, -245, 390, 262], TALL = [-190, -460, 390, 477], boxOf = (look) => (look.prop === "axe" || ["sun", "moon"].includes(look.thing) ? TALL : BOX);
+const BOX = [-190, -245, 390, 262], TALL = [-190, -460, 390, 477], boxOf = (look) => (["axe", "plumes"].includes(look.prop) || ["sun", "moon", "elephant", "ptah", "stone", "mourner"].includes(look.thing) ? TALL : BOX);
 export function figurePrint(prints, play, who, dress, pose, k) {
   const c = play.cast.get(who), look = c?.looks[dress] || c?.looks[""];
   if (!look) return null;
