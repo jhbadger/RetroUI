@@ -9,7 +9,7 @@ import { EFFECTS, LIGHTS, SOUNDS, TUNES, apply, empty, insertAfter, perform, rea
 import { BLANK, PLAYS } from "../js/apps/toytheatre/plays.js";
 import { SCORES } from "../js/apps/toytheatre/scores.js";
 import { SCENES, scene, tableauCurtain, theatreFront } from "../js/apps/toytheatre/scenery.js";
-import { parse, parts } from "../js/apps/toytheatre/sounds.js";
+import { Orchestra, parse, parts } from "../js/apps/toytheatre/sounds.js";
 
 let passed = 0, failed = 0;
 const ok = (v, what) => (v ? passed++ : (failed++, console.log("FAIL:", what)));
@@ -76,5 +76,28 @@ for (const name of Object.keys(SCORES)) {
 }
 const tune = parse("c5q. e d4 r a4e");
 ok(tune.notes.length === 5 && Math.abs(tune.notes.at(-1).f - 440) < 0.01 && tune.beats === 6.5, "notes: " + JSON.stringify(tune));
+// what the band's loudness is told to do, with an audio context that only takes notes
+{
+  const out = [], param = () => ({ value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {}, setTargetAtTime(v, at, k) { this.last = [v, k]; } }), starts = [];
+  const node = () => ({ gain: param(), frequency: param(), connect(to) { if (to === "house") out.push(this); return to; }, disconnect() { this.gone = true; }, start: (at) => starts.push(at), stop() {} });
+  globalThis.window = { AudioContext: class { currentTime = 10; state = "running"; destination = "house"; createGain = node; createOscillator = node; createBiquadFilter = node; } };
+  const later = globalThis.setTimeout;
+  globalThis.setTimeout = () => 0;
+  const band = new Orchestra();
+  band.play("sun");
+  band.play("sun");
+  ok(out.length === 1, "the same tune goes on");
+  band.quiet(0.65);
+  const soft = out[0].gain.last[0], first = starts.length;
+  band.play("waltz");
+  ok(out.length === 2 && Math.abs(out[1].gain.value - soft) < 1e-9, "a new tune is as soft as the last one was");
+  ok(out[0].gain.last[0] === 0 && out[0].gain.last[1] > 0.2 && Math.min(...starts.slice(first)) >= 10.6, "it comes in as the last one dies away");
+  band.play(null);
+  ok(out[1].gain.last[0] === 0 && out[1].gain.last[1] > 0.6, "silence comes slowly");
+  band.stop();
+  ok(out.every((g) => g.gain.last[0] === 0 && g.gain.last[1] < 0.1), "Stop is quick, for a tune that was fading too");
+  globalThis.setTimeout = later;
+  delete globalThis.window;
+}
 console.log(`${passed} checks passed${failed ? `, ${failed} FAILED` : ""}.`);
 process.exit(failed ? 1 : 0);

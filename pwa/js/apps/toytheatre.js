@@ -455,12 +455,21 @@ export default async function toytheatre(app, file) {
   };
   const theatre = h("div.tt-theatre", stage, caption, controls);
 
+  // While a play runs, the words keep the height of the longest so far, so that the stage isn't resized at every line.
+  let highest = 0, across = 0;
+  function steady() {
+    if (!playing || across !== caption.clientWidth) caption.style.minHeight = "";
+    if (!playing) return void (across = highest = 0);
+    if (across !== caption.clientWidth) (across = caption.clientWidth), (highest = 0);
+    if (caption.offsetHeight > highest) caption.style.minHeight = `${(highest = caption.offsetHeight)}px`;
+  }
   function showCue() {
     const c = play?.cues[cue - 1];
     caption.classList.toggle("deed", c?.kind !== "speech");
     speaker.textContent = c?.kind === "speech" ? c.who + (c.how ? ` (${c.how})` : "") : "";
     words.textContent = !play ? "" : !c ? `${play.title}.  ${play.about}` : c.kind === "speech" ? c.text : c.kind === "scene" ? `Scene ${c.scene + 1}.  ${play.scenes[c.scene].title}.` : c.acts.map(say).join("; ") + ".";
     playButton.text = playing ? "Stop" : "Play";
+    steady();
   }
   function sceneList() {
     const pairs = play.scenes.map((s, i) => [i, `${i + 1}. ${s.title.length > 26 ? s.title.slice(0, 25) + "…" : s.title}`]);
@@ -496,7 +505,7 @@ export default async function toytheatre(app, file) {
   // Perform the next cue, as from `from` on the clock.
   function next(from = clock) {
     if (!play || cue >= play.cues.length) {
-      if (playing) halt();
+      if (playing) halt(4);
       return false;
     }
     hush();
@@ -509,7 +518,9 @@ export default async function toytheatre(app, file) {
     if (c.kind === "scene" && cue === 1 && noises.value) noise("bell", 0.4);
     if (c.kind === "acts") sounds(c.acts);
     band();
-    orchestra.quiet(c.kind === "speech");
+    // A direction that is over in a moment neither takes the line away nor brings the band up: it would only flicker.
+    const passing = playing && c.kind === "acts" && due - from < 1.6;
+    if (!passing) orchestra.quiet(c.kind !== "speech" ? 1 : aloud.value ? 0.4 : /\bsing/i.test(c.how) ? 1 : 0.65);
     if (c.kind === "speech") {
       speaking = c.who;
       spokeAt = clock;
@@ -527,7 +538,7 @@ export default async function toytheatre(app, file) {
         }
       }
     }
-    showCue();
+    if (!passing) showCue();
     if (sceneCombo && st.number !== undefined) sceneCombo.pick(st.number);
     wake();
     return true;
@@ -543,12 +554,12 @@ export default async function toytheatre(app, file) {
     showCue();
     wake();
   }
-  function halt() {
+  function halt(fade) {
     playing = false;
     waiting = null;
     hush();
     timed = [];
-    orchestra.stop();
+    orchestra.stop(fade);
     speaking = null;
     if (play) showCue();
   }
@@ -653,7 +664,7 @@ export default async function toytheatre(app, file) {
     if (waiting && clock > waiting.limit) waiting = null;
     if (speaking && clock > due && !waiting) {
       speaking = null;
-      orchestra.quiet(false);
+      if (!playing) orchestra.quiet(1); // (or the next cue sees to it)
     }
     // A cue that is given late begins when it was due, so that the lateness doesn't add up over a play; and
     // directions that are over already are passed in one go, but a speech is always seen.
@@ -666,7 +677,9 @@ export default async function toytheatre(app, file) {
       drawnAt = ms;
       stage.repaint();
     }
-    if (active || !calm) frame = requestAnimationFrame(tick);
+    last = ms;
+    cancelAnimationFrame(frame); // (a cue given just now has asked for one already, and one is enough)
+    frame = active || !calm ? requestAnimationFrame(tick) : 0;
   }
   function wake() {
     if (frame || view !== "stage") return;

@@ -89,19 +89,24 @@ export class Orchestra {
   constructor() {
     this.volume = 0.7;
     this.tune = null;
+    this.level = 1;
+    this.fading = new Set();
   }
+  // Another tune comes in as the last one dies away, and silence (no name) comes slowly.
   play(name) {
     if (name === this.tune) return;
-    this.stop();
+    const after = !!this.out;
+    this.stop(name ? 0.9 : 2.6);
     const score = name && parts(name);
     if (!score || !this.volume) return;
     this.tune = name;
     const c = audio(), beat = 60 / score.bpm, long = Math.max(...score.parts.map((p) => p[0].beats)) * beat;
     const out = (this.out = c.createGain());
-    out.gain.value = this.volume * TOYS;
+    out.gain.value = this.volume * TOYS * this.level;
     out.connect(c.destination);
-    let from = c.currentTime + 0.08;
+    let from = c.currentTime + (after ? 0.7 : 0.08);
     const round = () => {
+      from = Math.max(from, c.currentTime + 0.05);
       for (const [part, v] of score.parts) for (const n of part.notes) if (n.f) this.note(c, out, v, n.f, from + n.at * beat, n.len * beat);
       from += long;
       this.timer = setTimeout(round, Math.max(50, (from - c.currentTime - 1.5) * 1000));
@@ -122,16 +127,22 @@ export class Orchestra {
     o.start(at);
     o.stop(end + 0.07);
   }
-  quiet(on) { // while somebody speaks
-    if (this.out) this.out.gain.setTargetAtTime(this.volume * TOYS * (on ? 0.4 : 1), audio().currentTime, 0.15);
+  quiet(level) { // softer while somebody speaks
+    this.level = level;
+    if (this.out) this.out.gain.setTargetAtTime(this.volume * TOYS * level, audio().currentTime, 0.3);
   }
-  stop() {
+  // Fade away in so many seconds.  A quick stop takes along whatever was still fading.
+  stop(secs = 0.3) {
     clearTimeout(this.timer);
     this.tune = null;
-    if (!this.out) return;
-    const c = audio(), old = this.out;
-    old.gain.setTargetAtTime(0, c.currentTime, 0.06);
-    setTimeout(() => old.disconnect(), 500);
+    if (this.out) this.fading.add(this.out);
+    if (!this.fading.size) return;
+    const now = audio().currentTime;
+    for (const g of secs < 0.5 ? this.fading : [this.out]) {
+      if (!g) continue;
+      g.gain.setTargetAtTime(0, now, secs / 4);
+      setTimeout(() => (g.disconnect(), this.fading.delete(g)), secs * 1500);
+    }
     this.out = null;
   }
 }
