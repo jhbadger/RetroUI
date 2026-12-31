@@ -2347,6 +2347,524 @@ HIGH PRIESTESS (off stage, sings): Almighty, almighty Ptah!
 [Stars; Wait 6; Music stops]
 [Curtain]
 ` },
+  { id: "flute", scene: "suntemple", group: [["Papageno", "carouse", 10], ["Tamino", "stand", 29], ["Pamina", "declaim", 47], ["Sarastro", "stand", 65, -1], ["Queen of the Night", "defy", 87, -1]], text: `Title: The Magic Flute
+About: Or, The Prince, the Bird-catcher and the Queen of the Night. Abridged from the opera of 1791: Emanuel Schikaneder's story, in new English words, and Wolfgang Amadeus Mozart's own tunes.
+
+Character: Tamino (a prince, a long way from home) | hair long umber, coat doublet crimson, collar falling, trim gold, sash belt gold, legs hose straw, boots umber, cape cape blue, skin #dba47c
+Dress: Tamino, portrait | hair long umber, coat doublet crimson, collar falling, trim gold, sash belt gold, legs hose straw, boots umber, cape cape blue, prop portrait gold, skin #dba47c
+Dress: Tamino, flute | hair long umber, coat doublet crimson, collar falling, trim gold, sash belt gold, legs hose straw, boots umber, cape cape blue, prop flute gold, skin #dba47c
+Dress: Tamino, pilgrim | hair long umber, coat robe plain, collar none, trim gold, sash sash gold, prop flute gold, skin #dba47c
+Dress: Tamino, crowned | hat wreath gold, hair long umber, coat robe plain, collar sun gold, trim gold, sash sash gold, skin #dba47c
+Character: Papageno (a bird-catcher, all in feathers) | hat crest green, plume crimson, hair short umber, coat feathers green, sash crimson, trim gamboge, legs hose green, boots green, shoulder cage straw, prop pipes straw
+Dress: Papageno, padlock | hat crest green, plume crimson, hair short umber, coat feathers green, sash crimson, trim gamboge, legs hose green, boots green, mask padlock gold
+Dress: Papageno, plain | hat crest green, plume crimson, hair short umber, coat feathers green, sash crimson, trim gamboge, legs hose green, boots green
+Dress: Papageno, bells | hat crest green, plume crimson, hair short umber, coat feathers green, sash crimson, trim gamboge, legs hose green, boots green, prop chime silver
+Dress: Papageno, goblet | hat crest green, plume crimson, hair short umber, coat feathers green, sash crimson, trim gamboge, legs hose green, boots green, prop goblet gold
+Character: Pamina (daughter of the Queen of the Night) | hat diadem gold, plume rose, hair long black, coat bodice plain, legs gown rose, trim gold, sash sash sky, skin #dba47c
+Dress: Pamina, dagger | hat diadem gold, plume rose, hair long black, coat bodice plain, legs gown rose, trim gold, sash sash sky, prop dagger silver, skin #dba47c
+Dress: Pamina, pilgrim | hat wreath green, hair long black, coat bodice plain, legs gown plain, trim gold, sash sash gold, skin #dba47c
+Dress: Pamina, crowned | hat wreath gold, hair long black, coat bodice plain, legs gown plain, trim gold, sash sash gold, skin #dba47c
+Character: Queen of the Night | hat stars gold, plume silver, hair long black, coat bodice blue, legs gown blue, trim gold, sash belt gold, cape stars purple, tall, skin #dba47c
+Dress: Queen of the Night, dagger | hat stars gold, plume silver, hair long black, coat bodice blue, legs gown blue, trim gold, sash belt gold, cape stars purple, prop dagger silver, tall, skin #dba47c
+Character: Sarastro (High Priest of the Sun) | hat crown gold, hair long plain, beard long plain, coat robe crimson, collar sun gold, trim gold, sash belt gold, cape cape gamboge, prop staff gold, tall, skin #a9683d
+Character: Monostatos (overseer of the palace) | hat turban purple, plume black, hair short black, beard moustache black, coat coat green, trim gamboge, sash sash crimson, legs trousers purple, boots black, scowling
+Dress: Monostatos, torch | hat turban purple, plume black, hair short black, beard moustache black, coat coat green, trim gamboge, sash sash crimson, legs trousers purple, boots black, prop torch, scowling
+Character: First Lady (of the Queen's three) | hat hood black, hair long umber, coat bodice purple, legs gown purple, trim silver, sash belt silver, cape cape black, prop lance silver, skin #c98f66
+Character: Second Lady | hat hood black, hair long gamboge, coat bodice blue, legs gown blue, trim silver, sash belt silver, cape cape black, prop lance silver
+Character: Third Lady | hat hood black, hair long black, coat bodice bottle, legs gown bottle, trim silver, sash belt silver, cape cape black, prop lance silver, skin #8f5835
+Character: First Boy (one of three who know the way) | hat wreath gold, hair ringlets gamboge, coat tunic plain, legs hose plain, boots gamboge, sash sash sky, trim gold, prop palm silver, small, soft
+Character: Second Boy | hat wreath gold, hair ringlets black, coat tunic plain, legs hose plain, boots gamboge, sash sash rose, trim gold, prop palm silver, small, soft, skin #a9683d
+Character: Third Boy | hat wreath gold, hair ringlets umber, coat tunic plain, legs hose plain, boots gamboge, sash sash gamboge, trim gold, prop palm silver, small, soft, skin #dba47c
+Character: The Speaker (an old priest) | hair bald grey, beard long grey, coat robe sky, collar sun gold, trim gold, sash belt plain, prop staff, skin #c98f66
+Character: First Priest | hair short black, coat robe plain, collar sun gold, trim gold, sash sash sky, prop torch, skin #8f5835
+Character: Second Priest | hair short grey, beard full grey, coat robe plain, collar sun gold, trim gold, sash sash vermilion
+Character: First Man in Armour | hat flames grey, plume vermilion, coat armour grey, collar none grey, trim gold, legs hose grey, boots grey, prop lance, tall, skin #c98f66
+Character: Second Man in Armour | hat flames grey, plume vermilion, coat armour grey, collar none grey, trim gold, legs hose grey, boots grey, prop lance, tall, skin #8f5835
+Character: Guard | hat helmet gamboge, plume blue, hair short umber, beard full umber, coat tunic blue, sash belt gamboge, legs trousers umber, boots black, prop staff
+Character: Second Guard | hat helmet gamboge, plume vermilion, hair short black, coat tunic vermilion, sash belt gamboge, legs trousers bottle, boots black, prop rope, stout, skin #b97a4c
+Character: Papagena (who is eighteen years and two minutes old) | hat crest rose, plume sky, hair ringlets gamboge, coat feathers rose, sash sky, trim gamboge, legs gown rose
+Dress: Papagena, old | hat hood sepia, hair bun plain, coat bodice grey, collar kerchief umber, sash apron stone, trim grey, legs gown sepia, prop staff
+Dress: Papagena, jug | hat hood sepia, hair bun plain, coat bodice grey, collar kerchief umber, sash apron stone, trim grey, legs gown sepia, prop goblet
+Character: Serpent | thing serpent
+Dress: Serpent, slain | thing deadserpent
+Character: Lion | thing lion
+Character: Monkey | thing monkey
+Character: Ostrich | thing ostrich
+Character: Car | thing lioncar
+Character: Crescent | thing crescent
+Character: Table | thing table
+Character: Tree | thing bough
+
+Scene: pass, Act 1, 1. A rocky pass, with a temple in it
+[Light: dawn; Music: fluteoverture; Wait 7]
+[Music: hurry; Tamino enters left to 40 imploring]
+TAMINO: Help! Help! or I am lost! It comes on, and it comes on!
+[Serpent enters left to 22; Tamino goes to 62; Sound: roar]
+[Tamino faces left]
+[Tamino falls; Serpent goes to 38]
+[Music: triumph; First Lady enters right to 82 fighting; Second Lady enters right to 72 fighting; Third Lady enters right to 60 fighting]
+FIRST LADY: Die, monster, by our power!
+[Lightning; Sound: thunder; Serpent in slain]
+[Wait 1; First Lady at ease; Second Lady at ease; Third Lady at ease]
+SECOND LADY: Done! In three pieces: one for each of us.
+[Music stops; Third Lady goes to 52]
+THIRD LADY: And see, a young man, fainted clean away. And how handsome!
+FIRST LADY: Go, both of you, and tell our Queen. I shall stay and guard him.
+SECOND LADY: You go! I shall do the guarding.
+THIRD LADY: I am excellent at guarding.
+FIRST LADY: Then nobody guards him, and we go all three. Come away!
+[First Lady exits right; Second Lady exits right; Third Lady exits right]
+[Wait 1; Tamino rises; Tamino at ease]
+TAMINO: Am I alive? And the serpent dead at my feet! Hush: somebody is coming down the rocks.
+[Tamino goes to 80; Music: fowler; Papageno enters left to 48]
+[Tamino faces left; Papageno imploring; Wait 1; Papageno carousing]
+PAPAGENO (sings): The jolly fowler, that is me, As merry as a man can be! By young and old, on every hand, They know the fowler through the land.
+[Papageno imploring; Wait 1; Papageno carousing]
+PAPAGENO (sings): I pipe a tune, and one by one The birds hop in, and there, it's done! But if I had a net so wide, I'd pipe myself a pretty bride!
+[Papageno imploring; Wait 3; Music stops; Papageno at ease]
+[Tamino goes to 66]
+PAPAGENO: Good morning! Papageno is my name. I catch birds for the Queen of the Night, and her three Ladies pay me in cake and wine.
+TAMINO: Then was it you, good friend, who killed this terrible snake?
+[Papageno declaiming]
+PAPAGENO: Snake? Where? (He jumps.) Is it quite dead? Then, yes! That was me. I strangled it with my bare hands.
+[First Lady enters right to 86 defying; Second Lady enters right to 78 defying; Third Lady enters right to 30 defying]
+FIRST LADY (with the others): Papageno!
+[Papageno kneeling]
+PAPAGENO: Ah. Good ladies, here are your birds.
+[Papageno in plain; First Lady at ease; Second Lady at ease; Third Lady at ease]
+FIRST LADY: And here is your pay. No wine today, but clear cold water.
+THIRD LADY: And in place of the cake, this golden padlock, to shut up a mouth that tells lies.
+[Papageno at ease; Papageno in padlock; Sound: clash]
+PAPAGENO: Hm! Hm hm hm!
+[Papageno exits left; First Lady goes to 74]
+FIRST LADY: It was we, Prince, who saved you. Our Queen sends you this: the picture of her daughter.
+[Third Lady exits left; Second Lady exits right; Tamino in portrait; Tamino declaiming]
+[Music: portrait; First Lady goes to 82]
+TAMINO (sings): Oh, picture of so sweet a grace, No eye has seen so dear a face! I feel it, how this lovely sight Fills all my heart with new delight.
+[Wait 6; Music stops; Tamino at ease]
+FIRST LADY: She is called Pamina. A mighty sorcerer stole her away, one fine day in May. His name is Sarastro.
+[Sound: thunder; Light: night]
+FIRST LADY: It is the Queen herself. She comes!
+[First Lady exits right; Lightning; Sound: thunder]
+[Curtain]
+
+Scene: stars, Act 1, 2. The mountains open, and show the hall of the Queen of the Night
+[Light: night; Stars; Crescent at 58; Tamino at 24 kneeling; Queen of the Night at 58 declaiming]
+[Queen of the Night faces left; Queen of the Night comes forward]
+[Wait 2]
+QUEEN OF THE NIGHT: Do not tremble, dear young man. Who better than you to comfort a mother's heart?
+[Music: sorrow; Queen of the Night imploring]
+QUEEN OF THE NIGHT (sings): My days are only made for weeping, My daughter's gone, and joy is dead. A villain took her from my keeping; With her my happiness has fled.
+QUEEN OF THE NIGHT (sings): I saw her tremble, heard her crying, And all my help was far too weak.
+[Queen of the Night declaiming]
+QUEEN OF THE NIGHT (sings): But you, but you shall go and free her! And you shall be my daughter's knight. And when the day is won, I give her To you, for ever, in my sight.
+[Wait 3; Music stops; Lightning; Sound: thunder]
+[Queen of the Night flies; Crescent flies; Light: dawn]
+[Tamino at ease; Tamino goes to 40]
+TAMINO: Was it real, or did I dream it?
+[Music: hm; Papageno in padlock; Papageno enters left to 22 imploring]
+PAPAGENO (sings): Hm! Hm! Hm! Hm! Hm hm hm hm! Hm hm hm hm! Hm hm hm hm!
+[Tamino faces left]
+TAMINO (sings): Poor fellow, he has had his sentence, And cannot say a word at all!
+[First Lady enters right to 84; Second Lady enters right to 72; Third Lady enters right to 60]
+FIRST LADY: The Queen forgives you, Papageno. Come: off with the lock.
+[Papageno in plain; Papageno carousing; Sound: clash]
+PAPAGENO: I can talk again! I can chatter! I can natter!
+[Music stops; Tamino faces right; Third Lady goes to 54 declaiming]
+THIRD LADY: Prince, take this flute from the Queen. It can turn sorrow to joy, and it will guard you in the greatest danger.
+[Tamino in flute; Third Lady at ease; Second Lady goes to 62]
+SECOND LADY: And you, Papageno, are to go with him, to Sarastro's castle.
+[Papageno imploring]
+PAPAGENO: Thank you, no! He will have me plucked and roasted, and given to the dogs.
+SECOND LADY: The Prince will look after you; and here is a chime of silver bells.
+[Papageno in bells; Papageno declaiming; Sound: bell]
+PAPAGENO: Oh! May I play them? Then perhaps I might go. A little of the way.
+FIRST LADY: Three Boys, young and wise, will show you the road. Do what they tell you.
+[Music: spirits; First Boy enters above to 34; Second Boy enters above to 47; Third Boy enters above to 88]
+[Wait 3; First Lady declaiming; Second Lady declaiming; Third Lady declaiming; Tamino declaiming; Papageno carousing]
+TAMINO (with them all, sings): Farewell, farewell! We go our way. Farewell, until another day!
+[Wait 4]
+[Curtain]
+
+Scene: amneris, Act 1, 3. A room in Sarastro's palace
+[Light: day; Music: sly; Monostatos at 30 creeping; Guard at 80; Pamina at 58 imploring]
+[Pamina faces left; Guard faces left]
+MONOSTATOS: So, my little dove! You tried to run away, did you? Fetch the ropes!
+[Wait 1; Guard exits right; Pamina falls]
+MONOSTATOS: Fainted! Bother.
+[Music stops; Papageno in bells; Papageno enters right to 78 creeping]
+PAPAGENO: Aha, there are people here. In I go, as bold as anything.
+[Papageno goes to 50; Monostatos goes to 42]
+[Papageno defying; Monostatos defying; Sound: knock]
+MONOSTATOS: Hoo!
+PAPAGENO: Hoo!
+[Wait 1; Papageno imploring; Monostatos imploring]
+MONOSTATOS: That is a monster! Feathers all over!
+PAPAGENO: That is the sorcerer! Have mercy! Hoo!
+[Monostatos exits left; Papageno exits right; Sound: scream]
+[Wait 1; Pamina rises]
+PAMINA: Mother! Ah, I only dreamed of her.
+[Papageno enters right to 78]
+PAPAGENO: How silly of me. If there are birds with crests on, why not a man in a turban? Ah! Pamina, the Queen's daughter?
+[Pamina faces right]
+PAPAGENO: I come from your mother. There is a prince. He saw your picture, and now he is so much in love that he runs. I ran in front.
+[Pamina declaiming]
+PAMINA: In love with me! You have a kind heart, my friend. Have you no wife at home?
+PAPAGENO: Not so much as a sweetheart. I could pull all my feathers out, when I think of it.
+[Music: manly; Pamina at ease; Pamina comes forward; Papageno goes to 72]
+PAMINA (sings): In every man whose heart is loving A gentle heart is sure to be.
+PAPAGENO (sings): And sharing every sweet emotion Is woman's gift to him, and me.
+[Pamina declaiming; Papageno declaiming]
+PAMINA (with Papageno, sings): Oh, love is all the joy we're given, By love alone we live, we two; It makes of earth a part of heaven: For man and wife, for me, for you!
+[Wait 3; Music stops]
+[Papageno exits right; Pamina exits right]
+[Curtain]
+
+Scene: threegates, Act 1, 4. A grove, before the Temples of Wisdom, Reason and Nature
+[Light: day; Music: goal; Tamino in flute; First Boy at 20; Second Boy at 31; Third Boy at 42; Tamino at 60]
+[Tamino faces left]
+FIRST BOY (with the others, sings): This is the road that brings you there; But, youth, you'll win it like a man. So hear our words, and have a care: Be true; be patient; hold your tongue!
+[Wait 3]
+[First Boy flies; Second Boy flies; Third Boy flies; Music stops]
+[Wait 1; Tamino faces right; Tamino goes to 34]
+TAMINO: Three doors. This does not look like the house of a villain. Well, I shall knock.
+[Tamino goes to 22; Sound: knock]
+FIRST PRIEST (off stage, with voices, sings): Stand back!
+[Tamino goes to 40; Sound: knock; The Speaker enters right to 56]
+[The Speaker faces left]
+THE SPEAKER: What do you seek here in the holy place, bold stranger?
+TAMINO: Love, and goodness.
+THE SPEAKER: Fine words. But I see vengeance burning in your face.
+[Tamino defying]
+TAMINO: Vengeance only on a villain! Sarastro tore Pamina from her mother's arms. Do you deny it?
+THE SPEAKER: It is true. But I may not tell you why; not yet, dear son.
+[The Speaker exits right; Light: dusk; Tamino imploring; Tamino comes forward]
+TAMINO: O endless night, when will you pass? And does Pamina live?
+FIRST PRIEST (off stage, with voices, sings): Pamina, Pamina is living still.
+[Light: day; Music: fluteair; Tamino declaiming]
+TAMINO: She lives! Then let me thank you, gods, with every note I have.
+[Tamino imploring; Wait 3; Lion enters right to 76]
+[Lion faces left; Monkey enters left to 20; Ostrich enters right to 88]
+[Ostrich faces left; Wait 3]
+TAMINO (sings): How strong your magic is, sweet flute! For when you play, the wild things come, And even beasts feel joy, and dance.
+[Tamino imploring; Wait 2; Lion goes to 68; Monkey goes to 26; Ostrich goes to 84; Wait 4]
+[Music stops; Tamino at ease; Sound: horn]
+TAMINO: Papageno's pipe! Perhaps he has found her!
+[Tamino exits left; Monkey exits left; Lion exits right; Ostrich exits right]
+[Pamina enters right to 60; Papageno in bells; Papageno enters right to 74]
+PAMINA: Quick, quick! I heard his flute. This way!
+[Monostatos enters left to 30 defying; Guard enters left to 18; Sound: clash]
+[Second Guard enters right to 88 defying]
+MONOSTATOS: Aha! I have you both. Steel and iron! Tie them up, my lads!
+[Papageno imploring]
+PAPAGENO: Come, pretty bells, and make their ears ring!
+[Music: bells; Papageno declaiming; Wait 2; Monostatos carousing; Guard carousing; Second Guard carousing]
+[Monostatos goes to 44; Guard goes to 32; Second Guard goes to 80; Wait 1]
+MONOSTATOS (with the Guards, sings): Oh, that sounds so pretty, oh, that sounds so fine! La la la, la la la, la la la la la! I never heard anything half so divine!
+[Monostatos goes to 26 declaiming; Guard goes to 40 carousing; Second Guard goes to 88 declaiming; Wait 2]
+[Monostatos goes to 38 carousing; Guard goes to 24 declaiming; Wait 2]
+[Guard exits left; Second Guard exits right; Monostatos exits left; Wait 3; Music stops]
+[Papageno carousing]
+PAPAGENO: Ha ha ha! It works!
+[Sound: horn; Music: triumph]
+FIRST PRIEST (off stage, with voices, sings): Long live Sarastro! Sarastro, long life!
+[Papageno imploring]
+PAPAGENO: Sarastro! Oh, if I were a mouse! What shall we tell him?
+PAMINA: The truth, my friend, even if it were a crime.
+[Papageno goes to 85; Pamina goes to 72; Car enters left to 40; Sarastro enters left to 26; First Priest enters left to 14]
+[Sarastro goes behind; Pamina faces left; Papageno faces left]
+[Music stops; Pamina kneeling]
+PAMINA: My lord, it is true, I ran away. That wicked man wanted me to love him.
+SARASTRO: Rise up, dear child. But I cannot let you go back to your mother; not yet.
+[Pamina at ease; Tamino in 1st dress; Tamino enters right to 82; Monostatos enters right to 92; Papageno goes to 56]
+MONOSTATOS: Come along, young sir! Down on your knees to Sarastro!
+[Pamina faces right; Tamino declaiming]
+PAMINA: It is he!
+TAMINO: It is she! I believe it is no dream!
+[Music: portrait; Tamino goes to 78 imploring; Pamina imploring]
+MONOSTATOS: Hands off! My lord, this bird-man tried to steal her. I think I have deserved something.
+SARASTRO: You have. Give this worthy man at once, seventy-seven hours in the kitchen, washing dishes.
+[Music stops; Monostatos imploring]
+[Monostatos exits right; Sarastro declaiming]
+SARASTRO: Now lead these two strangers into the temple of our trials.
+[Music: triumph; Tamino declaiming; Pamina declaiming; Papageno declaiming]
+FIRST PRIEST (off stage, with voices, sings): Then earth is a heaven, and night is a day!
+[Wait 3]
+[Curtain]
+
+Scene: vulcan, Act 2, 1. Inside the temple
+[Light: candle; Music: priests; Wait 2; First Priest enters left to 60; Second Priest enters left to 46; The Speaker enters left to 32]
+[Sarastro enters right to 76]
+[Sarastro faces left; Wait 6]
+SARASTRO: Brothers, the prince Tamino is waiting at our door. He wants to look into the light.
+[Music stops]
+THE SPEAKER: Is he good?
+SARASTRO: He is good.
+SECOND PRIEST: Can he hold his tongue?
+SARASTRO: He can.
+FIRST PRIEST: But he is a prince.
+SARASTRO: He is more than that. He is a man.
+[Music: threefold; First Priest declaiming; Second Priest declaiming; The Speaker declaiming; Wait 4]
+SARASTRO: I took Pamina from her mother, who would put out the light itself. She is meant for him. Let the trials begin.
+[Music: isis; Sarastro imploring; First Priest at ease; Second Priest at ease; The Speaker at ease]
+SARASTRO (sings): O Isis and Osiris, send The spirit of wisdom on these two! You that are every pilgrim's friend, Make strong their hearts to see it through.
+THE SPEAKER (with the Priests, sings): Make strong their hearts to see it through.
+[Wait 5; Music stops]
+[Sarastro exits right; First Priest exits left]
+[Tamino in 1st dress; Tamino enters right to 70; Papageno in plain; Papageno enters right to 82]
+[The Speaker goes to 50; Second Priest goes to 36; Tamino faces left; Papageno faces left; Light: night; Sound: thunder]
+PAPAGENO: Oh dear, oh dear.
+THE SPEAKER: Prince, there is still time to turn back. Will you go through every trial?
+TAMINO: Every one.
+SECOND PRIEST: And you, will you fight for wisdom too?
+PAPAGENO: Fighting is not my line; nor is wisdom, much. Give me something to eat and drink, and if it could be managed, a nice little wife.
+SECOND PRIEST: And if Sarastro had kept one for you, just like you, and her name were Papagena?
+[Papageno declaiming]
+PAPAGENO: Like me? Could I have a look at her?
+THE SPEAKER: You could; but you must not speak to her, nor the Prince to Pamina. That is the first trial: silence.
+[Papageno at ease; Second Priest exits left; The Speaker exits left; Light: dark]
+PAPAGENO: Hi! Bring back the lights!
+[Music: hm; First Lady enters below to 24; Second Lady enters below to 36; Third Lady enters below to 48]
+FIRST LADY (with the others): What? You two, in this dreadful place? You will never, never get out alive!
+THIRD LADY: They say that whoever swears to these priests goes straight down to the pit, feathers and all.
+[Papageno imploring]
+PAPAGENO: Feathers and all!
+TAMINO: Papageno, hush! A wise man thinks for himself, and listens to no tattle.
+[Red fire; Sound: thunder; Music stops]
+FIRST PRIEST (off stage, with voices, sings): The holy place has been profaned! Away, away with them!
+[First Lady sinks; Second Lady sinks; Third Lady sinks; Papageno falls; Sound: scream]
+[Wait 1; Light: candle; The Speaker enters left to 40]
+THE SPEAKER: Well done, Prince! You stood fast. And your friend, what is he doing on the floor?
+PAPAGENO: I am in a faint.
+[Papageno rises; Wait 1]
+PAPAGENO: With so much walking about, one could go off love altogether.
+[The Speaker exits left; Tamino exits left; Papageno exits left]
+[Curtain]
+
+Scene: moongarden, Act 2, 2. A garden, by moonlight
+[Light: night; Pamina at 66 kneeling; Music: sly; Monostatos enters left to 24 creeping]
+[Pamina faces left; Wait 1]
+MONOSTATOS (sings): Everybody has a sweetheart, Bills and coos and has his fun! Only I must do without one; Soon there will be two, not one!
+[Monostatos goes to 38 creeping; Wait 3]
+[Lightning; Sound: thunder; Music stops; Queen of the Night enters below to 50 defying]
+[Queen of the Night faces left]
+QUEEN OF THE NIGHT: Back!
+[Monostatos imploring]
+MONOSTATOS: Help! It is the Queen of the Night!
+[Monostatos exits left; Pamina at ease; Queen of the Night faces right]
+PAMINA: Mother! My own mother!
+QUEEN OF THE NIGHT: Your father left the sevenfold circle of the sun to Sarastro, and my power is gone with it. Do you see this steel?
+[Queen of the Night in dagger; Queen of the Night declaiming]
+QUEEN OF THE NIGHT: It was sharpened for him. You will kill him, and bring me the shining circle back.
+[Pamina imploring]
+PAMINA: Mother! He has been kind to me! I cannot!
+[Music: vengeance; Lightning; Queen of the Night defying]
+QUEEN OF THE NIGHT (sings): The rage of hell is boiling in my bosom; Death and despair are flaming round my head! If by your hand Sarastro does not perish, Then you are none of mine; to me you're dead!
+[Wait 5; Queen of the Night declaiming; Wait 6; Lightning]
+QUEEN OF THE NIGHT (sings): Cast off for ever, and disowned for ever, And torn apart is every tie of love, If it is not through you Sarastro perish! Hear me! hear me! Hear a mother's oath!
+[Lightning; Sound: thunder; Wait 3; Queen of the Night in 1st dress; Pamina in dagger]
+[Queen of the Night sinks; Music stops; Wait 1]
+[Monostatos enters left to 44 creeping]
+MONOSTATOS: I heard every word. One syllable from me, and it is all up with your mother. Unless you love me!
+[Pamina declaiming]
+PAMINA: No!
+[Monostatos defying]
+MONOSTATOS: No? Then give me that knife!
+[Sound: thunder; Sarastro enters right to 82 defying]
+[Sarastro faces left; Monostatos kneeling; Pamina goes to 60]
+MONOSTATOS: My lord! I am innocent! It was she, she had the knife!
+SARASTRO: Your heart is as crooked as your story. Go!
+[Monostatos at ease; Monostatos goes to 20]
+MONOSTATOS (aside): If I cannot have the daughter, I shall go and try the mother.
+[Monostatos exits left; Pamina in 1st dress; Pamina kneeling; Pamina faces right; Sarastro at ease]
+PAMINA: My lord, do not punish my mother!
+SARASTRO: You shall see how I take my revenge on her.
+[Music: halls; Sarastro declaiming; Pamina at ease]
+SARASTRO (sings): Within these holy halls, Revenge has never grown; And if a brother falls, He is not left alone. A friend will take him by the hand, And lead him to a better land.
+[Wait 6; Music stops]
+[Curtain]
+
+Scene: memphis, Act 2, 3. A hall, where nobody may speak
+[Light: day; Tamino in 1st dress; Papageno in plain; Tamino at 26; Papageno at 48]
+PAPAGENO: Tamino. Tamino! I say, this is a lively place.
+TAMINO: Hush!
+PAPAGENO: And not so much as a drop of water!
+[Papagena in jug; Papagena enters right to 66]
+[Papagena faces left]
+PAPAGENO: Is that for me, grandmother?
+PAPAGENA: Yes, my angel!
+[Papageno in goblet; Papagena in old; Papageno carousing; Wait 1; Papageno in plain; Papageno at ease]
+PAPAGENO: Water. Neat. And how old are you, now?
+PAPAGENA: Eighteen years, and two minutes.
+PAPAGENO: Eighty years and two minutes!
+PAPAGENA: Eighteen years, and two minutes.
+PAPAGENO: Ha ha! What a young thing! And have you got a sweetheart?
+PAPAGENA: To be sure I have. He is ten years older than I am.
+PAPAGENO: And what is he called?
+PAPAGENA: Papageno!
+[Papageno declaiming]
+PAPAGENO: But that is me! And what is your name?
+PAPAGENA: My name is...
+[Lightning; Sound: thunder; Papagena exits right]
+PAPAGENO: Oh! Now I will not say another word. Not one!
+[Papageno goes to 58; Music: thrice; Table enters right to 74; First Boy enters above to 34; Second Boy enters above to 44; Third Boy enters above to 88]
+FIRST BOY (with the others, sings): Now for the second time we greet you! Sarastro sends you what is yours.
+[Tamino in flute; Papageno in bells; First Boy declaiming; Second Boy declaiming]
+FIRST BOY (with the others, sings): Tamino, courage! You are near. And, Papageno, not a word! D'you hear?
+[First Boy flies; Second Boy flies; Third Boy flies; Wait 2; Music stops; Papageno goes to 62; Tamino goes to 34]
+PAPAGENO: You play your flute, and I shall play my knife and fork.
+[Pamina enters left to 21; Tamino imploring; Papageno at ease]
+PAMINA: Tamino! I heard your flute, and I ran. But you do not speak. Do you not love me any more?
+[Tamino faces left; Tamino at ease; Wait 2]
+TAMINO: Ah! (He sighs, and signs to her to go.)
+PAMINA: Papageno, what is wrong with him?
+[Papageno faces left]
+PAPAGENO: Hm. Hm hm hm!
+PAMINA: You too? Oh, this is worse than death.
+[Music: pamina; Tamino faces right; Pamina imploring; Pamina comes forward]
+PAMINA (sings): Ah, I feel it, all is over! Gone is every joy of love. Never, never, happy hours, Will you come again to me.
+PAMINA (sings): See, Tamino, see these tears, love, How they fall for you alone. If you do not feel love's longing, I shall find my rest in death.
+[Wait 4; Pamina exits left; Tamino imploring; Music stops]
+[Papageno faces right]
+PAPAGENO: There! You see how I can hold my tongue. You go on; I shall follow when I have done with this pie.
+[Music: threefold; Tamino at ease; Tamino exits right]
+[Wait 3; Music stops; Papageno goes to 50; Papageno in plain; Table exits right]
+PAPAGENO: The pie is gone. And all that I want is...
+[Music: maiden; Papageno declaiming; Papageno comes forward]
+PAPAGENO (sings): A sweetheart or a pretty wife Is what I'm longing for! With one soft little turtle-dove I'd ask for nothing more!
+[Papageno carousing; Wait 5; Papagena in old; Papagena enters right to 72; Music stops]
+[Papagena faces left]
+PAPAGENA: Here I am, my angel! Give me your hand, or stay here for ever, on bread and water.
+[Papageno imploring]
+PAPAGENO: Water? For ever? Then there is my hand. I shall always be true to you. (Aside.) Until I see a prettier one.
+[Lightning; Sound: bell; Papagena in 1st dress; Papagena declaiming]
+[Papageno declaiming]
+PAPAGENO: Pa... Pa... Papagena!
+[First Priest enters right to 86; Sound: thunder]
+[First Priest faces left]
+FIRST PRIEST: Away with you, young woman! He is not worthy of you yet.
+[Papagena exits right; First Priest exits right]
+PAPAGENO: I am going after her, if the ground opens and swallows me!
+[Papageno sinks; Sound: scream]
+PAPAGENO (off stage, from below): Oh, good heavens!
+[Curtain]
+
+Scene: moongarden, Act 2, 4. The garden, before sunrise
+[Light: dusk; Music: sunrise; First Boy enters above to 22; Second Boy enters above to 34; Third Boy enters above to 80]
+[Third Boy faces left]
+FIRST BOY (with the others, sings): Soon comes the golden sun, to warn us That night and all her ghosts are done. O gentle peace, come down among us, And earth and heaven will be one.
+[Light: dawn; Music stops]
+SECOND BOY: But look, Pamina is beside herself with grief!
+THIRD BOY: He would not speak to her, and she does not know why. Hush!
+[Music: pamina; Pamina in dagger; Pamina enters right to 60]
+[Pamina faces left; Pamina declaiming]
+PAMINA: Tamino is gone, and my own mother has cursed me. Come, cold steel! With you my grief is over.
+[Music stops; First Boy goes to 48; Second Boy goes to 38; Third Boy goes to 72]
+FIRST BOY: Stop, unhappy girl! He loves you, and only you.
+[Pamina in 1st dress; Pamina imploring]
+PAMINA: He loves me? Then why did he turn his face away?
+SECOND BOY: He had sworn to be silent. Come, and you will see him face death for you.
+[Music: goal; Pamina declaiming; Light: day]
+PAMINA: Then take me to him!
+[Pamina exits right; Third Boy flies; Second Boy flies; First Boy flies]
+[Wait 1]
+[Curtain]
+
+Scene: ordeal, Act 2, 5. The caverns of fire and of water
+[Light: dark; First Man in Armour at 38; Second Man in Armour at 62; Music: trial]
+[Second Man in Armour faces left; Wait 1]
+FIRST MAN IN ARMOUR (with the other, sings): Whoever walks this road, with all its load of sorrow, Must go through fire and flood, and see the light tomorrow.
+[Tamino in pilgrim; Tamino enters left to 20]
+TAMINO: I am not afraid. Open the gates of terror!
+[Music stops]
+PAMINA (off stage, calling): Tamino, wait! I must see you!
+TAMINO: Is that Pamina's voice? And may I speak to her?
+SECOND MAN IN ARMOUR: You may speak to her! And she may go with you.
+[Pamina in pilgrim; Pamina enters right to 80; Tamino declaiming]
+[Pamina goes to 52 imploring; Tamino goes to 42 imploring; First Man in Armour goes to 24; Second Man in Armour goes to 84]
+PAMINA: Tamino mine! Oh, what a happiness!
+TAMINO: Pamina mine! Oh, what a happiness!
+[Tamino at ease; Pamina at ease]
+PAMINA: I shall be there beside you. Play on your flute. My father cut it from an oak a thousand years old, in lightning and storm and rain.
+[Pamina declaiming; Tamino declaiming]
+PAMINA (with Tamino, sings): We walk, by music's mighty power, In gladness through death's darkest hour.
+[Tamino at ease; Pamina at ease; Pamina goes behind; Tamino goes to 32; Pamina goes to 24]
+[Music: firewater; Red fire; Tamino imploring; Wait 3]
+[Red fire; Tamino goes to 42 imploring; Pamina goes to 33; Wait 3]
+[Red fire; Sound: roar; Tamino goes to 54 imploring; Pamina goes to 44; Wait 3]
+PAMINA (with Tamino, sings): We walked through flames, and we came through; Now, flute, protect us in the water too!
+[Blue fire; Rain; Tamino goes to 64 imploring; Pamina goes to 54; Wait 3]
+[Blue fire; Sound: splash; Tamino goes to 76 imploring; Pamina goes to 66; Wait 3]
+[Blue fire; Wait 3; Rain stops; Light: day; Tamino goes to 58; Pamina goes to 46]
+[Pamina comes forward; Tamino declaiming; Pamina declaiming; Music: triumph; First Man in Armour declaiming; Second Man in Armour declaiming]
+FIRST PRIEST (off stage, with voices, sings): Triumph! Triumph! You noble pair! You have come through the danger. Come, come into the temple!
+[Wait 3]
+[Curtain]
+
+Scene: threegates, Act 2, 6. The grove again; and a tree
+[Light: day; Tree at 34; Papageno in 1st dress; Papageno enters right to 62]
+[Papageno faces left; Papageno imploring; Wait 2]
+PAPAGENO: Papagena! Papagena! Little wife! It is no good. I chattered, and I have lost her.
+PAPAGENO: Very well. I shall climb up this tree, and never come down again; and then they will all be sorry. Unless somebody would like to be kind to me? I shall count up to three.
+[Papageno goes to 50; Papageno declaiming]
+PAPAGENO: One! (He blows his pipe, and looks about.)
+[Sound: horn; Wait 1]
+PAPAGENO: Two! (He looks about again.) Two and a half! Two and three-quarters!
+[Sound: horn; Wait 1]
+PAPAGENO: Well then, there is no help for it. Three!
+[First Boy enters above to 74; Second Boy enters above to 64; Third Boy enters above to 84]
+[First Boy faces left; Second Boy faces left; Third Boy faces left]
+FIRST BOY (with the others): Stop, Papageno, and be sensible! You only live once!
+FIRST BOY: Then why not ring your little bells?
+[Papageno in bells; Papageno carousing]
+PAPAGENO: What a fool I am! I forgot the magic things!
+[Papageno declaiming; Music: chime]
+PAPAGENO (sings): Ring out, you bells, and bring her, Oh, bring my sweetheart here! Ring, little bells, and sing her, Oh, sing her to my ear!
+[Papagena in 1st dress; Papagena enters left to 14; First Boy flies; Second Boy flies; Third Boy flies]
+THIRD BOY (off stage, from above): Now, Papageno, turn around!
+[Wait 4; Music stops; Papageno in plain; Papageno at ease]
+[Papageno goes to 46; Papagena goes to 26]
+[Music: papapa; Tree exits left; Papageno faces left; Wait 1; Papageno declaiming]
+PAPAGENO (sings): Pa... pa... pa...
+[Papagena declaiming]
+PAPAGENA (sings): Pa... pa... pa...
+PAPAGENO (sings): Pa pa pa pa pa pa Papagena!
+PAPAGENA (sings): Pa pa pa pa pa pa Papageno!
+[Papageno goes to 40; Papagena goes to 31]
+PAPAGENO (sings): And are you now all mine to keep, dear?
+PAPAGENA (sings): Now I am all for you to keep, dear!
+[Papageno carousing; Papagena carousing]
+PAPAGENO (with Papagena, sings): And if the gods are kind and clever, They'll send us children, dear, for ever! First a little Papageno! Then a little Papagena! Then another Papageno! Then another Papagena!
+[Papageno goes to 58 carousing; Papagena goes to 48 carousing; Wait 2]
+[Papageno exits right; Papagena exits right; Wait 1; Music stops]
+[Light: night; Music: sly; Monostatos in torch; Monostatos enters left to 58 creeping; Queen of the Night in 1st dress; Queen of the Night enters left to 44; First Lady enters left to 32 creeping; Second Lady enters left to 22 creeping; Third Lady enters left to 12 creeping]
+MONOSTATOS: Now softly, softly, softly! We shall soon be inside the temple. And then Pamina is to be mine?
+QUEEN OF THE NIGHT: I keep my word. Hush! What is that terrible roaring?
+[Music: nightfall; Sound: thunder]
+FIRST LADY (with the others): To you, great Queen of the Night, we bring our vengeance as an offering!
+[Lightning; Sound: thunder; Light: day; Queen of the Night defying; First Lady imploring; Second Lady imploring; Third Lady imploring; Monostatos imploring]
+QUEEN OF THE NIGHT (sings): Shattered, shattered is our might! We are hurled to endless night!
+[Explosion; Sound: thunder; First Lady sinks; Second Lady sinks; Third Lady sinks; Monostatos sinks; Queen of the Night sinks]
+[Wait 4; Music stops]
+[Curtain]
+
+Scene: suntemple, Act 2, 7. The Temple of the Sun
+[Light: day; Music: threefold; Sarastro at 50 declaiming; The Speaker at 18; Second Priest at 84; First Boy at 28; Second Boy at 72; Third Boy at 78]
+[Second Priest faces left; Second Boy faces left; Third Boy faces left; Sarastro goes behind; Wait 4]
+SARASTRO: The rays of the sun have driven out the night. Cunning and hatred have lost their power.
+[Tamino in crowned; Pamina in crowned; Tamino enters right to 60; Pamina enters left to 40]
+[Tamino faces left; Music: portrait; Tamino imploring; Pamina imploring]
+SARASTRO: Hail to you both, who have come through the dark, and gone hand in hand!
+TAMINO: And the flute, sir?
+SARASTRO: Keep it. There will be other dark places; and other people in them.
+[Music: crowned; Petals]
+SARASTRO (with them all, sings): The steadfast have won, and to them shall be given, For beauty and wisdom, the crown out of heaven!
+[Papageno in 1st dress; Papageno enters left to 23; Papagena in 1st dress; Papagena enters right to 78]
+[Papageno comes forward; Papagena comes forward; Tamino declaiming; Pamina declaiming; Papageno imploring; Papagena faces left; Papagena declaiming]
+[Wait 6; Tamino faces right; Red fire; Sound: applause]
+[Wait 6]
+[Curtain]
+` },
 ];
 
 export const BLANK = `Title: A New Play
