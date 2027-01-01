@@ -2,6 +2,8 @@
 //
 // Everything moves in step with the processor: each of its reads and writes is one tick(),
 // four clock cycles, in which the timer, the picture, the sound and the copying go on too.
+// Most ticks only move counters on, so those are saved up: #plan() says how many can pass
+// before one does something, and #settle() catches up with them before anybody looks.
 // Nothing here knows about the browser; ../gbemu.js shows it and plays it.
 import { Cart } from "./cart.js";
 import { Sound } from "./apu.js";
@@ -12,6 +14,7 @@ export const KEYS = { right: 1, left: 2, up: 4, down: 8, a: 16, b: 32, select: 6
 const VBLANK = 1, STAT = 2, TIMER = 4, SERIAL = 8, JOYPAD = 16;
 const NEVER = 1e9;
 export const GREYS = Array(3).fill([0xffffffff, 0xffaaaaaa, 0xff555555, 0xff000000]); // background, objects, other objects; as 0xAABBGGRR
+const MIRROR = Uint8Array.from({ length: 256 }, (_, i) => [0, 1, 2, 3, 4, 5, 6, 7].reduce((n, b) => n | (((i >> b) & 1) << (7 - b)), 0));
 const rgb5 = (r, g, b) => (0xff000000 | (((b << 3) | (b >> 2)) << 16) | (((g << 3) | (g >> 2)) << 8) | (r << 3) | (r >> 2)) >>> 0;
 /** the colours a Color can show: as numbers say, or washed out as its screen was */
 export function colors(washed) {
@@ -49,6 +52,8 @@ export class GameBoy {
     // time
     this.clock = 0;
     this.wound = 0; // when the cartridge's clock was last told of it
+    this.calm = 0; // ticks to come in which nothing happens
+    this.span = 0; // what calm was when the counters were last right: the difference is not counted in them yet
     this.dots = 4; // cycles of the picture in a tick; 2 at double speed
     this.speed = 0;
     this.div = cgb ? 0x1ea0 : 0xabc8;
@@ -103,11 +108,14 @@ export class GameBoy {
     this.front = new Uint32Array(W * H).fill(0xffffffff);
     this.under = new Uint8Array(W); // the background's colour number, and 128 when it goes first
     this.over8 = new Uint8Array(W); // the objects' pixels: number, palette << 2, 64 there is one, 128 behind
+    this.things = true; // whether over8 has anything in it
     this.cols = new Uint32Array(64);
     this.ink = GREYS;
     this.lut = colors(false);
     this.spare = 0; // cycles that the last frame ran over
     this.pictures = 0;
+    this.last = 0; // when nobody looks any more: see frames()
+    this.unseen = false; // this picture is not worth drawing, as another comes before anybody looks
     this.sent = null; // called with each byte that is sent down the cable
     if (cgb) this.sound.write(0xff26, 0x80);
     else this.sound.write(0xff26, 0x80);
@@ -117,18 +125,32 @@ export class GameBoy {
   }
 
   // ------------------------------------------------------------- from outside
+  /** run for some pictures' worth of time, and draw only what is seen at the end of it */
+  frames(n) {
+    this.last = this.clock + n * FRAME - this.spare;
+    while (n-- > 0) this.frame();
+    this.last = 0;
+    return this.front;
+  }
   /** run for a picture's worth of time */
   frame() {
     const from = this.clock;
     this.pictures = 0;
     const until = from + FRAME - this.spare;
-    while (this.clock < until) this.step();
+    for (;;) {
+      const left = until - this.clock - (this.span - this.calm) * this.dots;
+      if (left <= 0) break;
+      if (this.halted && this.calm && !(this.if & this.ie & 31)) this.calm -= Math.min(this.calm, Math.ceil(left / this.dots)); // (it sleeps till something happens)
+      else this.step();
+    }
+    this.#settle();
     this.spare = this.clock - until; // (what was too much comes off the next)
     if (this.cart.clocked) this.#wind();
     if (!(this.lcdc & 128)) this.front.fill(this.color ? this.lut[32767] : this.ink[0][0]);
     return this.front;
   }
   #wind() {
+    this.#settle();
     this.cart.run(this.clock - this.wound);
     this.wound = this.clock;
   }
@@ -151,6 +173,40 @@ export class GameBoy {
 
   // ------------------------------------------------------------- time
   tick() {
+    if (this.calm) this.calm--;
+    else this.#pulse();
+  }
+  /** brings the counters up to now */
+  #settle() {
+    const n = this.span - this.calm;
+    if (!n) return;
+    this.span = this.calm;
+    const was = this.div, now = was + n * 4, c = n * this.dots;
+    if (this.timerBit) this.tima += Math.floor(now / (this.timerBit * 2)) - Math.floor(was / (this.timerBit * 2));
+    this.div = now & 0xffff;
+    this.clock += c;
+    this.sound.wait += c;
+    this.dot += c;
+  }
+  /** how long nothing will happen; to be called, settled, after anything that changes it */
+  #plan() {
+    let n = 0;
+    if (!this.loading && !this.over && this.dmaAt < 0 && !this.dmaWait) {
+      const { div } = this, falls = (bit) => (bit * 2 - (div & (bit * 2 - 1))) >> 2; // ticks till that bit of div does
+      n = Math.min(falls(this.beat), Math.ceil((this.next - this.dot) / this.dots));
+      if (this.timerBit) n = Math.min(n, falls(this.timerBit) + (255 - this.tima) * (this.timerBit >> 1));
+      if (this.shift) n = Math.min(n, falls(this.bitTime));
+      n = Math.max(0, n - 1);
+    }
+    this.calm = this.span = n;
+  }
+  /** a tick in which something does happen */
+  #pulse() {
+    this.#settle();
+    this.#turnOver();
+    this.#plan();
+  }
+  #turnOver() {
     const was = this.div, now = (was + 4) & 0xffff;
     this.div = now;
     this.clock += this.dots;
@@ -236,6 +292,7 @@ export class GameBoy {
           if (line < 144) {
             this.mode = 0;
             this.same = line ? -1 : 0;
+            if (!line) this.unseen = this.clock + 298 * 456 < this.last; // (the end of the next one is 298 lines away)
             if (!line) this.modeIrq = -1; // (after another, the reason of its end lasts till there is a new one)
           } else {
             this.same = -1;
@@ -320,9 +377,11 @@ export class GameBoy {
   #show() {
     this.pictures++;
     if (this.hush) this.hush = false;
+    else if (this.unseen) this.unseen = false; // (the one before stays)
     else [this.front, this.back] = [this.back, this.front];
   }
   #turn(on) {
+    this.unseen = false;
     this.dot = 0;
     this.line = this.ly = 0;
     this.winLine = 0;
@@ -335,6 +394,7 @@ export class GameBoy {
       this.phase = 2;
       this.next = 84;
       this.over8.fill(0);
+      this.things = false;
       this.hush = true;
       this.#stat();
     } else {
@@ -347,7 +407,8 @@ export class GameBoy {
   /** finds the line's objects and puts their pixels together; how much longer they make the line */
   #objects() {
     const { oam, vram, over8, lcdc } = this, tall = lcdc & 4 ? 16 : 8, found = [];
-    over8.fill(0);
+    if (this.things) over8.fill(0);
+    this.things = false;
     let late = this.scx & 7;
     if (this.lcdc & 32 && this.winHit && this.wx < 167) late += 6;
     if (this.dmaAt < 0 || this.dmaAt === 160) for (let i = 0; i < 160 && found.length < 10; i += 4) {
@@ -355,7 +416,8 @@ export class GameBoy {
       if (y >= 0 && y < tall) found.push(i);
     }
     if (!found.length || !(lcdc & 2)) return late;
-    const across = [...found].sort((p, q) => oam[p + 1] - oam[q + 1] || p - q);
+    const across = found.length > 1 ? found.slice().sort((p, q) => oam[p + 1] - oam[q + 1] || p - q) : found;
+    this.things = true;
     let tile = -1, more = 0;
     for (const i of across) {
       const x = oam[i + 1];
@@ -371,12 +433,13 @@ export class GameBoy {
       let y = this.line + 16 - oam[i], n = oam[i + 2];
       if (how & 64) y = tall - 1 - y;
       if (tall === 16) n &= 254;
-      const at = (this.color && how & 8 ? 8192 : 0) + n * 16 + y * 2, lo = vram[at], hi = vram[at + 1];
+      const at = (this.color && how & 8 ? 8192 : 0) + n * 16 + y * 2, lo = how & 32 ? MIRROR[vram[at]] : vram[at], hi = how & 32 ? MIRROR[vram[at + 1]] : vram[at + 1];
+      if (!(lo | hi)) continue;
       const mark = 64 | (how & 128) | (this.color ? (how & 7) << 2 : how & 16 ? 4 : 0);
       for (let p = 0; p < 8; p++) {
-        const q = x + p, bit = how & 32 ? p : 7 - p;
+        const q = x + p;
         if (q < 0 || q >= W || over8[q] & 3) continue;
-        const v = ((lo >> bit) & 1) | (((hi >> bit) & 1) << 1);
+        const v = ((lo >> (7 - p)) & 1) | (((hi >> (7 - p)) & 1) << 1);
         if (v) over8[q] = mark | v;
       }
     }
@@ -387,43 +450,50 @@ export class GameBoy {
     if (this.mode === 3 && this.lcdc & 128) this.#draw(this.dot - this.start - 14 - (this.scx & 7));
   }
   #draw(to) {
-    let x = this.drawn;
+    const from = this.drawn;
     if (to > W) to = W;
-    if (to <= x) return;
+    if (to <= from) return;
     this.drawn = to;
-    const { vram, under, over8, cols, lcdc, color, back } = this, row = this.line * W, from = x;
-    const paper = color || lcdc & 1, tiles = lcdc & 16;
+    const { lcdc, color } = this, paper = color || lcdc & 1;
     const win = lcdc & 32 && this.winHit && this.wx < 167 && paper ? this.wx - 7 : 999;
-    if (!paper) under.fill(4, x, to);
-    else while (x < to) {
-      const inside = x >= win;
-      let px, py, map;
-      if (inside) {
-        px = x - win;
-        py = this.winLine;
-        map = lcdc & 64 ? 0x1c00 : 0x1800;
-        this.winUsed = true;
-      } else {
-        px = (x + this.scx) & 255;
-        py = (this.line + this.scy) & 255;
-        map = lcdc & 8 ? 0x1c00 : 0x1800;
-      }
-      map += ((py >> 3) << 5) + (px >> 3);
-      const n = vram[map], how = color ? vram[map + 8192] : 0, y = how & 64 ? 7 - (py & 7) : py & 7;
-      const at = (how & 8 ? 8192 : 0) + (tiles || n > 127 ? n * 16 : 4096 + n * 16) + y * 2;
-      const lo = vram[at], hi = vram[at + 1], mark = (how & 128) | ((how & 7) << 2);
-      let end = Math.min(to, x + 8 - (px & 7));
-      if (!inside && end > win) end = win;
-      for (let p = px & 7; x < end; p++, x++) {
-        const bit = how & 32 ? p : 7 - p;
-        under[x] = mark | ((lo >> bit) & 1) | (((hi >> bit) & 1) << 1);
-      }
+    if (to > win) this.winUsed = true;
+    if (this.unseen) return;
+    const row = this.line * W, things = this.things && lcdc & 2;
+    if (!paper) {
+      this.back.fill(this.ink[0][0], row + from, row + to);
+      if (things) this.under.fill(4, from, to);
+    } else {
+      const edge = Math.max(from, Math.min(to, win));
+      if (edge > from) this.#tiles(from, edge, from + this.scx, (this.line + this.scy) & 255, lcdc & 8, things);
+      if (edge < to) this.#tiles(edge, to, edge - win, this.winLine, lcdc & 64, things);
     }
-    const things = lcdc & 2, first = !color || lcdc & 1;
-    for (x = from; x < to; x++) {
-      const u = under[x], o = over8[x];
-      if (o && things && (!(u & 3) || !first || !((u | o) & 128))) back[row + x] = cols[32 | (o & 31)];
-      else back[row + x] = color ? cols[u & 31] : paper ? cols[u & 3] : this.ink[0][0];
+    if (!things) return;
+    const { under, over8, cols, back } = this, first = !color || lcdc & 1;
+    for (let x = from; x < to; x++) {
+      const o = over8[x];
+      if (!o) continue;
+      const u = under[x];
+      if (!(u & 3) || !first || !((u | o) & 128)) back[row + x] = cols[32 | (o & 31)];
+    }
+  }
+  /** from x to end, out of a map: of the background or of the window.  Notes the colour numbers only if there are objects to put on them */
+  #tiles(x, end, px, py, second, things) {
+    const { vram, under, cols, back, color } = this, signed = !(this.lcdc & 16), map = (second ? 0x1c00 : 0x1800) + ((py >> 3) << 5);
+    let at = this.line * W + x, col = px >> 3, skip = px & 7;
+    while (x < end) {
+      const cell = map + (col++ & 31), n = vram[cell], how = color ? vram[cell + 8192] : 0, y = how & 64 ? 7 - (py & 7) : py & 7;
+      const from = (how & 8 ? 8192 : 0) + (signed && n < 128 ? 4096 + n * 16 : n * 16) + y * 2, paint = (how & 7) << 2, mark = (how & 128) | paint;
+      let lo = vram[from], hi = vram[from + 1], left = Math.min(end - x, 8 - skip);
+      if (how & 32) {
+        lo = MIRROR[lo];
+        hi = MIRROR[hi];
+      }
+      lo <<= skip;
+      hi <<= skip;
+      skip = 0;
+      if (things) for (let i = 0, l = lo, h = hi; i < left; i++, l <<= 1, h <<= 1) under[x + i] = mark | ((l >> 7) & 1) | ((h >> 6) & 2);
+      x += left;
+      for (; left > 0; left--, lo <<= 1, hi <<= 1) back[at++] = cols[paint | ((lo >> 7) & 1) | ((hi >> 6) & 2)];
     }
   }
   /** the colours in use, as the screen wants them: 32 for the background and 32 for objects */
@@ -439,12 +509,15 @@ export class GameBoy {
   // ------------------------------------------------------------- memory
   /** whether the picture has the objects to itself: from the start of a line for who reads them, a tick later for who writes */
   #busyOam(reads) {
-    return this.dmaAt >= 0 || this.mode === 3 || (this.mode === 2 && (reads || this.dot < 80)) || (reads && this.phase === 1 && this.line > 0 && this.line < 144 && !!(this.lcdc & 128));
+    return this.dmaAt >= 0 || this.mode === 3 || (this.mode === 2 && (reads || this.#now() < 80)) || (reads && this.phase === 1 && this.line > 0 && this.line < 144 && !!(this.lcdc & 128));
+  }
+  #now() {
+    return this.dot + (this.span - this.calm) * this.dots;
   }
   look(a) {
     if (a < 0x4000) return this.cart.rom[this.cart.low + a];
     if (a < 0x8000) return this.cart.rom[this.cart.high + a - 0x4000];
-    if (a < 0xa000) return this.mode === 3 || (this.mode === 2 && this.dot >= 80) ? 255 : this.vram[this.vbank + a - 0x8000];
+    if (a < 0xa000) return this.mode === 3 || (this.mode === 2 && this.#now() >= 80) ? 255 : this.vram[this.vbank + a - 0x8000];
     if (a < 0xc000) return this.cart.read(a);
     if (a < 0xfe00) return this.wram[(a & 0x1fff) < 0x1000 ? a & 0xfff : this.wbank + (a & 0xfff)];
     if (a < 0xff00) return this.#busyOam(true) ? 255 : a < 0xfea0 ? this.oam[a - 0xfe00] : 0;
@@ -466,9 +539,15 @@ export class GameBoy {
     } else if (a >= 0xff80) {
       if (a === 0xffff) this.ie = v;
       else this.high[a - 0xff80] = v;
-    } else this.#out(a, v);
+    } else {
+      this.#settle();
+      this.#out(a, v);
+      this.#settle(); // (the copying has ticks of its own)
+      this.#plan();
+    }
   }
   #in(a) {
+    this.#settle();
     if (a >= 0xff10 && a < 0xff40) return this.sound.read(a);
     switch (a & 127) {
       case 0x00: return 0xc0 | this.p1 | this.#pad();
@@ -727,36 +806,50 @@ export class GameBoy {
       default: this.sp = v;
     }
   }
-  sum(op, v) { // ADD ADC SUB SBC AND XOR OR CP
+  add(v, carry) { // (the carry as it is in F: 0 or 16)
+    const a = this.a, c = carry >> 4, r = a + v + c;
+    this.f = (r & 255 ? 0 : 128) | ((a & 15) + (v & 15) + c > 15 ? 32 : 0) | (r > 255 ? 16 : 0);
+    this.a = r & 255;
+  }
+  sub(v, carry) {
+    const a = this.a, c = carry >> 4, r = a - v - c;
+    this.f = 64 | (r & 255 ? 0 : 128) | ((a & 15) - (v & 15) - c < 0 ? 32 : 0) | (r < 0 ? 16 : 0);
+    this.a = r & 255;
+  }
+  cp(v) {
     const a = this.a;
-    let r;
-    switch (op) {
-      case 0: case 1: {
-        const c = op && this.f & 16 ? 1 : 0;
-        r = a + v + c;
-        this.f = (r & 255 ? 0 : 128) | ((a & 15) + (v & 15) + c > 15 ? 32 : 0) | (r > 255 ? 16 : 0);
-        this.a = r & 255;
-        return;
-      }
-      case 4:
-        this.a &= v;
-        this.f = this.a ? 32 : 160;
-        return;
-      case 5:
-        this.a ^= v;
-        this.f = this.a ? 0 : 128;
-        return;
-      case 6:
-        this.a |= v;
-        this.f = this.a ? 0 : 128;
-        return;
-      default: {
-        const c = op === 3 && this.f & 16 ? 1 : 0;
-        r = a - v - c;
-        this.f = 64 | (r & 255 ? 0 : 128) | ((a & 15) - (v & 15) - c < 0 ? 32 : 0) | (r < 0 ? 16 : 0);
-        if (op !== 7) this.a = r & 255;
-      }
-    }
+    this.f = 64 | (a === v ? 128 : 0) | ((a & 15) < (v & 15) ? 32 : 0) | (a < v ? 16 : 0);
+  }
+  and(v) {
+    this.f = (this.a &= v) ? 32 : 160;
+  }
+  xor(v) {
+    this.f = (this.a ^= v) ? 0 : 128;
+  }
+  or(v) {
+    this.f = (this.a |= v) ? 0 : 128;
+  }
+  more(v) { // INC
+    v = (v + 1) & 255;
+    this.f = (this.f & 16) | (v ? 0 : 128) | (v & 15 ? 0 : 32);
+    return v;
+  }
+  less(v) { // DEC
+    v = (v - 1) & 255;
+    this.f = (this.f & 16) | 64 | (v ? 0 : 128) | ((v & 15) === 15 ? 32 : 0);
+    return v;
+  }
+  jr(go) {
+    const n = (this.imm() << 24) >> 24;
+    if (!go) return;
+    this.tick();
+    this.pc = (this.pc + n) & 0xffff;
+  }
+  nextHL(by) { // HL, which then moves on
+    const at = (this.h << 8) | this.l, to = at + by;
+    this.h = (to >> 8) & 255;
+    this.l = to & 255;
+    return at;
   }
   roll(op, v) { // RLC RRC RL RR SLA SRA SWAP SRL
     const c = this.f & 16 ? 1 : 0;
@@ -803,15 +896,18 @@ export class GameBoy {
       this.halted = true;
       return;
     }
+    this.#settle();
+    this.calm = this.span = 0;
     this.turning = 0;
     this.speed ^= 1;
     this.#setDiv(0);
     this.dots = this.speed ? 2 : 4;
     this.beat = this.speed ? 8192 : 4096;
     for (let i = 0; i < 2050; i++) {
-      this.tick();
+      this.#turnOver();
       this.div = 0;
     }
+    this.#plan();
   }
   step() {
     if (this.halted || this.stuck) {
@@ -829,36 +925,90 @@ export class GameBoy {
       this.again = false;
       this.pc = (this.pc - 1) & 0xffff;
     }
-    if (op >= 0x40 && op < 0xc0) {
-      if (op >= 0x80) this.sum((op >> 3) & 7, this.get(op & 7));
-      else if (op !== 0x76) {
-        if (op === 0x40 && this.mark) this.mark();
-        this.set((op >> 3) & 7, this.get(op & 7));
-      } else if (!this.ime && this.if & this.ie & 31) {
-        if (this.soon) this.pc = (this.pc - 1) & 0xffff; // (right after EI, the interrupt comes back to the HALT)
+    switch (op) { // (what games do most is written out, register by register: that is much faster)
+      // from one register to another
+      case 0x40: this.mark?.(); break; case 0x41: this.b = this.c; break; case 0x42: this.b = this.d; break; case 0x43: this.b = this.e; break;
+      case 0x44: this.b = this.h; break; case 0x45: this.b = this.l; break; case 0x46: this.b = this.rd((this.h << 8) | this.l); break; case 0x47: this.b = this.a; break;
+      case 0x48: this.c = this.b; break; case 0x49: break; case 0x4a: this.c = this.d; break; case 0x4b: this.c = this.e; break;
+      case 0x4c: this.c = this.h; break; case 0x4d: this.c = this.l; break; case 0x4e: this.c = this.rd((this.h << 8) | this.l); break; case 0x4f: this.c = this.a; break;
+      case 0x50: this.d = this.b; break; case 0x51: this.d = this.c; break; case 0x52: break; case 0x53: this.d = this.e; break;
+      case 0x54: this.d = this.h; break; case 0x55: this.d = this.l; break; case 0x56: this.d = this.rd((this.h << 8) | this.l); break; case 0x57: this.d = this.a; break;
+      case 0x58: this.e = this.b; break; case 0x59: this.e = this.c; break; case 0x5a: this.e = this.d; break; case 0x5b: break;
+      case 0x5c: this.e = this.h; break; case 0x5d: this.e = this.l; break; case 0x5e: this.e = this.rd((this.h << 8) | this.l); break; case 0x5f: this.e = this.a; break;
+      case 0x60: this.h = this.b; break; case 0x61: this.h = this.c; break; case 0x62: this.h = this.d; break; case 0x63: this.h = this.e; break;
+      case 0x64: break; case 0x65: this.h = this.l; break; case 0x66: this.h = this.rd((this.h << 8) | this.l); break; case 0x67: this.h = this.a; break;
+      case 0x68: this.l = this.b; break; case 0x69: this.l = this.c; break; case 0x6a: this.l = this.d; break; case 0x6b: this.l = this.e; break;
+      case 0x6c: this.l = this.h; break; case 0x6d: break; case 0x6e: this.l = this.rd((this.h << 8) | this.l); break; case 0x6f: this.l = this.a; break;
+      case 0x70: this.wr((this.h << 8) | this.l, this.b); break; case 0x71: this.wr((this.h << 8) | this.l, this.c); break; case 0x72: this.wr((this.h << 8) | this.l, this.d); break; case 0x73: this.wr((this.h << 8) | this.l, this.e); break;
+      case 0x74: this.wr((this.h << 8) | this.l, this.h); break; case 0x75: this.wr((this.h << 8) | this.l, this.l); break; case 0x77: this.wr((this.h << 8) | this.l, this.a); break;
+      case 0x78: this.a = this.b; break; case 0x79: this.a = this.c; break; case 0x7a: this.a = this.d; break; case 0x7b: this.a = this.e; break;
+      case 0x7c: this.a = this.h; break; case 0x7d: this.a = this.l; break; case 0x7e: this.a = this.rd((this.h << 8) | this.l); break; case 0x7f: break;
+      case 0x76:
+        if (this.ime || !(this.if & this.ie & 31)) this.halted = true;
+        else if (this.soon) this.pc = (this.pc - 1) & 0xffff; // (right after EI, the interrupt comes back to the HALT)
         else this.again = true;
-      } else this.halted = true;
-    } else this.#other(op);
+        break;
+      // arithmetic with A
+      case 0x80: this.add(this.b, 0); break; case 0x81: this.add(this.c, 0); break; case 0x82: this.add(this.d, 0); break; case 0x83: this.add(this.e, 0); break;
+      case 0x84: this.add(this.h, 0); break; case 0x85: this.add(this.l, 0); break; case 0x86: this.add(this.rd((this.h << 8) | this.l), 0); break; case 0x87: this.add(this.a, 0); break;
+      case 0x88: this.add(this.b, this.f & 16); break; case 0x89: this.add(this.c, this.f & 16); break; case 0x8a: this.add(this.d, this.f & 16); break; case 0x8b: this.add(this.e, this.f & 16); break;
+      case 0x8c: this.add(this.h, this.f & 16); break; case 0x8d: this.add(this.l, this.f & 16); break; case 0x8e: this.add(this.rd((this.h << 8) | this.l), this.f & 16); break; case 0x8f: this.add(this.a, this.f & 16); break;
+      case 0x90: this.sub(this.b, 0); break; case 0x91: this.sub(this.c, 0); break; case 0x92: this.sub(this.d, 0); break; case 0x93: this.sub(this.e, 0); break;
+      case 0x94: this.sub(this.h, 0); break; case 0x95: this.sub(this.l, 0); break; case 0x96: this.sub(this.rd((this.h << 8) | this.l), 0); break; case 0x97: this.sub(this.a, 0); break;
+      case 0x98: this.sub(this.b, this.f & 16); break; case 0x99: this.sub(this.c, this.f & 16); break; case 0x9a: this.sub(this.d, this.f & 16); break; case 0x9b: this.sub(this.e, this.f & 16); break;
+      case 0x9c: this.sub(this.h, this.f & 16); break; case 0x9d: this.sub(this.l, this.f & 16); break; case 0x9e: this.sub(this.rd((this.h << 8) | this.l), this.f & 16); break; case 0x9f: this.sub(this.a, this.f & 16); break;
+      case 0xa0: this.and(this.b); break; case 0xa1: this.and(this.c); break; case 0xa2: this.and(this.d); break; case 0xa3: this.and(this.e); break;
+      case 0xa4: this.and(this.h); break; case 0xa5: this.and(this.l); break; case 0xa6: this.and(this.rd((this.h << 8) | this.l)); break; case 0xa7: this.and(this.a); break;
+      case 0xa8: this.xor(this.b); break; case 0xa9: this.xor(this.c); break; case 0xaa: this.xor(this.d); break; case 0xab: this.xor(this.e); break;
+      case 0xac: this.xor(this.h); break; case 0xad: this.xor(this.l); break; case 0xae: this.xor(this.rd((this.h << 8) | this.l)); break; case 0xaf: this.xor(this.a); break;
+      case 0xb0: this.or(this.b); break; case 0xb1: this.or(this.c); break; case 0xb2: this.or(this.d); break; case 0xb3: this.or(this.e); break;
+      case 0xb4: this.or(this.h); break; case 0xb5: this.or(this.l); break; case 0xb6: this.or(this.rd((this.h << 8) | this.l)); break; case 0xb7: this.or(this.a); break;
+      case 0xb8: this.cp(this.b); break; case 0xb9: this.cp(this.c); break; case 0xba: this.cp(this.d); break; case 0xbb: this.cp(this.e); break;
+      case 0xbc: this.cp(this.h); break; case 0xbd: this.cp(this.l); break; case 0xbe: this.cp(this.rd((this.h << 8) | this.l)); break; case 0xbf: this.cp(this.a); break;
+      case 0xc6: this.add(this.imm(), 0); break; case 0xce: this.add(this.imm(), this.f & 16); break; case 0xd6: this.sub(this.imm(), 0); break; case 0xde: this.sub(this.imm(), this.f & 16); break;
+      case 0xe6: this.and(this.imm()); break; case 0xee: this.xor(this.imm()); break; case 0xf6: this.or(this.imm()); break; case 0xfe: this.cp(this.imm()); break;
+      // one register
+      case 0x04: this.b = this.more(this.b); break; case 0x0c: this.c = this.more(this.c); break; case 0x14: this.d = this.more(this.d); break; case 0x1c: this.e = this.more(this.e); break;
+      case 0x24: this.h = this.more(this.h); break; case 0x2c: this.l = this.more(this.l); break; case 0x3c: this.a = this.more(this.a); break;
+      case 0x05: this.b = this.less(this.b); break; case 0x0d: this.c = this.less(this.c); break; case 0x15: this.d = this.less(this.d); break; case 0x1d: this.e = this.less(this.e); break;
+      case 0x25: this.h = this.less(this.h); break; case 0x2d: this.l = this.less(this.l); break; case 0x3d: this.a = this.less(this.a); break;
+      case 0x06: this.b = this.imm(); break; case 0x0e: this.c = this.imm(); break; case 0x16: this.d = this.imm(); break; case 0x1e: this.e = this.imm(); break;
+      case 0x26: this.h = this.imm(); break; case 0x2e: this.l = this.imm(); break; case 0x3e: this.a = this.imm(); break;
+      // jumps
+      case 0x18: this.jr(true); break;
+      case 0x20: this.jr(!(this.f & 128)); break;
+      case 0x28: this.jr(this.f & 128); break;
+      case 0x30: this.jr(!(this.f & 16)); break;
+      case 0x38: this.jr(this.f & 16); break;
+      // A and memory
+      case 0xe0: this.wr(0xff00 | this.imm(), this.a); break;
+      case 0xf0: this.a = this.rd(0xff00 | this.imm()); break;
+      case 0xea: this.wr(this.imm16(), this.a); break;
+      case 0xfa: this.a = this.rd(this.imm16()); break;
+      case 0x0a: this.a = this.rd((this.b << 8) | this.c); break;
+      case 0x1a: this.a = this.rd((this.d << 8) | this.e); break;
+      case 0x02: this.wr((this.b << 8) | this.c, this.a); break;
+      case 0x12: this.wr((this.d << 8) | this.e, this.a); break;
+      case 0x22: this.wr(this.nextHL(1), this.a); break;
+      case 0x32: this.wr(this.nextHL(-1), this.a); break;
+      case 0x2a: this.a = this.rd(this.nextHL(1)); break;
+      case 0x3a: this.a = this.rd(this.nextHL(-1)); break;
+      case 0x00: break;
+      default: this.#other(op);
+    }
     if (this.soon && !--this.soon) this.ime = true;
   }
   mark = null; // called at LD B,B, where test programs stop
+  /** the rest of them */
   #other(op) {
     const r = (op >> 3) & 7, rr = (op >> 4) & 3;
     if (op < 0x40) switch (op & 7) {
       case 0:
-        if (op === 0) return;
         if (op === 0x08) {
           const a = this.imm16();
           this.wr(a, this.sp & 255);
           this.wr((a + 1) & 0xffff, this.sp >> 8);
-        } else if (op === 0x10) this.#stop();
-        else {
-          const n = (this.imm() << 24) >> 24;
-          if (op === 0x18 || this.when(op)) {
-            this.tick();
-            this.pc = (this.pc + n) & 0xffff;
-          }
-        }
+        } else this.#stop();
         return;
       case 1:
         if (op & 8) {
@@ -868,29 +1018,16 @@ export class GameBoy {
           this.tick();
         } else this.setPair(rr, this.imm16());
         return;
-      case 2: {
-        const at = this.pair(Math.min(rr, 2));
-        if (op & 8) this.a = this.rd(at);
-        else this.wr(at, this.a);
-        if (rr > 1) this.setPair(2, at + (rr === 2 ? 1 : -1));
-        return;
-      }
       case 3:
         this.setPair(rr, this.pair(rr) + (op & 8 ? -1 : 1));
         this.tick();
         return;
-      case 4: {
-        const v = (this.get(r) + 1) & 255;
-        this.f = (this.f & 16) | (v ? 0 : 128) | (v & 15 ? 0 : 32);
-        this.set(r, v);
+      case 4:
+        this.set(r, this.more(this.get(r)));
         return;
-      }
-      case 5: {
-        const v = (this.get(r) - 1) & 255;
-        this.f = (this.f & 16) | 64 | (v ? 0 : 128) | ((v & 15) === 15 ? 32 : 0);
-        this.set(r, v);
+      case 5:
+        this.set(r, this.less(this.get(r)));
         return;
-      }
       case 6:
         this.set(r, this.imm());
         return;
@@ -960,9 +1097,6 @@ export class GameBoy {
         this.push(this.pc);
         this.pc = op & 0x38;
         return;
-      case 0xc6: case 0xce: case 0xd6: case 0xde: case 0xe6: case 0xee: case 0xf6: case 0xfe:
-        this.sum(r, this.imm());
-        return;
       case 0xcb: {
         const x = this.imm(), t = x & 7, bit = (x >> 3) & 7, v = this.get(t);
         if (x < 0x40) this.set(t, this.roll(bit, v));
@@ -970,23 +1104,11 @@ export class GameBoy {
         else this.set(t, x < 0xc0 ? v & ~(1 << bit) : v | (1 << bit));
         return;
       }
-      case 0xe0:
-        this.wr(0xff00 | this.imm(), this.a);
-        return;
-      case 0xf0:
-        this.a = this.rd(0xff00 | this.imm());
-        return;
       case 0xe2:
         this.wr(0xff00 | this.c, this.a);
         return;
       case 0xf2:
         this.a = this.rd(0xff00 | this.c);
-        return;
-      case 0xea:
-        this.wr(this.imm16(), this.a);
-        return;
-      case 0xfa:
-        this.a = this.rd(this.imm16());
         return;
       case 0xe8: {
         const v = this.imm();
@@ -1021,6 +1143,7 @@ export class GameBoy {
   // ------------------------------------------------------------- all of it, to be kept and put back
   /** everything that changes, but not the ROM: a line of JSON, a zero, and the memories one after the other */
   freeze() {
+    this.#settle();
     const parts = [], pack = (from) => {
       const to = {};
       for (const [k, v] of Object.entries(from)) {
@@ -1068,8 +1191,13 @@ export class GameBoy {
       }
     };
     plan(this, all.state);
+    this.#settle();
     for (const fn of todo) fn();
+    this.sound.mix();
+    this.#plan();
+    this.things = true;
+    this.unseen = false;
     this.dye();
   }
 }
-const SKIP = new Set(["rom", "info", "out", "n", "rate", "per", "leak", "ink", "lut", "cols", "back", "sent", "mark", "keys"]);
+const SKIP = new Set(["calm", "span", "things", "loudL", "loudR", "last", "unseen", "rom", "info", "out", "n", "rate", "per", "leak", "ink", "lut", "cols", "back", "sent", "mark", "keys"]);

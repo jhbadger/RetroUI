@@ -58,7 +58,7 @@ export default async function gbemu(app, file) {
   if (file && fs.stat(file)?.dir) file = null;
   if (playing.has(file)) return playing.get(file).activate();
 
-  let gb = null, path = null, sav = null, player = null, paused = false, busy = 0, fast = false, last = 0, owed = 0, rest = 0, held = new Set(), unsaved = 0, complained = false;
+  let gb = null, path = null, sav = null, player = null, paused = false, busy = 0, fast = false, last = 0, owed = 0, cost = 5, rest = 0, held = new Set(), unsaved = 0, complained = false;
   const keys = new Set(), touches = new Map(), touch = matchMedia("(pointer: coarse)").matches;
   const look = new Var(app.get("ink", "green")), first = new Var(app.get("first", false)), volume = new Var(app.get("volume", 70));
   let washed = app.get("washed", true), whole = app.get("whole", !touch), buttons = app.get("buttons", touch), behind = app.get("behind", false);
@@ -258,14 +258,12 @@ export default async function gbemu(app, file) {
       rest %= 1000;
     }
     owed = Math.min(owed + (Math.min(gone, 100) / 1000) * (4194304 / FRAME) * (fast ? 4 : 1), 8);
-    const from = performance.now();
-    let n = 0;
-    while (owed >= 1 && performance.now() - from < 40) {
-      gb.frame();
-      owed--;
-      n++;
-    }
+    const n = Math.min(Math.floor(owed), Math.max(1, Math.floor(40 / cost))); // (no more than there is time for)
     if (!n) return;
+    const from = performance.now();
+    gb.frames(n);
+    cost += ((performance.now() - from) / n - cost) * 0.2; // ms for a picture, lately
+    owed -= n;
     if (owed >= 1) owed %= 1; // (too slow a computer: the game slows down with it)
     if (fast) gb.sound.take();
     else player.play(gb.sound);
@@ -278,6 +276,7 @@ export default async function gbemu(app, file) {
     const now = new Set([...keys].map((k) => BOARD[k]).concat(more, ...touches.values()));
     if (now.has("left") && now.has("right")) now.delete("left"); // (its cross cannot do that, and games go wrong)
     if (now.has("up") && now.has("down")) now.delete("up");
+    if (now.size === held.size && [...now].every((k) => held.has(k))) return; // (this is asked for every picture)
     for (const k of Object.keys(KEYS)) if (now.has(k) !== held.has(k)) gb.press(k, now.has(k));
     held = now;
     for (const [k, el] of Object.entries(pads)) el.classList.toggle("on", now.has(k));

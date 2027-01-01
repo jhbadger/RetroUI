@@ -1,10 +1,11 @@
 // The Game Boy's sound: two square waves, one that is drawn, and noise.
 //
-// It is worked out only when somebody looks: run(cycles) catches up, from one change of a
-// wave to the next, and adds up what each sample of the output heard meanwhile.
+// It is worked out only when somebody looks: sync() catches up, from one change that can be
+// heard to the next, and adds up what each sample of the output heard meanwhile.
 const DUTY = [[0, 0, 0, 0, 0, 0, 0, 1], [1, 0, 0, 0, 0, 0, 0, 1], [1, 0, 0, 0, 0, 1, 1, 1], [0, 1, 1, 1, 1, 1, 1, 0]];
 const UNREAD = [0x80, 0x3f, 0, 255, 0xbf, 255, 0x3f, 0, 255, 0xbf, 0x7f, 255, 0x9f, 255, 0xbf, 255, 255, 0, 0, 0xbf, 0, 0, 0x70]; // bits that read as 1
-const CLOCK = 4194304, ROOM = 8192;
+const CLOCK = 4194304, ROOM = 8192, NEVER = 2 ** 30;
+const LEVEL = Array.from({ length: 16 }, (_, i) => 1 - i / 7.5); // what a voice's number sounds like
 
 const voice = () => ({ on: false, dac: false, len: 0, timed: false, vol: 0, count: 0, fades: false, freq: 0, timer: 0, at: 0, out: 0 });
 
@@ -25,6 +26,8 @@ export class Sound {
     this.held = 0; // that byte
     this.wait = 0; // cycles not worked out yet
     this.left = this.right = 0; // what is heard now
+    this.loudL = new Float64Array(4); // how much of each voice goes to either side
+    this.loudR = new Float64Array(4);
     this.sumL = this.sumR = this.heard = this.part = 0;
     this.capL = this.capR = 0;
     this.out = new Float32Array(ROOM * 2);
@@ -44,44 +47,53 @@ export class Sound {
   // ---- time
   sync() {
     let n = this.wait;
+    if (!n) return;
     this.wait = 0;
-    const [a, b, c, d] = this.v;
+    const [a, b, c, d] = this.v, { loudL, loudR } = this;
+    // for each voice, when it is next heard to change, and how long that was when it was last moved on
+    let ta = this.#square(a, 1), tb = this.#square(b, 6), tc = this.#drawnIn(c), td = this.#noiseIn(d), wa = ta, wb = tb, wc = tc, wd = td;
     while (n > 0) {
       let k = Math.min(n, Math.ceil(this.per - this.part));
-      if (a.on && a.timer < k) k = a.timer;
-      if (b.on && b.timer < k) k = b.timer;
-      if (c.on && c.timer < k) k = c.timer;
-      if (d.on && d.timer < k) k = d.timer;
+      if (ta < k) k = ta;
+      if (tb < k) k = tb;
+      if (tc < k) k = tc;
+      if (td < k) k = td;
       n -= k;
       this.sumL += this.left * k;
       this.sumR += this.right * k;
       this.heard += k;
       this.part += k;
-      let turned = false;
-      if (a.on && !(a.timer -= k)) turned = this.#square(a, 1) || turned;
-      if (b.on && !(b.timer -= k)) turned = this.#square(b, 6) || turned;
-      this.fresh += k;
-      if (c.on && !(c.timer -= k)) {
-        c.timer = (2048 - c.freq) * 2;
-        c.at = (c.at + 1) & 31;
-        this.held = this.wave[c.at >> 1];
-        this.fresh = 0;
-        turned = this.#drawn() || turned;
-      }
-      if (d.on && !(d.timer -= k)) {
-        d.timer = this.#hiss();
-        if (this.regs[0x12] >> 4 < 14) {
-          const x = (this.bits ^ (this.bits >> 1)) & 1;
-          this.bits = (this.bits >> 1) | (x << 14);
-          if (this.regs[0x12] & 8) this.bits = (this.bits & ~64) | (x << 6);
+      ta -= k;
+      tb -= k;
+      tc -= k;
+      td -= k;
+      if (!ta || !tb || !tc || !td) {
+        if (!ta) {
+          this.#moveSquare(a, 1, wa);
+          wa = ta = this.#square(a, 1);
         }
-        const o = this.bits & 1 ? 0 : d.vol;
-        turned ||= o !== d.out;
-        d.out = o;
+        if (!tb) {
+          this.#moveSquare(b, 6, wb);
+          wb = tb = this.#square(b, 6);
+        }
+        if (!tc) {
+          this.#moveDrawn(c, wc);
+          wc = tc = this.#drawnIn(c);
+        }
+        if (!td) {
+          this.#moveNoise(d, wd);
+          wd = td = this.#noiseIn(d);
+        }
+        const p = a.dac ? LEVEL[a.on ? a.out : 0] : 0, q = b.dac ? LEVEL[b.on ? b.out : 0] : 0, r = c.dac ? LEVEL[c.on ? c.out : 0] : 0, s = d.dac ? LEVEL[d.on ? d.out : 0] : 0;
+        this.left = p * loudL[0] + q * loudL[1] + r * loudL[2] + s * loudL[3];
+        this.right = p * loudR[0] + q * loudR[1] + r * loudR[2] + s * loudR[3];
       }
-      if (turned) this.#mix();
       if (this.part >= this.per) this.#sample();
     }
+    this.#moveSquare(a, 1, wa - ta);
+    this.#moveSquare(b, 6, wb - tb);
+    this.#moveDrawn(c, wc - tc);
+    this.#moveNoise(d, wd - td);
   }
   #sample() {
     this.part -= this.per;
@@ -95,34 +107,80 @@ export class Sound {
     this.capL = l - (l - this.capL) * this.leak;
     this.capR = r - (r - this.capR) * this.leak;
   }
+  /** how long until a square wave is heard to change */
   #square(v, r) {
-    v.timer = (2048 - v.freq) * 4;
-    v.at = (v.at + 1) & 7;
-    const was = v.out;
+    if (!v.on) return NEVER;
+    const duty = DUTY[this.regs[r] >> 6];
+    for (let i = 1; i <= 8; i++) if (duty[(v.at + i) & 7] * v.vol !== v.out) return v.timer + (i - 1) * (2048 - v.freq) * 4;
+    return NEVER;
+  }
+  /** moves it on by n cycles */
+  #moveSquare(v, r, n) {
+    if (!v.on) return;
+    if (n < v.timer) {
+      v.timer -= n;
+      return;
+    }
+    const each = (2048 - v.freq) * 4, more = n - v.timer;
+    v.at = (v.at + 1 + Math.floor(more / each)) & 7;
+    v.timer = each - (more % each);
     v.out = DUTY[this.regs[r] >> 6][v.at] * v.vol;
-    return was !== v.out;
+  }
+  #drawnIn(v) {
+    return !v.on || (!v.out && !(this.regs[0x0c] & 0x60)) ? NEVER : v.timer;
+  }
+  #moveDrawn(v, n) {
+    if (!v.on || n < v.timer) {
+      if (v.on) v.timer -= n;
+      this.fresh += n;
+      return;
+    }
+    const each = (2048 - v.freq) * 2, more = n - v.timer;
+    v.at = (v.at + 1 + Math.floor(more / each)) & 31;
+    v.timer = each - (more % each);
+    this.fresh = more % each;
+    this.held = this.wave[v.at >> 1];
+    this.#drawn();
+  }
+  #noiseIn(v) {
+    return !v.on || (!v.out && !v.vol) ? NEVER : v.timer;
+  }
+  #moveNoise(v, n) {
+    if (!v.on) return;
+    if (n < v.timer) {
+      v.timer -= n;
+      return;
+    }
+    const r = this.regs[0x12], each = this.#hiss(), more = n - v.timer;
+    v.timer = each - (more % each);
+    if (r >> 4 < 14) {
+      let { bits } = this;
+      for (let i = Math.floor(more / each); i >= 0; i--) {
+        const x = (bits ^ (bits >> 1)) & 1;
+        bits = (bits >> 1) | (x << 14);
+        if (r & 8) bits = (bits & ~64) | (x << 6);
+      }
+      this.bits = bits;
+    }
+    v.out = this.bits & 1 ? 0 : v.vol;
   }
   #drawn() {
-    const v = this.v[2], was = v.out, loud = (this.regs[0x0c] >> 5) & 3;
+    const v = this.v[2], loud = (this.regs[0x0c] >> 5) & 3;
     v.out = loud ? (v.at & 1 ? this.held & 15 : this.held >> 4) >> (loud - 1) : 0;
-    return was !== v.out;
   }
   #hiss() {
     const r = this.regs[0x12];
     return (r & 7 ? (r & 7) * 16 : 8) << (r >> 4);
   }
-  #mix() {
-    let l = 0, r = 0;
-    const pan = this.regs[0x15], loud = this.regs[0x14];
+  /** what is heard, after something other than time changed it */
+  mix() {
+    const pan = this.regs[0x15], loud = this.regs[0x14], l = this.power ? (((loud >> 4) & 7) + 1) / 32 : 0, r = this.power ? ((loud & 7) + 1) / 32 : 0;
+    this.left = this.right = 0;
     for (let i = 0; i < 4; i++) {
-      const v = this.v[i];
-      if (!v.dac) continue;
-      const s = 1 - (v.on ? v.out : 0) / 7.5;
-      if (pan & (16 << i)) l += s;
-      if (pan & (1 << i)) r += s;
+      const v = this.v[i], s = v.dac ? LEVEL[v.on ? v.out : 0] : 0;
+      this.left += s * (this.loudL[i] = pan & (16 << i) ? l : 0);
+      this.right += s * (this.loudR[i] = pan & (1 << i) ? r : 0);
     }
-    this.left = this.power ? (l * (((loud >> 4) & 7) + 1)) / 32 : 0;
-    this.right = this.power ? (r * ((loud & 7) + 1)) / 32 : 0;
   }
   /** 512 times a second */
   tick() {
@@ -143,7 +201,7 @@ export class Sound {
         v.vol = to;
       }
     }
-    this.#mix();
+    this.mix();
   }
   #bend() { // where the first voice slides to; past the top it falls silent
     const r = this.regs[0], by = this.shadow >> (r & 7);
@@ -227,7 +285,7 @@ export class Sound {
         if (x & 128) this.#start(i, early);
       }
     }
-    this.#mix();
+    this.mix();
   }
   #start(i, early) {
     const v = this.v[i], sounding = v.on;
@@ -274,6 +332,6 @@ export class Sound {
       this.regs.fill(0);
       this.v = this.v.map((v) => ({ ...voice(), len: v.len }));
     }
-    this.#mix();
+    this.mix();
   }
 }
