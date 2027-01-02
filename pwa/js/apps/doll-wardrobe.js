@@ -4,7 +4,7 @@
 // To add a piece in a cut there is already, add a line to CATALOGUE.  For a new
 // cut, add a function to CUTS: it gets the cutting table (see doll-kit.js), the
 // piece's two colours, and its name.
-import { CLEAR, CROTCH, SOLE, TAU, THREE, WAIST, ball, clamp, curve, dark, hex, legWeights, lerp, lite, loft, luma, material, merge, mix, only, sideName, skull, smooth, surface, sweep, torsoWeights } from "./doll-kit.js";
+import { CLEAR, CROTCH, SOLE, TAU, THREE, WAIST, ball, clamp, curve, dark, hex, legWeights, lerp, lite, loft, luma, material, merge, mix, only, plain, sideName, skull, smooth, surface, sweep, torsoWeights } from "./doll-kit.js";
 import { SKINS, TIES, foot } from "./doll-figure.js";
 import { cloth, designs, mainInks, oneInk } from "./doll-patterns.js";
 
@@ -14,13 +14,15 @@ const { sin, cos, abs, floor, hypot, atan2, max, min, PI, sqrt } = Math;
 // Patterns: functions of where it is on the cloth.  size is how often it repeats
 // --------------------------------------------------------------------------
 const sized = (size, f) => Object.assign(f, { size });
-const mod = (a, n) => ((a % n) + n) % n;
+const mod = (a, n) => { // (% is slow for fractions)
+  const r = a - n * floor(a / n);
+  return r < 0 || r >= n ? 0 : r;
+};
 const hash = (i, j) => {
   let n = (Math.imul(i, 374761393) + Math.imul(j, 668265263)) | 0;
   n = Math.imul(n ^ (n >>> 13), 1274126177);
   return ((n ^ (n >>> 16)) & 0xffff) / 65536;
 };
-const plain = (c) => () => c;
 const stripes = (c, d, every = 4, w = 1.7) => (x, y) => (mod(y, every) < w ? d : c);
 const pinstripe = (c, d) => sized(4, (x, y, z, s) => (mod(s, 4) < 0.55 ? d : c));
 const upright = (c, d, every = 5, w = 2.2) => sized(every, (x, y, z, s) => (mod(s, every) < w ? d : c));
@@ -295,7 +297,7 @@ const within = (pts) => (t, y) => {
 };
 const strapless = (y0, dip = 0) => (x, y, z) => y < y0 + (z > 0 ? dip * max(0, 1 - abs(x) / 6) : 2.5);
 const gathers = (y0, n = 14, amp = 1.6, over = 30) => (t, y) => amp * clamp((y - y0) / over, 0, 1) * (sin(t * n + 0.6) + 0.35 * sin(t * floor(n * 2.3) + 1));
-const pleats = (y0, n = 28, amp = 1.7) => (t, y) => amp * clamp((y - y0) / 8, 0, 1) * (mod((t * n) / TAU, 1) - 0.5);
+const pleats = (y0, n = 28, amp = 1.7) => (t, y) => amp * clamp((y - y0) / 8, 0, 1) * (((((t * n) / TAU) % 1) + 1) % 1 - 0.5); // (not mod(): its last digit decides which side of a pleat a point is on)
 const soft = (y0, amp = 0.5) => (t, y) => amp * clamp((y - y0) / 14, 0, 1) * sin(t * 9 + y * 0.12 + 1.3 * sin(y * 0.07));
 const bands = (base, ...list) => sized(base.size, (x, y, z, s, t, side) => {
   for (const [y0, y1, c] of list) if (y >= y0 && y < y1) return c;
@@ -1684,7 +1686,7 @@ function spotOn({ key, slot, cut, name }) {
 function make(k, look, piece) {
   const { cut, name } = CLOTHES[piece], [c1, c2] = colours(look, piece).map(hex), p = isPrint(look.prints[piece]) && look.prints[piece], mine = p && designs.get(p[0]), spot = mine && spotOn(CLOTHES[piece]);
   k.once = !!spot && mine.how === "once";
-  k.start(piece, c1, c2, mine ? cloth(mine, c1, oneInk(mine) ? p[1] || null : null, spot) : p ? PATTERNS[p[0]](c1, hex(p[1])) : null);
+  k.start(piece, c1, c2, mine ? cloth(mine, c1, oneInk(mine) ? p[1] || null : null, spot) : p ? PATTERNS[p[0]](c1, hex(p[1])) : null, [p, mine || null, look.skin, look.hairdo, look.hair, !!look.dyed[piece]]);
   k.dyed = !!look.dyed[piece];
   CUTS[SAME[cut] || cut](k, c1, c2, cut, name, look);
 }

@@ -94,7 +94,7 @@ function section(inches, front, back) {
 
 export class Figure {
   constructor({ build = "Statuesque", sizes = {} } = {}) {
-    const size = { ...BUILDS[build], ...sizes };
+    const size = (this.size = { ...BUILDS[build], ...sizes });
     const [ca, cf, cb] = section(size.bust - 1.5 - (size.bust - 28) * 0.36, 0.64, 0.62);
     let lo = 0, hi = 24;
     for (let i = 0; i < 20; i++) {
@@ -223,13 +223,21 @@ export function surface(nu, nv, at, { wrap = true, weights = null, sway = null, 
   const n = nu * nv, P = new Float32Array(n * 3), N = new Float32Array(n * 3), T = new Float32Array(n * 2);
   const SI = weights && new Uint16Array(n * 4), SW = weights && new Float32Array(n * 4), S = new Float32Array(n);
   for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
-    const k = j * nu + i, p = at(i, j);
-    P.set([p[0], SOLE - p[1], p[2]], k * 3);
-    T.set(uv ? uv(i, j, p) : [i / (nu - 1), j / (nv - 1)], k * 2);
+    const k = j * nu + i, p = at(i, j), k3 = k * 3, k2 = k * 2;
+    P[k3] = p[0];
+    P[k3 + 1] = SOLE - p[1];
+    P[k3 + 2] = p[2];
+    if (uv) T.set(uv(i, j, p), k2);
+    else {
+      T[k2] = i / (nu - 1);
+      T[k2 + 1] = j / (nv - 1);
+    }
     if (weights) {
       const w = weights(i, j, p);
-      SI.set([w[0], w[2], w[4] || 0, w[6] || 0], k * 4);
-      SW.set([w[1], w[3], w[5] || 0, w[7] || 0], k * 4);
+      for (let c = 0; c < 4; c++) {
+        SI[k * 4 + c] = w[c * 2] || 0;
+        SW[k * 4 + c] = w[c * 2 + 1] || 0;
+      }
     }
     if (sway) S[k] = sway(i, j, p);
   }
@@ -243,7 +251,8 @@ export function surface(nu, nv, at, { wrap = true, weights = null, sway = null, 
     for (let i = 0; i < nu; i++) {
       const il = i > 0 ? i - 1 : wrap ? last - 1 : 0, ir = i < last ? i + 1 : wrap ? 1 : last;
       let nx = 0, ny = 0, nz = 0;
-      for (const jj of [j, Math.min(nv - 1, j + 1), Math.max(0, j - 1)]) { // (at a point, the row beside it will know)
+      for (let go = 0; go < 3; go++) { // (at a point, the row beside it will know)
+        const jj = go === 0 ? j : go === 1 ? Math.min(nv - 1, j + 1) : Math.max(0, j - 1);
         const a = (jj * nu + il) * 3, b = (jj * nu + ir) * 3, c = (Math.max(0, jj - 1) * nu + i) * 3, d = (Math.min(nv - 1, jj + 1) * nu + i) * 3;
         const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[d] - P[c], vy = P[d + 1] - P[c + 1], vz = P[d + 2] - P[c + 2];
         nx = vy * uz - vz * uy;
@@ -252,15 +261,23 @@ export function surface(nu, nv, at, { wrap = true, weights = null, sway = null, 
         if (nx * nx + ny * ny + nz * nz > 1e-8) break;
       }
       const l = Math.hypot(nx, ny, nz) || 1, k = (j * nu + i) * 3;
-      N.set([nx / l, ny / l, nz / l], k);
+      N[k] = nx / l;
+      N[k + 1] = ny / l;
+      N[k + 2] = nz / l;
       sum += (nx * (P[k] - mid[0]) + ny * (P[k + 1] - mid[1]) + nz * (P[k + 2] - mid[2])) / l;
     }
   }
-  const inside = flip ?? sum < 0, idx = [];
+  const inside = flip ?? sum < 0, idx = new (n > 65535 ? Uint32Array : Uint16Array)((nu - 1) * (nv - 1) * 6);
+  let o = 0;
   if (inside) for (let i = 0; i < N.length; i++) N[i] = -N[i];
   for (let j = 0; j < nv - 1; j++) for (let i = 0; i < nu - 1; i++) {
     const a = j * nu + i, b = a + 1, c = a + nu, d = c + 1;
-    inside ? idx.push(a, b, c, b, d, c) : idx.push(a, c, b, b, c, d);
+    idx[o++] = a;
+    idx[o++] = inside ? b : c;
+    idx[o++] = inside ? c : b;
+    idx[o++] = b;
+    idx[o++] = inside ? d : c;
+    idx[o++] = inside ? c : d;
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.BufferAttribute(P, 3));
@@ -271,7 +288,7 @@ export function surface(nu, nv, at, { wrap = true, weights = null, sway = null, 
     g.setAttribute("skinIndex", new THREE.BufferAttribute(SI, 4));
     g.setAttribute("skinWeight", new THREE.BufferAttribute(SW, 4));
   }
-  g.setIndex(idx);
+  g.setIndex(new THREE.BufferAttribute(idx, 1));
   return g;
 }
 
@@ -322,11 +339,11 @@ export function loft(side, cx, rows, square = 2.4, bone = "foot") {
 }
 
 export function merge(list) {
-  const g = new THREE.BufferGeometry(), idx = [];
+  const g = new THREE.BufferGeometry(), many = (of) => list.reduce((s, x) => s + of(x), 0), idx = new (many((x) => x.attributes.position.count) > 65535 ? Uint32Array : Uint16Array)(many((x) => x.index.count));
   const names = Object.keys(list[0].attributes).filter((k) => list.every((x) => x.attributes[k]));
-  let base = 0;
+  let base = 0, o = 0;
   for (const x of list) {
-    for (const i of x.index.array) idx.push(i + base);
+    for (const i of x.index.array) idx[o++] = i + base;
     base += x.attributes.position.count;
   }
   for (const k of names) {
@@ -338,7 +355,7 @@ export function merge(list) {
     }
     g.setAttribute(k, new THREE.BufferAttribute(out, itemSize));
   }
-  g.setIndex(idx);
+  g.setIndex(new THREE.BufferAttribute(idx, 1));
   for (const x of list) x.dispose();
   return g;
 }
@@ -438,6 +455,48 @@ export function material(stuff = "cotton", { color = 0xffffff, map = null, holes
   return loosen(m);
 }
 
+// Pictures that took a while to paint are kept on a shelf while she has them on,
+// and for a while after, so that changing her earrings doesn't paint her coat
+// again.  Each has a key that says everything about it.
+const shelf = new Map(), ROOM = 32e6; // how much that is not in use may stay, in bytes
+// The thing with that key, or a new one.  make() gives {textures, bytes, ...}; the
+// user is a list that says what to give back.
+export function onShelf(user, key, make) {
+  let it = shelf.get(key);
+  if (!it) shelf.set(key, (it = { ...make(), key, users: 0 }));
+  it.users++;
+  user.push(it);
+  return it;
+}
+export function giveBack(user) {
+  for (const it of user.splice(0)) if (!--it.users) { // (to the end: the last to go)
+    shelf.delete(it.key);
+    shelf.set(it.key, it);
+  }
+  clearShelf(ROOM);
+}
+export function clearShelf(room = 0) {
+  const idle = [...shelf.values()].filter((it) => !it.users);
+  let all = idle.reduce((s, it) => s + it.bytes, 0);
+  for (const it of idle) {
+    if (all <= room) break;
+    all -= it.bytes;
+    shelf.delete(it.key);
+    for (const t of it.textures) t.dispose();
+  }
+}
+// A number for what is in an array of floats.
+function sum32({ buffer, byteOffset, length }) {
+  const w = new Uint32Array(buffer, byteOffset, length);
+  let a = 0x811c9dc5, b = 0x1234567;
+  for (let i = 0; i < length; i++) {
+    a = Math.imul(a ^ w[i], 16777619);
+    a ^= a >>> 15;
+    b = (Math.imul(b, 31) + w[i]) | 0;
+  }
+  return `${a >>> 0}.${b >>> 0}`;
+}
+
 // A texture painted point by point: paint(x, y, z, s, t) gives the colour of
 // the cloth there, or CLEAR.  s is how far round her it is from the middle of
 // the front, and t the same as an angle.
@@ -453,24 +512,32 @@ function bake(geo, nu, nv, paint, ground, sharp = 7) {
     round = Math.max(round, r);
     if (j) long += Math.abs(P[(j * nu) * 3 + 1] - P[((j - 1) * nu) * 3 + 1]) + 0.01;
   }
-  const W = clamp(2 ** Math.round(Math.log2(round * sharp)), 128, 2048), H = clamp(Math.round(long * sharp), 32, 2048), px = new Uint32Array(W * H);
+  const even = paint.flat >= 0; // (all one colour: a few dots will do)
+  const W = even ? 4 : clamp(2 ** Math.round(Math.log2(round * sharp)), 128, 2048), H = even ? 4 : clamp(Math.round(long * sharp), 32, 2048), px = new Uint32Array(W * H);
   const size = paint.size || 1, scale = (Math.max(1, Math.round((round * 0.86) / size)) * size) / TAU; // (a whole number of repeats: no seam)
   let holes = false;
   const solid = 0xff000000;
   const abgr = (c) => ((c & 255) << 16) | (c & 0xff00) | ((c >> 16) & 255);
   let near = abgr(ground);
-  for (let y = 0; y < H; y++) {
-    const fj = ((y + 0.5) / H) * (nv - 1), j = Math.min(nv - 2, Math.floor(fj)), q = fj - j;
+  if (even) px.fill(abgr(paint.flat) | solid);
+  else {
+    const I = new Uint16Array(W), F = new Float64Array(W), row = new Float64Array(nu * 3); // which column each dot is in, and how far over; a line of points at its height
     for (let x = 0; x < W; x++) {
-      const u = (x + 0.5) / W, fi = u * (nu - 1), i = Math.min(nu - 2, Math.floor(fi)), p = fi - i;
-      const a = (j * nu + i) * 3, b = a + 3, c = a + nu * 3, d = c + 3, k0 = (1 - p) * (1 - q), k1 = p * (1 - q), k2 = (1 - p) * q, k3 = p * q;
-      const t = (u - 0.5) * TAU;
-      const got = paint(P[a] * k0 + P[b] * k1 + P[c] * k2 + P[d] * k3, SOLE - (P[a + 1] * k0 + P[b + 1] * k1 + P[c + 1] * k2 + P[d + 1] * k3),
-        P[a + 2] * k0 + P[b + 2] * k1 + P[c + 2] * k2 + P[d + 2] * k3, t * scale, t);
-      if (got < 0) {
-        holes = true;
-        px[y * W + x] = near;
-      } else px[y * W + x] = (near = abgr(got)) | solid;
+      const fi = ((x + 0.5) / W) * (nu - 1);
+      I[x] = Math.min(nu - 2, Math.floor(fi));
+      F[x] = fi - I[x];
+    }
+    for (let y = 0, at = 0; y < H; y++) {
+      const fj = ((y + 0.5) / H) * (nv - 1), j = Math.min(nv - 2, Math.floor(fj)), q = fj - j;
+      for (let i = 0, a = j * nu * 3, c = a + nu * 3; i < nu * 3; i++) row[i] = P[a + i] * (1 - q) + P[c + i] * q;
+      for (let x = 0; x < W; x++, at++) {
+        const p = F[x], o = 1 - p, a = I[x] * 3, t = ((x + 0.5) / W - 0.5) * TAU;
+        const got = paint(row[a] * o + row[a + 3] * p, SOLE - (row[a + 1] * o + row[a + 4] * p), row[a + 2] * o + row[a + 5] * p, t * scale, t);
+        if (got < 0) {
+          holes = true;
+          px[at] = near;
+        } else px[at] = (near = abgr(got)) | solid;
+      }
     }
   }
   const tex = new THREE.DataTexture(new Uint8Array(px.buffer), W, H);
@@ -481,8 +548,11 @@ function bake(geo, nu, nv, paint, ground, sharp = 7) {
   tex.generateMipmaps = true;
   tex.anisotropy = 8;
   tex.needsUpdate = true;
-  return { tex, holes, round, long };
+  return { tex, holes, round, long, textures: [tex], bytes: px.byteLength };
 }
+
+// Cloth of one colour.
+export const plain = (c) => Object.assign(() => c, { flat: c });
 
 const BINS = 240;
 // The cutting table.  One garment after another is made on it, from the skin
@@ -497,16 +567,20 @@ export class Cut {
     this.legRoom = [];
     this.print = null;
     this.piece = null;
+    this.shelf = []; // what it has from there
+    this.about = JSON.stringify([fig.size, low]);
     this.held = []; // things that hang from a hand, whichever way it is turned
   }
   // Begin a piece: its name and its two colours, and any pattern put on it.
-  start(piece, c1, c2, print = null) {
-    Object.assign(this, { piece, c1, c2, print });
+  // about says what else its looks depend on.
+  start(piece, c1, c2, print = null, about = "") {
+    Object.assign(this, { piece, c1, c2, print, count: 0 });
+    this.key = JSON.stringify([piece, c1, c2, about, this.about]);
   }
   // The main cloth: the pattern she chose, or the one it came with, or plain.
   main(own = null) {
     const c = this.c1, f = this.print || own;
-    if (!f) return () => c;
+    if (!f) return plain(c);
     return f;
   }
   #add(mesh) {
@@ -574,7 +648,8 @@ export class Cut {
     return material(stuff, { map: tex, holes, repeat: [round, long] });
   }
   dress(geo, nu, nv, paint, stuff, more = {}) {
-    const { tex, holes, round, long } = bake(geo, nu, nv, paint, this.c1, more.sharp);
+    const key = [this.key, this.count++, nu, nv, more.sharp, paint.flat, sum32(geo.attributes.position.array)].join("|");
+    const { tex, holes, round, long } = onShelf(this.shelf, key, () => bake(geo, nu, nv, paint, this.c1, more.sharp));
     return this.skin(geo, material(stuff, { map: tex, holes, repeat: [round, long], ...more.look }));
   }
 
@@ -672,7 +747,7 @@ export class Cut {
     const all = [...rows, ...tail], loose = sway ?? (y1 > CROTCH + 4 && !close ? (y) => clamp((y - belt - 8) / Math.max(30, y1 - belt - 8), 0, 1) : null);
     if (this.low && !close) for (const line of all) for (const p of line) this.drape(p);
     const geo = surface(n, all.length, (i, j) => all[j][i], { weights: (i, j) => (close ? torsoWeights(all[j][i][1]) : this.skirtWeights(...all[j][i])), sway: loose && ((i, j) => loose(all[j][i][1])), flip: false });
-    const sewn = (x, y, z, s, t) => (cut && cut(x, y, z, t) ? CLEAR : paint(x, y, z, s, t));
+    const sewn = cut ? (x, y, z, s, t) => (cut(x, y, z, t) ? CLEAR : paint(x, y, z, s, t)) : paint.flat === undefined ? (x, y, z, s, t) => paint(x, y, z, s, t) : plain(paint.flat);
     sewn.size = paint.size;
     return this.dress(geo, n, all.length, sewn, stuff, { look, sharp });
   }
@@ -730,7 +805,7 @@ export class Cut {
         const t = (i / (n - 1) - 0.5) * TAU, [y, w0] = rows[j], [x, z, bare] = this.fig.arm(y), w = w0 + (fold ? fold(t, y) : 0);
         return [side * (x + (w0 - bare) * 0.25) + w * Math.sin(t), y, z + w * 1.04 * Math.cos(t)];
       }, { weights: (i, j) => weigh(rows[j][0]), flip: false });
-      const p = (x, y, z, s, t) => (cut && cut(x, y, z, t * side) ? CLEAR : paint(x, y, z, s, t, side));
+      const p = !cut && paint.flat !== undefined ? plain(paint.flat) : (x, y, z, s, t) => (cut && cut(x, y, z, t * side) ? CLEAR : paint(x, y, z, s, t, side));
       p.size = paint.size;
       return this.dress(geo, n, rows.length, p, stuff, { look });
     });
@@ -756,7 +831,7 @@ export class Cut {
         const t = (i / (n - 1) - 0.5) * TAU, [y, cx, a, f, b] = rows[j], c = Math.cos(t), k = fold ? fold(t, y) : 0;
         return this.fig.tuck([side * cx + (a + k) * Math.sin(t), y, (c > 0 ? f + k : b + k) * c], a - this.fig.leg(y)[1] + k + lerp(-0.5, 0.3, smooth(99, 106, y)));
       }, { weights: (i, j) => weigh(rows[j][0]), flip: false });
-      const p = (x, y, z, s, t) => (cut && cut(x, y, z, t * side) ? CLEAR : paint(x, y, z, s, t * side, side));
+      const p = !cut && paint.flat !== undefined ? plain(paint.flat) : (x, y, z, s, t) => (cut && cut(x, y, z, t * side) ? CLEAR : paint(x, y, z, s, t * side, side));
       p.size = paint.size;
       return this.dress(geo, n, rows.length, p, stuff, { look });
     });
@@ -805,9 +880,10 @@ export class Cut {
       m.customDepthMaterial?.dispose();
       const mat = m.material;
       if (!mat) continue;
-      mat.map?.dispose();
+      if (!this.shelf.some((it) => it.textures.includes(mat.map))) mat.map?.dispose();
       if (mat.bumpMap && ![...weaves.values()].includes(mat.bumpMap)) mat.bumpMap.dispose();
       mat.dispose();
     }
+    giveBack(this.shelf);
   }
 }

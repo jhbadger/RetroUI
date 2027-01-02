@@ -1,5 +1,5 @@
 // The doll herself: her head and face, hands and feet, hair, and how she stands.
-import { BUILDS, CLEAR, CROTCH, Figure, SOLE, TAU, THREE, V, WAIST, armWeights, ball, clamp, css, curve, dark, head, hex, legWeights, lerp, lite, loft, material, merge, mix, only, sideName, skull, smooth, surface, sweep, torsoWeights } from "./doll-kit.js";
+import { BUILDS, CLEAR, CROTCH, Figure, SOLE, TAU, THREE, V, WAIST, armWeights, ball, clamp, css, curve, dark, head, hex, legWeights, lerp, lite, loft, material, merge, mix, only, onShelf, sideName, skull, smooth, surface, sweep, torsoWeights } from "./doll-kit.js";
 
 export const SKINS = { Fair: "#f8e0cc", Light: "#f0cca8", Golden: "#e0b48c", Olive: "#c89870", Brown: "#a87850", Deep: "#7c5238" };
 export const EYES = { Brown: "#8a4a26", Blue: "#3a7ad8", Green: "#3a9a5a", Violet: "#8a4ad0", Amber: "#d08a20", Grey: "#7a8a9a" };
@@ -352,7 +352,7 @@ export const TIES = { Ponytail: [[0, 5, -14.4]], "Half up": [[0, 9, -14.6]], "Tw
 
 export function makeHair(k, look, { hat = false } = {}) {
   const name = look.hairdo, colour = look.hair, up = ["Ponytail", "Twin tails", "Braids", "Bun"].includes(name), vol = { Curls: 3, Waves: 2.1, Pixie: 1.9 }[name] || 1.7;
-  k.start("hair", hex(colour), hex(colour));
+  k.start("hair", hex(colour), hex(colour), null, name);
   const base = [], dyed = [];
   let seed = 11;
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) - 0.5;
@@ -541,13 +541,13 @@ export function makeBody(k, look, { drop = 0, hands = {}, makeup = null } = {}) 
     for (const [part, c] of [["palm", c2], ["back", c1]]) k.skin(merge([1, -1].map((s) => hand(fig, s, hands[s], part))), material("leather", { color: c }));
     k.start("skin", skin, skin);
   }
-  const open = paintFace(look, makeup), shut = paintFace(look, makeup, true), face = material("skin", { map: open }), mesh = k.skin(headShape(look), face);
+  const { open, shut } = onShelf(k.shelf, JSON.stringify(["face", look.skin, look.eyes, look.hair, look.face, look.mood, makeup]), () => {
+    const open = paintFace(look, makeup), shut = paintFace(look, makeup, true);
+    return { open, shut, textures: [open, shut], bytes: 2 * open.image.width * open.image.height * 4 };
+  }), face = material("skin", { map: open }), mesh = k.skin(headShape(look), face);
   return { blink(on) {
     face.map = on ? shut : open;
-  }, mesh, dispose() {
-    open.dispose();
-    shut.dispose();
-  } };
+  }, mesh };
 }
 
 // --------------------------------------------------------------------------

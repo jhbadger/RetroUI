@@ -1,7 +1,7 @@
 // The stage the doll stands on: lights, camera, how she moves, and the places
 // she can be.
 import { Reflector } from "../../vendor/three/Reflector.js";
-import { Cut, Figure, SOLE, TAU, THREE, V, clamp, flow, lerp, makeSkeleton, smooth } from "./doll-kit.js";
+import { Cut, Figure, SOLE, TAU, THREE, V, clamp, flow, clearShelf, lerp, makeSkeleton, smooth } from "./doll-kit.js";
 import { LOW, makeBody, makeHair, poseOf } from "./doll-figure.js";
 import { Idle } from "./doll-idle.js";
 import { heelOf, holding, longSkirt, makeupOf, wear } from "./doll-wardrobe.js";
@@ -60,7 +60,6 @@ class Doll {
   dispose() {
     this.root.removeFromParent();
     this.k.dispose();
-    this.body.dispose();
     this.rig.skeleton.dispose();
   }
 }
@@ -73,9 +72,10 @@ export class Stage {
     this.calm = calm;
     this.host = host;
     const r = (this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "low-power" }));
-    r.setPixelRatio(min(2, devicePixelRatio || 1));
+    r.setPixelRatio((this.sharp = min(2, devicePixelRatio || 1)));
     r.shadowMap.enabled = true;
     r.shadowMap.type = THREE.PCFShadowMap;
+    r.debug.checkShaderErrors = false; // (asking waits for each to be made)
     r.toneMapping = THREE.NeutralToneMapping;
     host.append(r.domElement);
     this.scene = new THREE.Scene();
@@ -97,6 +97,8 @@ export class Stage {
     this.#glow();
     Object.assign(this, { yaw: 0.35, spin: 0, lag: 0, flare: 0, wind: 0, windTo: 0, zoom: 1, zoomTo: 1, up: 0, tilt: 0, twirl: null, turnTo: null, blinkAt: 2, shut: false, time: 0, was: 0, dirty: true, lift: 0, dead: false });
     this.idle = new Idle();
+    this.kept = new Set(); // shaders
+    Object.assign(this, { ease: 0, pace: 16, moved: 0, still: 0, turnOf: 0, only: null }); // see #hurry and #rest
     this.frame = requestAnimationFrame((t) => this.#tick(t));
   }
   // Something for shiny things to shine with.
@@ -124,6 +126,7 @@ export class Stage {
     if (w < 2 || h < 2) return;
     [this.w, this.h] = [w, h];
     this.renderer.setSize(w, h);
+    this.ease = 0;
     this.dirty = true;
   }
   #aim(w = this.w, h = this.h) {
@@ -223,8 +226,33 @@ export class Stage {
     const each = busy || this.dirty ? 0 : this.asleep?.() || this.calm ? 250 : this.idle.busy ? 30 : 45, gone = now - this.was;
     if (gone < each || (this.calm && !busy && !this.dirty)) return;
     this.was = now;
+    this.#hurry(gone);
+    this.#rest(busy || this.dirty || this.idle.busy, gone);
     this.step(min(0.05, gone / 1000));
     this.render();
+    this.only = null;
+    this.renderer.shadowMap.autoUpdate = true;
+  }
+  // Where turning her is slow work, first the mirrors at the sides take turns,
+  // and then the picture is coarser, for as long as she is moving.
+  #hurry(gone) {
+    const moving = this.held || this.twirl || this.turnTo !== null || abs(this.spin) > 0.01 || abs(this.zoomTo - this.zoom) > 0.002;
+    this.moved = moving ? this.moved + 1 : 0;
+    if (this.moved > 3 && gone < 400) { // (the first few may have waited for something else)
+      this.pace = lerp(this.pace, gone, 0.2);
+      if (this.pace > 30 && this.ease < 3) [this.ease, this.pace, this.moved] = [this.ease + 1, 16, 1];
+    }
+    const r = this.renderer, want = moving ? max(min(1, this.sharp), this.sharp * [1, 1, 0.75, 0.55][this.ease]) : this.sharp;
+    if (r.getPixelRatio() !== want) r.setPixelRatio(want);
+  }
+  // When she only breathes, her shadow and what is in the mirrors take turns too.
+  #rest(busy, gone) {
+    this.still = busy ? 0 : this.still + gone;
+    this.turnOf++;
+    if (this.still > 1200) {
+      this.only = [this.turnOf % 4];
+      this.renderer.shadowMap.autoUpdate = this.only[0] === 3;
+    } else if (this.ease && this.moved) this.only = [0, 1 + (this.turnOf % 2)];
   }
   step(dt) {
     this.time += dt;
@@ -267,6 +295,17 @@ export class Stage {
     flow.uWind.value = this.wind;
     this.#aim(w, h);
     this.renderer.render(this.scene, this.camera);
+    this.#keep();
+  }
+
+  // Making a shader takes far longer than using it, and three.js throws one away
+  // with the last thing that used it: her clothes, every time she changes.  There
+  // are only so many, so each is counted as in use once more, until the end.
+  #keep() {
+    for (const p of this.renderer.info.programs) if (!this.kept.has(p)) {
+      this.kept.add(p);
+      p.usedTimes++;
+    }
   }
 
   // Which of her things is at (x, y) in the picture.
@@ -308,6 +347,7 @@ export class Stage {
     if (this.set?.name === place) return;
     this.set?.dispose();
     this.set = new Set3D(place, this);
+    this.ease = 0;
     this.scene.add(this.set.group);
     this.dirty = true;
   }
@@ -315,6 +355,7 @@ export class Stage {
     this.dead = true;
     cancelAnimationFrame(this.frame);
     this.doll?.dispose();
+    clearShelf();
     this.set?.dispose();
     this.env.dispose();
     this.key.shadow.map?.dispose();
@@ -345,6 +386,22 @@ function picture(w, h, draw, repeat = null) {
 const SILVER = { name: "Silver", uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null } },
   vertexShader: "uniform mat4 textureMatrix; varying vec4 vUv; void main() { vUv = textureMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
   fragmentShader: "uniform sampler2D tDiffuse; varying vec4 vUv; void main() { gl_FragColor = vec4(texture2DProj(tDiffuse, vUv).rgb * vec3(0.9, 0.93, 0.94) + 0.012, 1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}" };
+// Its picture is as wide as the whole view, but only the part of it that is in
+// the glass is ever seen: nothing else need be drawn.
+const corner = new THREE.Vector4();
+function seenPart(m, camera) {
+  const { width: w, height: h } = m.geometry.parameters, t = m.getRenderTarget();
+  let [x0, y0, x1, y1] = [1, 1, 0, 0];
+  for (const x of [-w / 2, w / 2]) for (const y of [-h / 2, h / 2]) {
+    corner.set(x, y, 0, 1).applyMatrix4(m.matrixWorld).applyMatrix4(camera.matrixWorldInverse).applyMatrix4(camera.projectionMatrix);
+    if (corner.w <= 0) [x0, y0, x1, y1] = [0, 0, 1, 1];
+    const u = 0.5 - corner.x / corner.w / 2, v = 0.5 + corner.y / corner.w / 2; // (what it sees is the other way round)
+    [x0, y0, x1, y1] = [min(x0, u), min(y0, v), max(x1, u), max(y1, v)];
+  }
+  const X = Math.floor(clamp(x0, 0, 1) * t.width) - 2, Y = Math.floor(clamp(y0, 0, 1) * t.height) - 2;
+  t.scissor.set(max(0, X), max(0, Y), Math.ceil(clamp(x1, 0, 1) * t.width) + 2 - max(0, X), Math.ceil(clamp(y1, 0, 1) * t.height) + 2 - max(0, Y));
+  t.scissorTest = true;
+}
 const seeded = (n) => () => ((n = (n * 16807) % 2147483647) / 2147483647);
 const fade = (stops) => picture(4, 512, (g, w, h) => {
   const s = g.createLinearGradient(0, 0, 0, h);
@@ -490,10 +547,11 @@ class Set3D {
       m.position.set(...at);
       m.rotation.y = turn;
       m.onBeforeRender = (...a) => { // each shows the room, but not the other two
-        if (mirrors.busy) return;
+        if (mirrors.busy || (this.stage.only && !this.stage.only.includes(mirrors.indexOf(m)))) return;
         mirrors.busy = true;
         const seen = mirrors.map((o) => o.visible);
         mirrors.forEach((o) => (o.visible = false));
+        seenPart(m, a[2]);
         before.apply(m, a);
         mirrors.forEach((o, i) => (o.visible = seen[i]));
         mirrors.busy = false;
